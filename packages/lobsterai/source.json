@@ -1,0 +1,35 @@
+{
+  "taskId": "C056",
+  "kind": "provider",
+  "upstream": {
+    "package": "magpie-lobsterai-auth",
+    "version": "0.4.0",
+    "tarball": "https://registry.npmjs.org/magpie-lobsterai-auth/-/magpie-lobsterai-auth-0.4.0.tgz",
+    "integrity": "sha512-fI57OUk+w2b7IAFaBpiQnThrm5IeigS1I7v+ZTcUOn+t+azWyOES3Yj67QS/d+pb2GEyzaLHjXbkvyi72Ul2jg==",
+    "shasum": "d9efdcf3f29eeaca8a7ab9510644f462f6601d03",
+    "license": "MIT",
+    "sha512Verified": true,
+    "shasumVerified": true
+  },
+  "reviewedFiles": [
+    "index.mjs",
+    "lib/constants.mjs",
+    "lib/auth.mjs",
+    "lib/catalog.mjs",
+    "lib/request.mjs",
+    "lib/usage.mjs"
+  ],
+  "implementation": "Independent sandbox-safe protocol; all network requests and credentials delegated to controlled host ports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN"
+  },
+  "gaps": [
+    "No real authorized Youdao account, browser callback, rotating refresh or inference has been exercised.",
+    "Only personal-account text OpenAI-compatible models are exposed. Enterprise context, Anthropic/Google wires, multimodal, tools, virtual routes, automatic check-in and identity-hiding rewrites are not implemented.",
+    "Static model capacity claims are unverified and represented as null; dynamic positive contextWindow/contextWindowOptions/maxTokens values are kept only when present in authenticated catalog data.",
+    "Login uses the reviewed fixed fallback portal, not remote Overmind login-url discovery. Token expiry is not inferred from unsigned JWT claims; explicit host refresh is required on expiration.",
+    "Dynamic models prepare through the trusted host after a successful catalog read; the VM-only seed listing remains static. Automatic 401 replay and proactive refresh are not implemented.",
+    "Production factory, bundle and market integration are outside this task."
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X024",
+  "classification": "configuration-integration",
+  "upstream": {
+    "package": "@magpie-community/agent-nanobot",
+    "version": "0.1.2",
+    "license": "MIT",
+    "sourceType": "github-monorepo",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/nanobot",
+    "integrity": null,
+    "shasum": null,
+    "archive": {
+      "url": "https://codeload.github.com/magpie-community/plugins/tar.gz/d065859462647722214164d5112279815d70d0c5",
+      "sha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+      "sha512": "e0fb59b2afe1fa2f4dfd25993efcb7e6a72801c8d39fbd8fb78a601ef7476119f59895dfec63df769c64f5834e7885c1deb748aa4ca8f2d21f16211386c386db",
+      "bytes": 14789328
+    },
+    "retrieval": {
+      "freshDownload": "FAILED_403_RATE_LIMIT",
+      "tool": "fetch-monorepo-package.mjs",
+      "fallback": "EXISTING_PINNED_ARCHIVE",
+      "cacheRoot": "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/",
+      "secondExtract": "C007-source-review-20261128T060452264Z/unpacked/plugins-d065859462647722214164d5112279815d70d0c5"
+    },
+    "verification": {
+      "archiveSha256": true,
+      "archiveSha512": "COMPUTED_NO_INDEPENDENT_EXPECTED_VALUE",
+      "npmSha512": "NOT_APPLICABLE",
+      "npmShasum": "NOT_APPLICABLE",
+      "archiveEntriesMatchExtract": true,
+      "secondExtractMatches": true
+    },
+    "files": [
+      {
+        "path": "packages/nanobot/README.md",
+        "bytes": 8867,
+        "gitBlobSha1": "2c4e95b0183c70c8ef4f855b4e92066aed2f827d",
+        "sha256": "fe9f2c3bc77134b10afe8eb1b73ae9317e62f29a400c34c7e3ba3c88a46883b8"
+      },
+      {
+        "path": "packages/nanobot/bridge.mjs",
+        "bytes": 27908,
+        "gitBlobSha1": "7f47689fef6eabea52dc718168170715aa3a2d05",
+        "sha256": "0edef83653128360f8a67c5b7af7c930ce5384429c95507d5c5eb1af425b6473"
+      },
+      {
+        "path": "packages/nanobot/cli.mjs",
+        "bytes": 1278,
+        "gitBlobSha1": "a0d7142a53a11eb6f9a70e22340448ec73ee0e1e",
+        "sha256": "a7eb2ad4e092feaaa44b0fc60b5ea45eec0987268e87df678bed129301f785ef"
+      },
+      {
+        "path": "packages/nanobot/index.mjs",
+        "bytes": 1128,
+        "gitBlobSha1": "7cfaa4039691e7f7caadbe3aee0d3a4def6b1e1e",
+        "sha256": "f2d58eb413916f88d00c317c88de9d04de61dc18085dbc679ee25abc0770a934"
+      },
+      {
+        "path": "packages/nanobot/nanobot.agent.js",
+        "bytes": 1565,
+        "gitBlobSha1": "7c7e8ab00c72d844fe07174f8024cc83fb018d46",
+        "sha256": "114d0ff562ac4c36d142a85709b74736e972934085dd8426688905c8a95af704"
+      },
+      {
+        "path": "packages/nanobot/nanobot.test.mjs",
+        "bytes": 29870,
+        "gitBlobSha1": "eea8328995bd7e971cc7539743d5d052d3ac595f",
+        "sha256": "7a7cef128dba0c3f3d6df75ecafdfc7e0a3d6ff7ca3ca544d9431c0e1d7dedd5"
+      },
+      {
+        "path": "packages/nanobot/package.json",
+        "bytes": 901,
+        "gitBlobSha1": "2039f601f0d89d57e5d9c0790040817209fc3776",
+        "sha256": "c489761888ed212cd3a74b47cdea44f3e4c2ad42ee1ba284f98c365ca43d67fe"
+      },
+      {
+        "path": "packages/nanobot/proc.mjs",
+        "bytes": 1875,
+        "gitBlobSha1": "4151dbc8662d6968aba56769a4a94f3dc4d6bd04",
+        "sha256": "6819484fd63fe316ff30070aa47cbb6bfb09e4aaef82197c4fcff1132c176f05"
+      },
+      {
+        "path": "packages/nanobot/runtime.mjs",
+        "bytes": 5532,
+        "gitBlobSha1": "d40f1dccdf3919f02a5e57d5c5e4ee2b394cca95",
+        "sha256": "d7adf74adcba5f6f03858eb386f0eaecc0058af41be3de95b34c222f25346b8e"
+      }
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "namespace": "ofm",
+    "entryGraph": [
+      "main.mjs",
+      "protocol.mjs",
+      "target.mjs"
+    ],
+    "hostModule": "host.mjs",
+    "requiredPort": "ofm-nanobot-configuration/1",
+    "nativePortStatus": "NOT_CONNECTED"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Configuration planning and validated receipt adaptation only; no chat engine, tool execution or native application runtime is claimed.",
+    "Production authorize/configuration.execute ports are not connected. They must own secure target resolution, account-isolated ownership, credentials, global locks, conflict checks, journaled atomic writes, idempotency, recovery and original-value restoration. Worker onEvent never writes local files.",
+    "Session-end and host close do not disconnect or restore. Explicit authorized restore is required. No real application or upstream credential validation was run.",
+    "MCP server synchronization, loopback SSRF exemptions, Library skills, daemon polling, CLI launching and arbitrary custom paths are not implemented or advertised. Only model/provider/preset configuration is planned.",
+    "Known model metadata is supplied by the trusted host; unknown context/output values are omitted rather than invented. Native defaults remain authoritative.",
+    "OFM uses a distinct ofm provider/preset instead of the upstream Magpie namespace; unowned same-name entries must be refused by the configuration port."
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createCommandCodeHostServices",
+  "providerIds": [
+    "commandcode-plan"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.prepareLoopback",
+    "authPorts.authorizeLoopback",
+    "authPorts.withCredential",
+    "context.transport.requestJson",
+    "context.transport.requestStream"
+  ],
+  "importPorts": [
+    "authPorts.atomcodeCli.readSelected"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

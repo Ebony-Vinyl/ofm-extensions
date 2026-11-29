@@ -1,0 +1,63 @@
+{
+  "contract": "ofm-private-process-port/1",
+  "helperId": "agy",
+  "required": true,
+  "state": "NOT_READY",
+  "reason": "Reviewed source/redistribution terms, platform executable SHA-256 and immutable helper lock are required; this package supplies no executable",
+  "profiles": {
+    "acp": {
+      "purpose": "Account-scoped ACP chat/model catalog",
+      "expectedArguments": [
+        "acp",
+        "--agent",
+        "ofm-bridge",
+        "--include-default-customizations=false"
+      ],
+      "stdout": "ACP JSON-RPC NDJSON",
+      "stderr": "separate diagnostic byte stream"
+    },
+    "login": {
+      "purpose": "Explicit terminal OAuth sign-in",
+      "expectedArguments": [
+        "acp",
+        "--login"
+      ],
+      "stdout": "terminal login output",
+      "stderr": "terminal login output"
+    },
+    "usage": {
+      "purpose": "Read upstream quota only",
+      "expectedArguments": [
+        "-p",
+        "/usage",
+        "--output-format",
+        "json",
+        "--agent",
+        "ofm-usage"
+      ],
+      "stdout": "JSON usage report"
+    }
+  },
+  "isolation": {
+    "home": "artifact + accountRef + opaque homeId",
+    "workspace": "session-owned",
+    "inheritDeveloperCredentials": false,
+    "seedFiles": "initialize home files only once; reauthentication changes homeId",
+    "environment": {
+      "SSH_CONNECTION": "127.0.0.1 0 127.0.0.1 0"
+    }
+  },
+  "handle": {
+    "required": [
+      "workspace",
+      "output",
+      "write",
+      "readPrivateFile",
+      "close",
+      "exit"
+    ],
+    "optional": [
+      "stderr"
+    ]
+  }
+}

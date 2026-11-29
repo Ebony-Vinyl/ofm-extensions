@@ -1,0 +1,642 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "lobsterai",
+  "version": "0.1.0",
+  "name": "LobsterAI (Youdao)",
+  "description": "Youdao LobsterAI personal-account text chat, authenticated catalog and quota balances.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "host.mjs",
+    "protocol.mjs",
+    "runtime.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs",
+    "tests/sandbox-runner.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://lobsterai.youdao.com",
+      "https://lobsterai-server.youdao.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "authCode"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "lobsterai",
+        "name": "LobsterAI (Youdao)",
+        "operationKinds": [
+          "chat"
+        ],
+        "models": [
+          {
+            "id": "lobsterai/deepseek-flash",
+            "upstreamId": "deepseek-flash",
+            "providerId": "lobsterai",
+            "name": "DeepSeek-V4.1-Flash",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/deepseek-v4-pro",
+            "upstreamId": "deepseek-v4-pro",
+            "providerId": "lobsterai",
+            "name": "DeepSeek-V4-Pro",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/qwen4-max",
+            "upstreamId": "qwen4-max",
+            "providerId": "lobsterai",
+            "name": "Qwen4-Max",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/qwen3.8-max",
+            "upstreamId": "qwen3.8-max",
+            "providerId": "lobsterai",
+            "name": "Qwen3.8-Max",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/qwen3.8-flash",
+            "upstreamId": "qwen3.8-flash",
+            "providerId": "lobsterai",
+            "name": "Qwen3.8-Flash",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/glm-5.3-flashx",
+            "upstreamId": "glm-5.3-flashx",
+            "providerId": "lobsterai",
+            "name": "GLM-5.3-FlashX",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/glm-5.3-flash",
+            "upstreamId": "glm-5.3-flash",
+            "providerId": "lobsterai",
+            "name": "GLM-5.3-Flash",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/glm-5.3",
+            "upstreamId": "glm-5.3",
+            "providerId": "lobsterai",
+            "name": "GLM-5.3",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/kimi-k3.1-pro",
+            "upstreamId": "kimi-k3.1-pro",
+            "providerId": "lobsterai",
+            "name": "Kimi-K3.1-Pro",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/kimi-k3.1-pro-highspeed",
+            "upstreamId": "kimi-k3.1-pro-highspeed",
+            "providerId": "lobsterai",
+            "name": "Kimi-K3.1-Pro-Highspeed",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/kimi-k2.8-preview",
+            "upstreamId": "kimi-k2.8-preview",
+            "providerId": "lobsterai",
+            "name": "Kimi-K2.8-Preview",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/MiniMax-M3.1-Flash",
+            "upstreamId": "MiniMax-M3.1-Flash",
+            "providerId": "lobsterai",
+            "name": "MiniMax-M3.1-Flash",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/MiniMax-M3",
+            "upstreamId": "MiniMax-M3",
+            "providerId": "lobsterai",
+            "name": "MiniMax-M3",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/doubao-seed-2-1-pro-260915",
+            "upstreamId": "doubao-seed-2-1-pro-260915",
+            "providerId": "lobsterai",
+            "name": "Doubao-Seed-2.1-Pro",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/qwen3.8-omni-flash",
+            "upstreamId": "qwen3.8-omni-flash",
+            "providerId": "lobsterai",
+            "name": "Qwen3.8-Omni-Flash",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/deepseek-v4-flash-vision-exp",
+            "upstreamId": "deepseek-v4-flash-vision-exp",
+            "providerId": "lobsterai",
+            "name": "DeepSeek-V4-Flash-Vision-Exp",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/deepseek-v4-flash",
+            "upstreamId": "deepseek-v4-flash",
+            "providerId": "lobsterai",
+            "name": "DeepSeek-V4-Flash",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/qwen3.7-max",
+            "upstreamId": "qwen3.7-max",
+            "providerId": "lobsterai",
+            "name": "Qwen3.7-Max",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/qwen3.7-plus",
+            "upstreamId": "qwen3.7-plus",
+            "providerId": "lobsterai",
+            "name": "Qwen3.7-Plus",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/kimi-k3",
+            "upstreamId": "kimi-k3",
+            "providerId": "lobsterai",
+            "name": "Kimi-K3",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "lobsterai/glm-5.2",
+            "upstreamId": "glm-5.2",
+            "providerId": "lobsterai",
+            "name": "GLM-5.2",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "evidence": {
+          "version": "0.4.0",
+          "source": "Static review of magpie-lobsterai-auth@0.4.0; live catalog and entitlement NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "requiredCapabilities": [],
+        "authMethods": [
+          {
+            "id": "browser",
+            "label": "LobsterAI browser login",
+            "kind": "browser",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "token",
+            "label": "Paste personal LobsterAI tokens",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accessToken": {
+                  "type": "string",
+                  "format": "password",
+                  "minLength": 1
+                },
+                "refreshToken": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "accessToken"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "extensions": {
+          "realUpstream": "NOT_RUN",
+          "productionRegistration": "NOT_RUN",
+          "catalog": "authenticated /api/models/available; OpenAI-compatible nonvirtual entries only",
+          "usage": "quota plus profile-summary campaign balances",
+          "supportedSubset": "personal accounts, text chat; no identity rewriting, automatic daily check-in, multimodal or client tools"
+        }
+      }
+    ]
+  },
+  "summary": "LobsterAI (Youdao) independent API3 text provider; network via host ports and raw credentials only in vault bindings. Real upstream NOT_RUN.",
+  "tags": [
+    "provider",
+    "lobsterai",
+    "oauth"
+  ],
+  "changelog": [
+    "0.1.0 Adds independently implemented API3 protocol and contract/VM regression fixtures."
+  ]
+}

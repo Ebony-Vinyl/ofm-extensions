@@ -1,0 +1,208 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "astudio",
+  "version": "0.1.0",
+  "name": "AStudio",
+  "description": "AStudio Responses gateway with account model discovery, separate general and Spark point pools, verified-ledger daily rewards and host-controlled sign-in.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://astronstudio-api-volces-prod.xf-yun.com",
+      "https://agent.xfyun.cn"
+    ],
+    "secrets": [
+      "modelBearerToken",
+      "sessionCookie",
+      "accountId",
+      "uid"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [
+    "astudio"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "astudio",
+        "name": "AStudio",
+        "regions": [
+          "global"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "responses"
+        ],
+        "authMethods": [
+          {
+            "id": "token",
+            "label": "Supply modelBearerToken and optional account session",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "modelBearerToken": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "uid": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "sessionToken": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "accountId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "ssoSessionId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "modelBearerToken"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "desktop-import",
+            "label": "Import a host-selected desktop credential",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "browser",
+            "label": "Use an isolated host Cookie-capture session",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Claim a ledger-confirmed daily login reward",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "outcome": {
+                  "type": "string"
+                },
+                "credit": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "outcome",
+                "credit"
+              ],
+              "additionalProperties": false
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "May complete one DAILY_REWARD_DIALOG; only a CREDIT GRANT ledger entry proves receipt."
+            ],
+            "requiredCapabilities": []
+          }
+        ],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [],
+        "evidence": {
+          "version": "0.2.6",
+          "source": "Independent review of @magpie-community/opencode-astudio-auth at d065859462647722214164d5112279815d70d0c5",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "hostContract": "ofm-astudio-host/1",
+          "realUpstream": "NOT_RUN",
+          "distribution": "market"
+        }
+      }
+    ]
+  },
+  "summary": "AStudio Responses gateway with account model discovery, separate general and Spark point pools, verified-ledger daily rewards and host-controlled sign-in.",
+  "tags": [
+    "provider",
+    "api3",
+    "market"
+  ],
+  "changelog": [
+    "Initial independent API3 implementation; fixture-only acceptance, real upstream NOT_RUN."
+  ],
+  "extensions": {
+    "distribution": "market",
+    "sourcePackage": "@magpie-community/opencode-astudio-auth",
+    "sourceVersion": "0.2.6",
+    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "taskId": "X014",
+  "upstream": {
+    "package": "@magpie-community/middleware-think-tags",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/think-tags",
+    "commit": "719ba0c6212999f3f15a7d3d1fc85dfdc06263a8",
+    "tarball": "https://registry.npmjs.org/@magpie-community/middleware-think-tags/-/middleware-think-tags-0.1.0.tgz",
+    "integrity": "sha512-BsEZUHFqQ0STdGMZfl41H1Q39CBSBU5N7OeH5W0wasSoWWkV3n0KI2z13x1B7g1+mEMpdNKukBtx9lCMR7oE9g==",
+    "shasum": "e82382e0da1f655a4bb441850c415bf8d3466a1c",
+    "files": [
+      {"path": "think-tags.middleware.js", "bytes": 7198, "sha256": "156db5767b954bd470de5a369322ea46a055b389c932d9bc032f9410031ee1b8"},
+      {"path": "package.json", "bytes": 691, "sha256": "51a4bbdb469f4e3dc919dbc5ca729c9346ede942eb994fba7e434bdbaace914a"},
+      {"path": "README.md", "bytes": 1605, "sha256": "b91835988ca8a9d410c22b22719282d5b02de3fa0a8b231dfb2e1ae6653952fe"}
+    ]
+  },
+  "verification": {
+    "method": "locally recomputed SHA-512 and SHA-1 of the predownloaded npm archive; SHA-256 of the three supplied source files",
+    "packageName": true,
+    "license": true,
+    "npmTarball": "VERIFIED",
+    "integrity": true,
+    "shasum": true
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Immutable protocol reducer returns wire-event batches and new slot state; a separate host controller owns request lifecycle maps."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "No standalone upstream LICENSE is shipped in the npm archive; package.json declares MIT.",
+    "Full protocol streams require host-derived payload.events arrays. The current native ExecuteEvent host cannot add final text events or change reasoning into text: pending native finish and native Chat conversion fail explicitly, never silently lose content or forge event identity.",
+    "Production factory/bundle/registry integration is outside this package-only task and remains NOT_CONNECTED.",
+    "Confirmed thinking inside an unterminated block is discarded; only a possible closing-delimiter tail is returned at stream end, matching the upstream algorithm.",
+    "The upstream omits Anthropic/Responses final carry flushing and skips Chat finish choices without delta. This implementation supplies terminal flush/close behavior required by X014.",
+    "Late reasoning after a Chat think block closes is appended without reopening, and empty whole reasoning_content wins over reasoning; these unusual upstream semantics are deliberately retained.",
+    "No live upstream verification was performed; realUpstream remains NOT_RUN."
+  ]
+}

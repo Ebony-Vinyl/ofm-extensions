@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-tianshu-harness",
+  "version": "0.1.0",
+  "name": "天枢 Tianshu Harness",
+  "description": "Independent Tianshu 4.1.54+ channel planner and authorized host configuration adapter. Local application configuration writes require a native host port that is not yet connected.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs"],
+  "permissions": { "network": [], "secrets": ["gatewayKey"], "storage": false },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [{
+      "id": "tianshu",
+      "name": "天枢 Tianshu Harness",
+      "description": "Plan Tianshu 4.1.54+ model channels and reversible configuration updates. External writes require an authorized native configuration port; the isolated agent does not edit local files.",
+      "tools": [],
+      "hooks": [],
+      "permissions": ["tianshu.configure"],
+      "sessionEvents": true,
+      "inputSchema": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "properties": {
+              "requestId": { "type": "string", "minLength": 1 },
+              "action": { "enum": ["connect", "restore", "status"] },
+              "selectedModel": { "type": "string", "minLength": 1 },
+              "models": {
+                "type": "array", "maxItems": 1024,
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string", "minLength": 1 },
+                    "context": { "type": "integer" },
+                    "output": { "type": "integer" },
+                    "images": { "type": "boolean" },
+                    "efforts": { "type": "array", "items": { "type": "string" } },
+                    "pricing": { "type": "object" },
+                    "status": { "type": "string" },
+                    "deprecationNote": { "type": "string" }
+                  },
+                  "required": ["id"],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": ["action"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }]
+  },
+  "summary": "Preview per-subscription Tianshu channels with model metadata and reversible configuration plans. The isolated agent never edits local configuration or obtains gateway secrets; native host integration and live Tianshu validation remain pending.",
+  "tags": ["agent", "tianshu", "rivet", "configuration", "gateway"],
+  "changelog": ["0.1.0 Independently implements channel planning, redacted snapshot reconciliation, restoration and an authorization-gated host adapter, with explicit native-port gaps."]
+}

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "reference-temporary/LICENSE",
+    "reference-temporary/README.md",
+    "reference-temporary/chat.test.mjs",
+    "reference-temporary/index.mjs",
+    "reference-temporary/models.test.mjs",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/host.test.mjs",
+    "tests/protocol.test.mjs"
+  ],
+  "licenseFiles": [
+    "LICENSE",
+    "reference-temporary/LICENSE"
+  ],
+  "noticeFiles": [
+    "NOTICE.md"
+  ]
+}

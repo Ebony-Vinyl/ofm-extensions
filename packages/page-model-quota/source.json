@@ -1,0 +1,62 @@
+{
+  "taskId": "X069",
+  "upstream": {
+    "package": "@magpie-community/page-model-quota",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/page-model-quota",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "reviewedFiles": [
+      "package.json",
+      "README.md",
+      "lib/report.mjs"
+    ]
+  },
+  "implementation": "Independent source-informed reimplementation, not a clean-room claim. No upstream code, runtime, bundle, icon or data is copied or imported. Independent historical token allowance estimator: minimum five-call rounds, median calibration, longest nested rate window, aggregate-credit replacement and exact account identity.",
+  "hostContract": {
+    "factory": "createModelQuotaHostServices({quotaReadModel,timeoutMs?})",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?})",
+    "data": "query -> asOf/pools(id,accountKey,providerId,label,kind:rate|credit|aggregate|token|unsupported,durationHours,remainingPercent,resetsAt,rounds:[calls,percentDrop,models:[modelId,tokens]]). Host supplies complete exact-account historical rounds. At least 5 calls, 3-point drop, all-known tokens. Median tokens/percent times remaining percentage, split by historical model weights. Unknown pools make totalTokens:null; knownTokens is a subtotal.",
+    "fixture": "tests/fixtures.json is an executable synthetic DTO example, never real upstream evidence.",
+    "errors": "Missing ports fail closed. Stable prefixed safe errors; dispatched mutations with unconfirmed outcomes are OUTCOME_UNKNOWN, never automatically retried. Explicit CONFLICT/NOT_FOUND/TARGET_DENIED may be reported by the port. Calls have abort/timeout/cleanup; the application owns the injected port."
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-provided provenance value; no network access in this turn.",
+    "sourceTreeSha256": "057f19299b8a7948814af07fa5b1fd5f4b8eea6976faac3673140bdb906180c1",
+    "digestFormat": "sha256(JSON.stringify(path-sorted [{path,bytes,sha256}]))",
+    "sourceFileCount": 17,
+    "reviewedInventory": [
+      {
+        "path": "README.md",
+        "bytes": 4681,
+        "sha256": "c27a599c074db6b3786ec33355c27313f1f591e2005f80a3b5ce71146d893303"
+      },
+      {
+        "path": "lib/report.mjs",
+        "bytes": 19005,
+        "sha256": "1e7e7fe0fe50c42b70262238a861919d06eb674636c75c2b06e77c9322bf591d"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2417,
+        "sha256": "be1c02a9f9d9235c4f81ed525a79298b0b0b74e898dda991c9b027c92fac6782"
+      }
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_CONNECTED",
+    "privateFiles": "NOT_READ"
+  },
+  "gaps": [
+    "No private history extraction, quota polling or account-name substring matching; authorized round extraction is a host requirement.",
+    "Host classifies units and duration; no localized-label guesses. Longest rate window counts once; aggregate credit replaces credit components.",
+    "Sparse fallback and zero-valued unknown estimates are deliberately not retained. Estimates are not guaranteed capacity or model capabilities.",
+    "Package-only task: no SDK, production factory registry, default bundle or market entry changes. Real browser visual/product lifecycle acceptance NOT_RUN."
+  ]
+}

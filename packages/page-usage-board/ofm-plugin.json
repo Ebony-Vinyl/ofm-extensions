@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-usage-board",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "用量看板",
+  "description": "Owner-only quota expiry cards, daily and 24-hour token/cache charts and provider totals, keeping gateway accounting separate from optional remote attribution.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "rpc.mjs",
+    "host.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "page/view.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "usage-board",
+        "title": "用量看板",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "board.query"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Owner-only quota expiry cards, daily and 24-hour token/cache charts and provider totals, keeping gateway accounting separate from optional remote attribution.",
+  "tags": [
+    "page",
+    "owner-rpc",
+    "usage-board"
+  ],
+  "changelog": [
+    "Independent API3 page; actual product integration NOT_CONNECTED."
+  ],
+  "extensions": {
+    "sourcePackage": "@magpie-community/page-usage-board",
+    "ownerOnly": true,
+    "hostPort": "usageBoardReadModel",
+    "integration": "NOT_CONNECTED"
+  }
+}

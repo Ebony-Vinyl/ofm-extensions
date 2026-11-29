@@ -1,0 +1,57 @@
+{
+  "taskId": "C038",
+  "packageId": "river",
+  "kind": "provider",
+  "distribution": "market",
+  "implementation": "independent-ofm-native-protocol",
+  "upstream": {
+    "package": "@magpie-community/opencode-river-auth",
+    "version": "0.1.2",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/river"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "localFileSha256": {
+      "index.mjs": "2682f30621ec4c60e60dfaa8f2c983e670991c4853be03248e31c067e17024cc",
+      "index.test.mjs": "355dbb3e2c86210e73b2a6be5221c1d29b3ad11954d85bddfaf276e1cd4ab2ac",
+      "LICENSE": "6598de979d0d9593c44689e58f39f75c20f6815eccb01a392b887d2eead89596",
+      "opencode.mjs": "9667a15effd8c05cea27b2d3622c5b99e5288150152de0e95ee9feaef1193ddc",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129",
+      "package.json": "45f2ad6cd3b7c268bc6077464a62181be4e36011b2583be84357b504a41db5c0",
+      "README.md": "346c80b5884aa021392d92227c77631d0ae4056669cc17ccb4799ec50ae3cbb1"
+    }
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "snapshot": "USER_SUPPLIED_LOCAL_CHECKOUT",
+    "licenseSource": "package.json",
+    "localFilesHashed": true,
+    "networkAccess": "NOT_USED"
+  },
+  "review": {
+    "providerApi": "ofm-provider-api/3",
+    "factoryCompatibility": [
+      "ofm-provider-api/3",
+      "ofm-native-mechanism/1"
+    ],
+    "implementation": "Independently authored package; upstream implementation modules are not imported or shipped.",
+    "referenceTemplate": "packages/atomcode/source.json was absent; source-review.json reviewed and requested provenance fields supplied."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_CONNECTED",
+    "fixtures": "tests/contract.test.mjs"
+  },
+  "gaps": [
+    "index.mjs:19-69,146-154: documented limits/reasoning controls and snapshot price fallback are preserved. Unknown model limits/prices are null, not upstream zero placeholders. Snapshot fallback is not live price verification.",
+    "index.mjs:124-143,202-229: public pricing is cached per host for six hours; authenticated model catalogs are keyed by account and credential revision. Explicit empty catalogs replace bootstrap models; authentication errors propagate and do not silently resurrect them.",
+    "index.mjs:182-199: no balance endpoint is documented; usage checks sign-in but quota remains unknown with null used/credits, never zero.",
+    "No authorized account or real service was used. Source-derived behavior is not a successful real-upstream run; production factory registration, reviewed custom host ports, locked-bundle synchronization and market publication are outside this package-only task."
+  ]
+}

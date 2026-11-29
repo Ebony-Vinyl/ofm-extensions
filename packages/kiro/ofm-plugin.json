@@ -1,0 +1,301 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "kiro",
+  "version": "0.1.0",
+  "name": "Kiro",
+  "description": "Native Kiro subscription/API-key authentication, regional live models, credit usage and AWS event streaming.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "SOURCE.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "stream.mjs",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://app.kiro.dev",
+      "https://runtime.us-east-1.kiro.dev",
+      "https://management.us-east-1.kiro.dev",
+      "https://prod.us-east-1.auth.desktop.kiro.dev",
+      "https://runtime.eu-central-1.kiro.dev",
+      "https://management.eu-central-1.kiro.dev",
+      "https://prod.eu-central-1.auth.desktop.kiro.dev",
+      "https://oidc.us-east-1.amazonaws.com",
+      "https://oidc.us-east-2.amazonaws.com",
+      "https://oidc.us-west-1.amazonaws.com",
+      "https://oidc.us-west-2.amazonaws.com",
+      "https://oidc.eu-central-1.amazonaws.com",
+      "https://oidc.eu-central-2.amazonaws.com",
+      "https://oidc.eu-west-1.amazonaws.com",
+      "https://oidc.eu-west-2.amazonaws.com",
+      "https://oidc.eu-west-3.amazonaws.com",
+      "https://oidc.eu-north-1.amazonaws.com",
+      "https://oidc.eu-south-1.amazonaws.com",
+      "https://oidc.eu-south-2.amazonaws.com",
+      "https://oidc.ap-east-1.amazonaws.com",
+      "https://oidc.ap-south-1.amazonaws.com",
+      "https://oidc.ap-south-2.amazonaws.com",
+      "https://oidc.ap-southeast-1.amazonaws.com",
+      "https://oidc.ap-southeast-2.amazonaws.com",
+      "https://oidc.ap-southeast-3.amazonaws.com",
+      "https://oidc.ap-southeast-4.amazonaws.com",
+      "https://oidc.ap-northeast-1.amazonaws.com",
+      "https://oidc.ap-northeast-2.amazonaws.com",
+      "https://oidc.ap-northeast-3.amazonaws.com",
+      "https://oidc.ca-central-1.amazonaws.com",
+      "https://oidc.ca-west-1.amazonaws.com",
+      "https://oidc.sa-east-1.amazonaws.com",
+      "https://oidc.af-south-1.amazonaws.com",
+      "https://oidc.me-south-1.amazonaws.com",
+      "https://oidc.me-central-1.amazonaws.com",
+      "https://oidc.il-central-1.amazonaws.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "clientId",
+      "clientSecret",
+      "accountData"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "config": [
+    {
+      "key": "region",
+      "type": "select",
+      "label": "Pin Kiro API region",
+      "default": null,
+      "options": [
+        "us-east-1",
+        "eu-central-1"
+      ]
+    }
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "kiro",
+        "name": "Kiro",
+        "regions": [
+          "us-east-1",
+          "eu-central-1"
+        ],
+        "plans": [
+          "Free",
+          "Pro",
+          "Pro+",
+          "Power",
+          "Enterprise"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "portal",
+            "label": "Kiro Google / GitHub browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "builder-id",
+            "label": "AWS Builder ID browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "region": {
+                  "type": "string",
+                  "enum": [
+                    "us-east-1",
+                    "us-east-2",
+                    "us-west-1",
+                    "us-west-2",
+                    "eu-central-1",
+                    "eu-central-2",
+                    "eu-west-1",
+                    "eu-west-2",
+                    "eu-west-3",
+                    "eu-north-1",
+                    "eu-south-1",
+                    "eu-south-2",
+                    "ap-east-1",
+                    "ap-south-1",
+                    "ap-south-2",
+                    "ap-southeast-1",
+                    "ap-southeast-2",
+                    "ap-southeast-3",
+                    "ap-southeast-4",
+                    "ap-northeast-1",
+                    "ap-northeast-2",
+                    "ap-northeast-3",
+                    "ca-central-1",
+                    "ca-west-1",
+                    "sa-east-1",
+                    "af-south-1",
+                    "me-south-1",
+                    "me-central-1",
+                    "il-central-1"
+                  ]
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "identity-center",
+            "label": "IAM Identity Center browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "startUrl": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "enum": [
+                    "us-east-1",
+                    "us-east-2",
+                    "us-west-1",
+                    "us-west-2",
+                    "eu-central-1",
+                    "eu-central-2",
+                    "eu-west-1",
+                    "eu-west-2",
+                    "eu-west-3",
+                    "eu-north-1",
+                    "eu-south-1",
+                    "eu-south-2",
+                    "ap-east-1",
+                    "ap-south-1",
+                    "ap-south-2",
+                    "ap-southeast-1",
+                    "ap-southeast-2",
+                    "ap-southeast-3",
+                    "ap-southeast-4",
+                    "ap-northeast-1",
+                    "ap-northeast-2",
+                    "ap-northeast-3",
+                    "ca-central-1",
+                    "ca-west-1",
+                    "sa-east-1",
+                    "af-south-1",
+                    "me-south-1",
+                    "me-central-1",
+                    "il-central-1"
+                  ]
+                }
+              },
+              "required": [
+                "startUrl",
+                "region"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Import an explicitly selected Kiro sign-in",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "session-json",
+            "label": "Import a supplied Kiro sign-in JSON",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "session"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "api-key",
+            "label": "Kiro API key",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "enum": [
+                    "us-east-1",
+                    "eu-central-1"
+                  ]
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.44",
+          "source": "npm:@magpie-community/opencode-kiro-auth@0.1.44",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "credentialImport": "explicit-selection-only",
+          "regionalCredits": true
+        }
+      }
+    ]
+  }
+}

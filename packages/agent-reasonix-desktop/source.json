@@ -1,0 +1,166 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X025",
+  "classification": "configuration-integration",
+  "upstream": {
+    "package": "@magpie-community/agent-reasonix-desktop",
+    "version": "0.1.1",
+    "license": "MIT AND BSD-2-Clause AND BSD-3-Clause",
+    "sourceType": "github-monorepo",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/reasonix-desktop",
+    "integrity": null,
+    "shasum": null,
+    "archive": {
+      "url": "https://codeload.github.com/magpie-community/plugins/tar.gz/d065859462647722214164d5112279815d70d0c5",
+      "sha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+      "sha512": "e0fb59b2afe1fa2f4dfd25993efcb7e6a72801c8d39fbd8fb78a601ef7476119f59895dfec63df769c64f5834e7885c1deb748aa4ca8f2d21f16211386c386db",
+      "bytes": 14789328
+    },
+    "retrieval": {
+      "freshDownload": "FAILED_403_RATE_LIMIT",
+      "tool": "fetch-monorepo-package.mjs",
+      "fallback": "EXISTING_PINNED_ARCHIVE",
+      "cacheRoot": "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/",
+      "secondExtract": "C007-source-review-20261128T060452264Z/unpacked/plugins-d065859462647722214164d5112279815d70d0c5"
+    },
+    "verification": {
+      "archiveSha256": true,
+      "archiveSha512": "COMPUTED_NO_INDEPENDENT_EXPECTED_VALUE",
+      "npmSha512": "NOT_APPLICABLE",
+      "npmShasum": "NOT_APPLICABLE",
+      "archiveEntriesMatchExtract": true,
+      "secondExtractMatches": true
+    },
+    "files": [
+      {
+        "path": "packages/reasonix-desktop/LICENSE",
+        "bytes": 1066,
+        "gitBlobSha1": "5226d830acdc8fe780711447be98393a4db4d922",
+        "sha256": "6a779f09bfafc59538a93d1ee742717d481badaea564cf65aeccde6b2d9ecf2b"
+      },
+      {
+        "path": "packages/reasonix-desktop/LICENSE-DOTENV",
+        "bytes": 1294,
+        "gitBlobSha1": "c430ad8bd06f2c6495641c83b78c910f2f53c837",
+        "sha256": "74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced"
+      },
+      {
+        "path": "packages/reasonix-desktop/LICENSE-REASONIX",
+        "bytes": 1078,
+        "gitBlobSha1": "bc45a281d8050c59c9b833ea2d0b1fb6e02602c0",
+        "sha256": "dc024237821ac82056c37f8d82e3be919bd51e39a4529ec12a8ab3e2a346dc4c"
+      },
+      {
+        "path": "packages/reasonix-desktop/LICENSE-SMOL-TOML",
+        "bytes": 1499,
+        "gitBlobSha1": "1ed1c049b431c9af43645d3dd1354290b803a239",
+        "sha256": "fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5"
+      },
+      {
+        "path": "packages/reasonix-desktop/README.md",
+        "bytes": 4879,
+        "gitBlobSha1": "2e86d54804881a194330dd586f55b033dd0ed74e",
+        "sha256": "feb1d86470b5b179e0a915c29093aeec4776918d1841bb6eadd6811eac4a7e9c"
+      },
+      {
+        "path": "packages/reasonix-desktop/THIRD_PARTY.md",
+        "bytes": 1554,
+        "gitBlobSha1": "7fa4feef6e80cf13dd34ffbef3a3aa1cdc14d719",
+        "sha256": "2a6a0d7109078ce4bd0e1e0d744708f8e5c89bb8af59d877fb6c2c3797bb2949"
+      },
+      {
+        "path": "packages/reasonix-desktop/acceptance.mjs",
+        "bytes": 6126,
+        "gitBlobSha1": "88d337e992690190e9bf305b0f3494b6a6f19589",
+        "sha256": "1ecbdf8206da1bfd5f96d83234881539466661abd90e1c671a3903bfc05a7133"
+      },
+      {
+        "path": "packages/reasonix-desktop/bridge.mjs",
+        "bytes": 10357,
+        "gitBlobSha1": "a2c6bed181ede0006e81aa57034370667525b357",
+        "sha256": "4f0f293fdf60ade606cf4b953bd296bc0bdabd360704005deb05d09709a14246"
+      },
+      {
+        "path": "packages/reasonix-desktop/cli.mjs",
+        "bytes": 507,
+        "gitBlobSha1": "6f8808627c4f9aeb5a1ff4884dd28b815126224d",
+        "sha256": "70fc6eca7f2cce992aca248c992ff52e36e2470636b06aeb02120ee1994b1a49"
+      },
+      {
+        "path": "packages/reasonix-desktop/index.mjs",
+        "bytes": 894,
+        "gitBlobSha1": "8d2c64649c4f2a3592332f027e22b3d97364b29e",
+        "sha256": "453171d516e62cbf526f14ceda98c501e0c14292f7f008e80289d5f140df40aa"
+      },
+      {
+        "path": "packages/reasonix-desktop/package.json",
+        "bytes": 17350,
+        "gitBlobSha1": "e9716c59fd58f8a3705b4a4925b1f38ceb256227",
+        "sha256": "379d76c5616a6cd8f6f9c9dd9d4a24d435e0fc7cdd4dbf06b0e10426d3d1a95b"
+      },
+      {
+        "path": "packages/reasonix-desktop/proc.mjs",
+        "bytes": 1875,
+        "gitBlobSha1": "4151dbc8662d6968aba56769a4a94f3dc4d6bd04",
+        "sha256": "6819484fd63fe316ff30070aa47cbb6bfb09e4aaef82197c4fcff1132c176f05"
+      },
+      {
+        "path": "packages/reasonix-desktop/reasonix-desktop.agent.js",
+        "bytes": 17559,
+        "gitBlobSha1": "7a58a383181beab1853e4d7a9557e92907df6500",
+        "sha256": "2cb0322151b1d4501637ce40c95403a1e3bf1d3f2df82cfc1709451f6b21bddd"
+      },
+      {
+        "path": "packages/reasonix-desktop/reasonix-desktop.test.mjs",
+        "bytes": 10323,
+        "gitBlobSha1": "8232df0392b636133cae0efebf6d9acbccc4e6da",
+        "sha256": "0e68bf50f6c64e15a7fb2a7778dba9c278e11f79fae5c53f4efff53f6038c761"
+      },
+      {
+        "path": "packages/reasonix-desktop/resident-acceptance.mjs",
+        "bytes": 3563,
+        "gitBlobSha1": "0a5f8fe57dae23052e08473932bf8ada0996cd98",
+        "sha256": "535bcf21e015b1d031a49b196c61e80371bb99e048b9585b83db7016f51cd993"
+      },
+      {
+        "path": "packages/reasonix-desktop/vendor-entry.mjs",
+        "bytes": 162,
+        "gitBlobSha1": "893c2a5a7967cd525a7e6468a97fffb1d328411f",
+        "sha256": "c0dedc8abe88e47655b38fa2a70d58bf738bf5d1f25276fd7d26b2cf880e9329"
+      },
+      {
+        "path": "packages/reasonix-desktop/vendor.mjs",
+        "bytes": 41106,
+        "gitBlobSha1": "bcf3f67f047f597bc06546108216a8ccae35e715",
+        "sha256": "46e08060a6301885842c5d7b5352ed5769a621ae023a34bd19b71cbab7469874"
+      }
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "namespace": "ofm",
+    "entryGraph": [
+      "main.mjs",
+      "protocol.mjs",
+      "target.mjs"
+    ],
+    "hostModule": "host.mjs",
+    "requiredPort": "ofm-reasonix-desktop-configuration/1",
+    "nativePortStatus": "NOT_CONNECTED"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Configuration planning and validated receipt adaptation only; no chat engine, tool execution or native application runtime is claimed.",
+    "Production authorize/configuration.execute ports are not connected. They must own secure target resolution, account-isolated ownership, credentials, global locks, conflict checks, journaled atomic writes, idempotency, recovery and original-value restoration. Worker onEvent never writes local files.",
+    "Session-end and host close do not disconnect or restore. Explicit authorized restore is required. No real application or upstream credential validation was run.",
+    "The upstream package license is MIT AND BSD-2-Clause AND BSD-3-Clause, not MIT alone. The bridge is MIT; BSD-licensed vendored TOML/dotenv parsers and the embedded icon are not copied or imported.",
+    "Reasonix 1.x configuration only, not Studio 2.x. TOML provider-array edits, dotenv private key writes and durable multi-file recovery require the native port; no parser or writer is bundled.",
+    "Only default ~/.reasonix target hints are planned. Windows APPDATA, custom REASONIX_HOME resolution and real application behavior remain unverified.",
+    "OFM reserves ofm-agent and OFM_REASONIX_DESKTOP_API_KEY rather than the upstream Magpie names. Known output is conservatively clamped to known context; unknown limits remain absent."
+  ]
+}

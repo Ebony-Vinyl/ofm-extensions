@@ -1,0 +1,32 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-gumloop-auth",
+    "version": "0.1.2",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": null,
+    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
+  },
+  "taskId": "C002",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+  ]
+}

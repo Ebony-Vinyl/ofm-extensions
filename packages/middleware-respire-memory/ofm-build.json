@@ -1,0 +1,5 @@
+{
+  "schemaVersion": 1,
+  "files": ["LICENSE", "NOTICE", "NOTICE.md", "archive-context.mjs", "archive.mjs", "conversation.mjs", "host.mjs", "main.mjs", "memory-tools.mjs", "ofm-build.json", "ofm-plugin.json", "page/index.html", "page/page.css", "page/page.mjs", "policy.mjs", "protocol.mjs", "source.json", "tests/contract.test.mjs", "tests/native.test.mjs"],
+  "licenseFiles": ["LICENSE"], "noticeFiles": ["NOTICE", "NOTICE.md"]
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "LICENSE",
+    "NOTICE.txt",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/provider.test.mjs"
+  ],
+  "licenseFiles": [
+    "LICENSE"
+  ],
+  "noticeFiles": [
+    "NOTICE.txt"
+  ]
+}

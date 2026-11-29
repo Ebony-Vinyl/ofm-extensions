@@ -1,0 +1,7 @@
+# Source notice
+
+Independent OFM implementation informed by @magpie-community/tools-layerfs@0.10.3, license MIT, from magpie-community/plugins commit d065859462647722214164d5112279815d70d0c5, packages/layerfs. No upstream executable source is bundled or imported. Source metadata was supplied locally; no network access or new archive integrity verification occurred.
+
+Host contract: statePort.read() and statePort.transaction(async draft => result) provide durable isolated, serialized atomic state, initialized as {}. workspacePort.authorizeSource(source,{signal}) must check user-selected real paths, reject config/home/root/credential/store overlap and symlinks; readSource/readWorkspace return file maps {relativePath:{bytes:Uint8Array,mode}}; materialize(project,branch,files,{signal,scratch}) creates private files and workspace scratch with no overwrite of existing work; pathFor returns approved stable paths. sha256(bytes) returns lowercase SHA-256. Optional run executes only explicitly approved workspace commands with a capped timeout, closed stdin, bounded output and process-tree cancellation. No ambient filesystem, shell or environment access is used. Native SDK backend, legacy-store migration and the optional upstream Magpie trajectory page/service are not shipped.
+
+Real upstream acceptance remains NOT_RUN and production wiring NOT_CONNECTED. Local contract and VM results do not establish live availability.

@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "middleware-model-map",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Model Map",
+  "description": "New API-compatible exact and regex model redirection, chained mappings and original model names restored in responses and native stream payloads.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "engine.mjs",
+    "worker.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "hooks": [
+      {
+        "id": "redirect",
+        "event": "messages",
+        "priority": 20,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "restore",
+        "event": "response",
+        "priority": 20,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      }
+    ],
+    "pages": [
+      {
+        "id": "settings",
+        "title": "Model Map",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "settings.load",
+          "settings.save",
+          "settings.validate",
+          "settings.preview"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "hookPhases": { "restore": ["stream", "response", "cleanup"] },
+    "sourcePackage": "@magpie-community/middleware-model-map",
+    "routing": "same-provider visible allowed target; no cross-provider routing",
+    "streamContract": "response payload.executeEvent; private hostContext phase and requestId; finally cleanup",
+    "verification": "local mechanisms only; actual product integration NOT_RUN"
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "upstream": {
+    "package": "@hoptoper/magpie-agent-citebox",
+    "version": "0.1.0",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@hoptoper/magpie-agent-citebox/-/magpie-agent-citebox-0.1.0.tgz",
+    "integrity": "sha512-HybNvQ7WpeyzBbOmPyhZ7K9WVdR9HZO+D5K7vHX3nHRCtLtqRizF7yWQzNmkCVonuy9sfjsnq3fSaPpy4EdRmA==",
+    "shasum": "20cc15f29a04d4ed1f69dc87cd94c52342688ee1",
+    "verification": {
+      "sha512": true,
+      "shasum": true
+    }
+  },
+  "taskId": "X056",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED.",
+    "Real upstream behavior NOT_RUN.",
+    "Upstream is configuration-ingress only; actual writes require a native host port."
+  ]
+}

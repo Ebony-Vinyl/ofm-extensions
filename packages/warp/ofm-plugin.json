@@ -1,0 +1,105 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "warp",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "Warp",
+  "description": "Warp account models and request credits, Firebase sign-in and native HTTP2 protobuf inference with MCP-only tools.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "wire.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://app.warp.dev",
+      "https://securetoken.googleapis.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "uid",
+      "email",
+      "anonymous",
+      "importSelection"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "warp",
+        "name": "Warp",
+        "regions": [
+          "global"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "refresh-token",
+            "label": "Warp refresh or custom token",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "refreshToken": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "refreshToken"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Explicitly selected Warp sign-in export",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.0",
+          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/warp",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/opencode-warp-auth",
+    "verification": "synthetic package mechanisms only; actual HTTP2 host and real Warp NOT_RUN",
+    "httpVersion": "trusted profile requires HTTP2",
+    "importPolicy": "explicitly selected decoded export only; no automatic home/keychain/DPAPI reader"
+  }
+}

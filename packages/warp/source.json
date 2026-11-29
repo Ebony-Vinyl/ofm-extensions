@@ -1,0 +1,18 @@
+{
+  "package": "@magpie-community/opencode-warp-auth",
+  "sourceVersion": "0.1.0",
+  "repository": "https://github.com/magpie-community/plugins",
+  "directory": "packages/warp",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "sourceTreeSha256": "2952f522d0cd6d3d20df62827d7fe7dfeafadf310467dcf167754b85257163b2",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "license": "MIT",
+  "retained": [
+    "wire.mjs: PB, Struct encode/decode, SSE/event folding, transcript projection, stop and context estimate logic"
+  ],
+  "runtimeDependencies": [],
+  "sourceRuntimeImported": false,
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

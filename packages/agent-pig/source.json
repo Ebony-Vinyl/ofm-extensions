@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X027",
+  "classification": "configuration-integration",
+  "upstream": {
+    "package": "@magpie-community/agent-pig",
+    "version": "0.1.2",
+    "license": "MIT",
+    "sourceType": "github-monorepo",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/pig",
+    "integrity": null,
+    "shasum": null,
+    "archive": {
+      "url": "https://codeload.github.com/magpie-community/plugins/tar.gz/d065859462647722214164d5112279815d70d0c5",
+      "sha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+      "sha512": "e0fb59b2afe1fa2f4dfd25993efcb7e6a72801c8d39fbd8fb78a601ef7476119f59895dfec63df769c64f5834e7885c1deb748aa4ca8f2d21f16211386c386db",
+      "bytes": 14789328
+    },
+    "retrieval": {
+      "freshDownload": "FAILED_403_RATE_LIMIT",
+      "tool": "fetch-monorepo-package.mjs",
+      "fallback": "EXISTING_PINNED_ARCHIVE",
+      "cacheRoot": "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/",
+      "secondExtract": "C007-source-review-20261128T060452264Z/unpacked/plugins-d065859462647722214164d5112279815d70d0c5"
+    },
+    "verification": {
+      "archiveSha256": true,
+      "archiveSha512": "COMPUTED_NO_INDEPENDENT_EXPECTED_VALUE",
+      "npmSha512": "NOT_APPLICABLE",
+      "npmShasum": "NOT_APPLICABLE",
+      "archiveEntriesMatchExtract": true,
+      "secondExtractMatches": true
+    },
+    "files": [
+      {
+        "path": "packages/pig/README.md",
+        "bytes": 8915,
+        "gitBlobSha1": "43a80324a1cf09ebb0300d26c7ed3940ce91f454",
+        "sha256": "0b0f84ef2a938f497b7d5b52cb3b8a734a90770ca950ecdeda689104ea98b83b"
+      },
+      {
+        "path": "packages/pig/package.json",
+        "bytes": 651,
+        "gitBlobSha1": "e8c11dd9da2837431bbd2a86fb49968054c42337",
+        "sha256": "2ca134ba61bf6c7454502c16031c3788b333b50c298b2fd8983b8e2accf17e5b"
+      },
+      {
+        "path": "packages/pig/pig.agent.js",
+        "bytes": 2437,
+        "gitBlobSha1": "a3b6a51083f6651819f394e353cb4088aa7c3c8b",
+        "sha256": "4974548bf774c50b7b9430e32381c06fabda4dcbc6937deb1264e31ee53707fc"
+      },
+      {
+        "path": "packages/pig/pig.test.mjs",
+        "bytes": 4501,
+        "gitBlobSha1": "3bec34c2a22115659f288e1d9812307fc4dbc0ad",
+        "sha256": "200392e2294ed06676990d143801b940fb0f97acae46c0964a3a3c776a20e92b"
+      }
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "namespace": "ofm",
+    "entryGraph": [
+      "main.mjs",
+      "protocol.mjs",
+      "target.mjs"
+    ],
+    "hostModule": "host.mjs",
+    "requiredPort": "ofm-pig-configuration/1",
+    "nativePortStatus": "NOT_CONNECTED"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Configuration planning and validated receipt adaptation only; no chat engine, tool execution or native application runtime is claimed.",
+    "Production authorize/configuration.execute ports are not connected. They must own secure target resolution, account-isolated ownership, credentials, global locks, conflict checks, journaled atomic writes, idempotency, recovery and original-value restoration. Worker onEvent never writes local files.",
+    "Session-end and host close do not disconnect or restore. Explicit authorized restore is required. No real application or upstream credential validation was run.",
+    "Trusted host models are projected into the openai-responses catalog. If no catalog is supplied, only the selected model is planned with unknown capability limits omitted; no built-in or live model list is claimed.",
+    "PiG execution, Responses transport, auth.json, thinking preferences, enabledModels scope and resumed-session state are not implemented or modified.",
+    "Default ~/.pig/agent targets only; custom environment directories and Pi sharing mode require separately reviewed host support.",
+    "OFM uses providers.ofm and defaultProvider=ofm. Unowned collisions and user edits must be refused rather than taking over another integration."
+  ]
+}

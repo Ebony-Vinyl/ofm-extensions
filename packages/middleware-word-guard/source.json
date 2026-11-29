@@ -1,0 +1,50 @@
+{
+  "upstream": {
+    "package": "@magpie-community/middleware-word-guard",
+    "version": "0.1.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@magpie-community/middleware-word-guard/-/middleware-word-guard-0.1.1.tgz",
+    "integrity": "sha512-PCjvzysUxQbT4u16tqmgBC8W5gs8zIHGf+QFAsGUZOFedbsKCZmvDV7WRwl9yECRS5VbqdEnMSaxF8636OTntQ==",
+    "shasum": "020aa5083160e50998c1bca42e99db2041a1fa4c",
+    "verification": {"sha512": true, "shasum": true},
+    "repository": "magpie-community/plugins",
+    "directory": "packages/word-guard",
+    "reviewedFiles": ["word-guard.middleware.js", "package.json", "README.md"]
+  },
+  "taskId": "X012",
+  "verification": {
+    "method": "Recomputed SHA-512 integrity and SHA-1 shasum from the supplied local npm archive; no download or upstream execution",
+    "packageName": true,
+    "license": true
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Protocol-indexed user-text paths plus declarative reply path plans; edit-trie copy-on-write reconstruction; a closure-local lazy matcher shared only by this plugin instance and cleared by cleanup/close",
+    "limits": {"payloadBytes": 4194304, "payloadNodes": 100000, "payloadDepth": 64, "matcherEntries": 512, "matcherCharacters": 65536},
+    "preserved": [
+      "Trimmed literal words and nonempty regex fragments form a words-first ordered gi alternation; native replacement captures and dollar substitutions are preserved",
+      "Default reject/last/***/replies:false/message-empty behavior; first matched original spelling appears in the default 400 error",
+      "Only user-owned request text is inspected for matches; tool results/calls, system prompts and assistant text are not scanned",
+      "Last means last text-bearing user message, including an empty string; all covers every eligible user message",
+      "All four documented whole reply shapes and five wire event shapes are supported; no joining of split streamed words"
+    ]
+  },
+  "acceptance": {
+    "fixtures": "node scripts/check-packages.mjs --package middleware-word-guard --fixtures",
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Upstream lacks payload validation and can mutate caller-owned objects. OFM rejects recursive prototype-pollution keys, non-JSON objects/accessors/cycles and bounded-resource violations, rejects transport keys at each selected payload/body envelope, and preserves unchanged branches without mutation. Legitimate nested tool/schema/media fields remain data, not transport.",
+    "Upstream can throw on non-string text blocks or let a malformed final user block hide prior genuine text. OFM selects actual string slots only. Gemini uses parts rather than the upstream accidental content-string fallback.",
+    "Upstream onEvent omits the HTTP status gate. Per X012, both whole and streamed replies are unchanged for status >=400. Missing host status defaults to 200; a native error event is never rewritten.",
+    "Unknown or malformed configuration, invalid regex syntax and matcher limits fail explicitly at creation instead of upstream's silent fallback/coercion or deferred exception. API3 has no array config widget, so words/patterns accept JSON-array text as well as programmatic arrays.",
+    "Regex fragments are trusted administrator configuration. Size/node/depth limits do not guarantee immunity to catastrophic backtracking; this filter is not a general secret detector or complete DLP boundary.",
+    "The upstream documented split-stream-word limitation is deliberately preserved: events are masked independently, never buffered. The filter does not parse stream termination, manufacture finish/usage, or validate provider event sequences.",
+    "OFM additionally maps native ExecuteEvent type=text payload.text while retaining event identity, reasoning, tool, error and terminal events. Production factory registration, locked-bundle synchronization and real product/upstream validation are outside this package-only task and remain NOT_CONNECTED/NOT_RUN.",
+    "The host validates hook rejection messages as printable text no longer than 1024 characters. Longer/control-bearing custom messages or matched text may therefore surface as a fail-closed hook error rather than the upstream 400 shape; no rejection callback is serialized by this package."
+  ]
+}

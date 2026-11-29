@@ -1,0 +1,26 @@
+OFM Cursor native provider
+
+Independent API 3 implementation informed by
+@magpie-community/opencode-cursor-auth 0.2.51 (MIT), from
+magpie-community/plugins packages/cursor. Exact npm archive SHA-256:
+368b26de737ef2076a2dfdf49c677d103500c9666bf0dee382781492fd354237.
+The source's index/native-session/OpenCode/Magpie implementations are not
+imported, bundled, executed or treated as an OFM runtime dependency.
+
+The package speaks Cursor's actual Connect protobuf protocol through
+RunSSE and BidiAppend, including content-addressed conversation blobs,
+client tool definitions, KV replies and ordered MCP result continuation.
+Native shell, filesystem and unregistered/foreign tools are refused.
+No account file, keychain, environment token or local CLI path is discovered.
+Authentication uses Cursor's PKCE/poll flow, API-key exchange, or an
+explicitly selected/supplied access token. Cursor OAuth expiry requires
+signing in again, as the referenced CLI flow does.
+
+Contract/mechanism fixtures are separate from real acceptance. Real Cursor
+login, account eligibility, live model execution and plan billing are
+NOT_RUN without an authorized account. HTTP/2 direct regional routing,
+dashboard-event deferred token accounting, Grok Bot's separate quota,
+optional native web search, grant-aware model routing policy and diagnostic
+checkpoint persistence remain gaps. A missing final token-usage message is
+kept unknown; no token or budget estimates are fabricated.
+Cursor and model names belong to their owners; no affiliation is claimed.

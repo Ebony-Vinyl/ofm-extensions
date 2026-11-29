@@ -1,0 +1,15 @@
+# Source notice
+
+This package independently implements selected configuration-bridge behavior reviewed from `magpie-agent-tianshu-harness@2.5.1`, MIT, https://github.com/LUMOGRESS/magpie-agent-Tianshu-harness (gitHead 7cd669f3c49eda9d5d404d29058edea7f051cbc8). The upstream archive was pinned by npm integrity and SHA-1 and both hashes were checked before review.
+
+No upstream runtime, CLI, companion process, icon, browser data or local credentials are imported or bundled. OFM implementation copyright is held by OFM Extensions contributors under MIT. Product names identify interoperability, not affiliation.
+
+The upstream is a Desktop/CLI configuration bridge, not an LLM provider or a native tool executor. Its Magpie descriptor has no OFM tools/hooks/permission/session-event declarations. This OFM adapter uses agent ID `tianshu`, empty tools/hooks, explicit `tianshu.configure` authorization for native operations, and session notifications for pure planning only. Session-end does not disconnect a machine-wide configuration binding. AgentLoop currently validates but does not apply onEvent return values.
+
+OFM deliberately uses `*-ofm`/`auto-ofm` channels instead of claiming upstream `*-magpie` channels. Existing manual `magpie`, OFM, other providers and null tombstones are preserved. Per-token prices are accepted only as explicit input metadata and converted to per-million units; no limits, pricing or models are invented. Tianshu schema defaults and model-name heuristics are used solely for cache-equivalence comparison, not to advertise model capacity.
+
+`tianshu-configuration/1` is a requested trusted-host integration contract, not an existing HTTP transport or SDK port. `ofm-host://tianshu/configuration` is a logical target, never fetched. `configuration.snapshot` must supply authorized opaque target IDs and secret-free JSON projections for all active and previously managed roots. `configuration.gateway` supplies the approved /v1 endpoint and an opaque, revisioned credential reference. `configuration.commit` must perform revision-CAS, multi-root durable journal/lock/recovery, preserve private/redacted fields, privately bind `gatewayKey` to managed native keyRefs, and durably back up/restore private credential material. The configuration credential binding is a request to that port, not an SDK HTTP-header binding. A changed secret must have a changed credential reference.
+
+No implementation of native target discovery, external filesystem writes, secret injection, durable private rollback, cross-process locks, crash recovery or background watching is shipped. The host adapter refuses absent ports and checks authorization before reading and immediately before writing. Its receipt stream is synthetic transaction progress, not model token streaming. Disabling/closing this adapter cancels pending work; it does not claim automatic on-disable restoration. An owner integration must call explicit restore while the native authorization remains valid.
+
+Real Tianshu Desktop/CLI and production install/invoke/disable/uninstall acceptance: NOT_RUN. See source.json for reviewed files and individual gaps.

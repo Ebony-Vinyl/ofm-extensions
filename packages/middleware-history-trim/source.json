@@ -1,0 +1,80 @@
+{
+  "upstream": {
+    "package": "@magpie-community/middleware-history-trim",
+    "version": "0.1.2",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/history-trim",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "LICENSE",
+        "bytes": 1261,
+        "gitBlobSha": "ae8cd3336f3fdfc99034f06ee36c63fa98f51145",
+        "sha256": "639649d967d756251921eeb9d50c7023d599f1236d18f23d3cfe9392ccb3aa37"
+      },
+      {
+        "path": "PROVENANCE.json",
+        "bytes": 2500,
+        "gitBlobSha": "f88a0af173b185bd923df1e52fbb7108d59b1819",
+        "sha256": "9ede10485e047b72b451f6555771e7f17f4cf059be23036a5c3cd8170ea0eeb1"
+      },
+      {
+        "path": "README.md",
+        "bytes": 4056,
+        "gitBlobSha": "7fe5eca9f4e428338de2976a2216a4ad672db2d6",
+        "sha256": "d3a021d885acef09c2d5937b116969f64e1105568b11b438021d201a34f9ec74"
+      },
+      {
+        "path": "cases.json",
+        "bytes": 23009,
+        "gitBlobSha": "c80fba7b5791103d267adaf13f52d7c199920bca",
+        "sha256": "e8d222a7c82f6a68859af747eb8a23feec380ed684061ed77ba468556b838b96"
+      },
+      {
+        "path": "history-trim.middleware.js",
+        "bytes": 10837,
+        "gitBlobSha": "c81cf8816e5ef394006e3e0449ce8705509e0800",
+        "sha256": "88428f6361314b332245208346bab424139356513933803cfda3d03bd31576f8"
+      },
+      {
+        "path": "history-trim.test.mjs",
+        "bytes": 133,
+        "gitBlobSha": "8e551cfadd1d0187e9785fb08984508bee1937e5",
+        "sha256": "f25b42009466c8b9ba3d37bd0ecece73250a796212c507346862b5813e56dff4"
+      },
+      {
+        "path": "package.json",
+        "bytes": 879,
+        "gitBlobSha": "a7bbbda297250dfa4683288d056fb718eab88e47",
+        "sha256": "7201e30248cb7757e4c861d7afc0a9092c59ee5d124b748f64720c6e52662631"
+      }
+    ]
+  },
+  "verification": {
+    "method": "provided GitHub Contents API downloader; locally recomputed Git blob SHA-1 and SHA-256",
+    "gitBlobs": true,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "No npm archive exists for this task; integrity/shasum are null, not fabricated.",
+    "Only the historical portion (before the last assistant message) is trimmed. The live turn and tool messages are preserved by design.",
+    "The hook needs a host-derived request-phase messages event; a raw user-supplied body is passed through unchanged.",
+    "Character budgets are measured on UTF-16 code units, not grapheme clusters; a cut may land inside a surrogate pair boundary only when the configured limit itself falls there.",
+    "No live upstream verification was performed; the effect of trimming on a given provider's cache behaviour remains unverified."
+  ]
+}

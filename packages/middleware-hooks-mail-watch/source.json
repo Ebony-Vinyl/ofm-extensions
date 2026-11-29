@@ -1,0 +1,71 @@
+{
+  "taskId": "X053",
+  "upstream": {
+    "package": "@magpie-community/hooks-mail-watch",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/mail-watch",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "mail-watch.hooks.js",
+        "bytes": 16059,
+        "gitBlobSha": "9ef7ca6aa23d9db2cbcda79f0babfae184493f14",
+        "sha256": "c3963fd2b2dd708ba6c0f683512a536eaea0ad05d445ac23df1227837ea926fd"
+      },
+      {
+        "path": "watch.js",
+        "bytes": 10940,
+        "gitBlobSha": "48db0a45fe8bccd569dc4d933bacbfaf5001ba31",
+        "sha256": "723f72e7be2d634d25a45202628a4862bebce7d49c981f7602b683c462b3b070"
+      },
+      {
+        "path": "digest.js",
+        "bytes": 6599,
+        "gitBlobSha": "9e08ce1fcad36b70be23a70ac8efba6094d24e22",
+        "sha256": "82bd18663611e21baf4627554404bc99a0b99a87394298e2d2238812fa9a110d"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2538,
+        "gitBlobSha": "11e17a29c8caf9ba662935f2f380e6cc7dbae8fa",
+        "sha256": "3eb14530cef90e6611cde2ee79e34365d3e592468f9fb6ffc5dbb6e26818df3b"
+      }
+    ]
+  },
+  "verification": {
+    "method": "Offline review of supplied local source; SHA-256 and Git-blob SHA-1 locally computed, not compared to remote Git objects",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Pure bounded transforms and per-instance state behind standard API3 hook descriptors; optional trusted delivery injection is not a worker capability."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "DELIVERY_NOT_READY: upstream mail-watch.hooks.js:17-20,294-322 invokes a TCP/TLS SMTP client. SDK spec.mjs:163-176 and loader.mjs:60-62,93,134 provide neither SMTP nor a mail port. Host-only mailPort.send injection is an integration seam, not a registered capability. Eligible mail without it throws MAIL_WATCH_MAIL_PORT_REQUIRED; no SMTP send is asserted.",
+    "Upstream watch.js:3-42,82-188 and digest.js:11-83 tail private gateway files and persist cursors. The worker has no filesystem (loader.mjs:60-62). OFM consumes explicitly supplied final errors/native usage events or host snapshots only; it neither reads private Magpie logs nor monitors a mailbox.",
+    "SDK spec.mjs:131-134 has no quota/account event. Quota alerts can process a supplied UsageSnapshot on response/usage ExecuteEvents, but cannot subscribe to account-wide background quota changes. Known usage is divided by a known positive limit; unknown values are never coerced to zero.",
+    "Digest aggregation and event-driven due checks are implemented, but no background scheduler or restart-persisted cursor/due time exists. Upstream mail-watch.hooks.js:77-164 persists and arms an independent timer; an idle host will not produce periodic mail in this package. reportHours defaults off.",
+    "HTML/MIME rendering, SMTP presets/authentication and receipt UI are not provided. Templates are plain text with CR/LF-safe subjects and recipients. Request cleanup and session release abort matching deliveries and release request-level deduplication state only; they retain instance-wide cooldown, hourly-cap budgets and digest scheduling/rows. Only close clears all instance state. Cooldown/cap state is memory-only, so it is not durable across restarts (protocol.mjs cleanup/clear; upstream watch.js:201-250 reserves anti-flood budgets before queued delivery). Integration remains NOT_CONNECTED and real mail NOT_RUN.",
+    "No npm archive is used; integrity/shasum are null, not fabricated. npmRegistry records the task-supplied HTTP_404_NOT_PUBLISHED status, not a network request performed in this offline implementation task.",
+    "Local source hashes are recomputed; commit and anonymous sparse-checkout retrieval facts are supplied by the task. No remote Git object comparison or network access was performed.",
+    "Current loader.mjs:93 calls createPlugin without configuration and loader.mjs:134 passes only signal/accountRef/requestId to worker methods. Operational hooks require the trusted host service registration carrying config, hostDerived, phase and scope; package worker load success alone is not production integration.",
+    "The package accepts bounded plain JSON (4 MiB, depth 64, 100000 nodes). loader.mjs:11,65-72 applies a stricter 1 MiB RPC envelope limit. Transport keys at selected envelope roots, recursive pollution keys, accessors, cycles and non-JSON objects are rejected. Limits do not turn this worker into an OS security sandbox (loader.mjs:58-62).",
+    "SDK spec.mjs:131-134 contains only the declared legal lifecycle events. No custom gateway contribution was fabricated. Production registration, locked bundle and registry changes are outside this six-package-only task; realUpstream remains NOT_RUN."
+  ]
+}

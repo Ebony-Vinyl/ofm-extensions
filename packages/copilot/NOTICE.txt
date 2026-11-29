@@ -1,0 +1,7 @@
+GitHub Copilot OFM extension provider
+Protocol references: @magpie-community/opencode-copilot-auth 0.1.2, MIT.
+Adapted reference originally from opencode-copilot-auth 0.0.12, copyright SST.
+Repository: https://github.com/magpie-community/plugins
+Commit: d065859462647722214164d5112279815d70d0c5, packages/copilot/.
+Original license retained in LICENSE. No Magpie internals or old bridge runtime.
+Only synthetic tests have run; account-specific models and all live protocols remain unverified.

@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/opencode-zed-auth",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/zed/",
+  "version": "0.1.19",
+  "sourceTreeSha256": "504f0dc69f5721b55cd937c31a509d8fbced703c3c37c4595f75b05975e30099",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied-source API3 adaptation; pure providerRequest/system-turn/Gemini normalizers retained in normalize.mjs",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

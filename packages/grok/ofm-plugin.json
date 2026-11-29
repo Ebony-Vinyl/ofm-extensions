@@ -1,0 +1,186 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "grok",
+  "version": "0.1.0",
+  "name": "Grok",
+  "description": "Native Grok Build subscription authentication, live Responses models, hosted tools, allowance and explicit speech transcription.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "SOURCE.json",
+    "helper-requirements.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://cli-chat-proxy.grok.com",
+      "https://api.x.ai",
+      "https://auth.x.ai",
+      "https://accounts.x.ai",
+      "https://grok.com",
+      "https://x.ai"
+    ],
+    "secrets": [
+      "accessToken",
+      "authFile",
+      "accountData"
+    ],
+    "storage": true,
+    "helpers": [
+      "grok"
+    ]
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "config": [
+    {
+      "key": "xSearch",
+      "type": "toggle",
+      "label": "Offer native X search when tools are automatic",
+      "default": false
+    },
+    {
+      "key": "clientVersion",
+      "type": "text",
+      "label": "Reviewed Grok Build client version",
+      "default": "1.0.41"
+    }
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "grok",
+        "name": "Grok",
+        "plans": [
+          "SuperGrok",
+          "SuperGrok Heavy",
+          "X Premium+"
+        ],
+        "operationKinds": [
+          "chat",
+          "responses"
+        ],
+        "authMethods": [
+          {
+            "id": "cli-device",
+            "label": "Grok Build device sign-in",
+            "kind": "device-code",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Import an explicitly selected Grok sign-in",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "session-json",
+            "label": "Import supplied Grok Build or CPA xAI OAuth JSON",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "session"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "transcribe",
+            "label": "Transcribe an audio file with Grok",
+            "kind": "custom",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "audio": {
+                  "type": "string"
+                },
+                "mimeType": {
+                  "type": "string"
+                },
+                "filename": {
+                  "type": "string"
+                },
+                "language": {
+                  "type": "string"
+                },
+                "format": {
+                  "type": "string",
+                  "enum": [
+                    "json",
+                    "text",
+                    "verbose_json"
+                  ]
+                }
+              },
+              "required": [
+                "audio",
+                "mimeType"
+              ],
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": true,
+            "sideEffects": [
+              "upstream-audio-transcription"
+            ]
+          }
+        ],
+        "evidence": {
+          "version": "0.2.8",
+          "source": "npm:@magpie-community/opencode-grok-auth@0.2.8",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "nativeResponses": true,
+          "xSearchOptIn": true,
+          "credentialImport": "explicit-selection-only"
+        }
+      }
+    ]
+  }
+}

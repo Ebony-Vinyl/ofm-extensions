@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Context · 上下文透视</title>
+  <link rel="stylesheet" href="./page.css">
+  <script type="module" src="./page.mjs">
+</script>
+</head>
+<body>
+  <main>
+    <header>
+<div>
+<p class="eyebrow">OFM OBSERVATORY / 079</p>
+<h1>Context<span>上下文透视</span>
+</h1>
+</div>
+<button id="refresh" disabled>刷新会话</button>
+</header>
+    <p class="privacy">只展示你明确导入的 JSON。不扫描本机会话日志，不连接网络。Token 与窗口值来自导入数据，未核实的值显示为「未知」。</p>
+    <p id="status" role="status" aria-live="polite">等待安全宿主连接…</p>
+    <div class="workspace">
+      <aside class="rail">
+<h2>会话索引 <span id="session-count">—</span>
+</h2>
+<nav id="sessions" aria-label="已导入会话">
+</nav>
+<p id="empty">还没有导入会话。请从下方的 JSON 模板开始。</p>
+</aside>
+      <section class="detail" aria-label="会话详情">
+        <div class="detail-head">
+<div>
+<p class="eyebrow" id="session-source">EXPLICIT IMPORT / LOCAL LIBRARY</p>
+<h2 id="session-title">选择一个会话</h2>
+</div>
+<button id="remove" disabled>删除</button>
+</div>
+        <div class="metrics">
+<div>
+<span>当前上下文</span>
+<strong id="used">未知</strong>
+</div>
+<div>
+<span>声明窗口</span>
+<strong id="limit">未知</strong>
+</div>
+<div>
+<span>剩余空间</span>
+<strong id="remaining">未知</strong>
+</div>
+<div>
+<span>压缩事件</span>
+<strong id="compactions">未知</strong>
+</div>
+</div>
+        <section class="plot">
+<div class="plot-heading">
+<h3>上下文轨迹</h3>
+<span>蓝 / 注入 · 橙 / 压缩 · 灰 / 裁剪</span>
+</div>
+<svg id="chart" viewBox="0 0 620 170" role="img" aria-label="逐轮上下文 Token 数轨迹">
+</svg>
+<p id="chart-note">无数据。未知点不会按零绘制。</p>
+</section>
+        <div class="breakdown" id="composition" aria-label="按消息角色统计 Token">
+</div>
+        <div class="turn-heading">
+<h3>逐轮内容</h3>
+<label for="search">搜索角色或正文 <input id="search" type="search" placeholder="查找文本…">
+</label>
+</div>
+        <div id="turns">
+<p class="muted">会话内容只在选中后读取。</p>
+</div>
+      </section>
+    </div>
+    <section class="import-area">
+<div>
+<p class="eyebrow">BRING YOUR OWN DATA</p>
+<h2>显式导入，不做隐式采集。</h2>
+<p>单会话 JSON，最多 500 轮 / 512 KiB；库最多 50 个会话 / 2 MiB。同 ID 会替换，保存使用版本冲突检查。导入前请自行移除敏感内容。</p>
+<button id="template">填入格式模板</button>
+<p>role：system / user / assistant / tool<br>event：null / compaction / prune / injection<br>tokens、contextTokens、contextWindow：未知请填 null。</p>
+</div>
+<div>
+<label for="document">会话 JSON（不会读取路径或执行其中代码）</label>
+<textarea id="document" rows="12" spellcheck="false" placeholder="粘贴你明确授权导入的会话 JSON">
+</textarea>
+<label class="consent">
+<input id="consent" type="checkbox">我确认已审查内容，并授权存入 OFM 的本包私有存储。</label>
+<button id="import" disabled>导入并查看</button>
+<span id="import-status" role="status">
+</span>
+</div>
+</section>
+    <footer>CONTEXT LENS / 独立实现 · 无后台服务 · 无凭据权限</footer>
+  </main>
+</body>
+</html>

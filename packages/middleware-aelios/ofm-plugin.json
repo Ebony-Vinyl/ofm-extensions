@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "middleware-aelios",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Aelios",
+  "description": "Explicitly enabled Aelios memory recall and completed-turn recording, with authorized identity and model admission.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["main.mjs", "protocol.mjs", "slim.mjs", "host.mjs", "LICENSE", "NOTICE.md", "source.json", "page/index.html", "page/page.css", "page/page.mjs"],
+  "permissions": { "network": [], "secrets": ["apiKey"], "storage": true },
+  "requires": ["private-provider-services"],
+  "contributes": {
+    "hooks": [
+      { "id": "recall", "event": "messages", "priority": 22, "errorPolicy": "fail-open", "cancellable": false },
+      { "id": "record", "event": "response", "priority": 82, "errorPolicy": "fail-open", "cancellable": false }
+    ],
+    "pages": [{ "id": "settings", "title": "Aelios", "entry": "page/index.html", "rpcMethods": ["settings.load", "settings.save", "connection.test"], "csp": { "connectSrc": ["'none'"], "scriptSrc": ["'self'"] } }]
+  },
+  "extensions": { "sourcePackage": "@magpie-community/gateway-aelios", "defaultRecall": false, "defaultRecord": false, "networkGrantRequired": true, "verification": "local synthetic mechanisms only; real Aelios NOT_RUN" }
+}

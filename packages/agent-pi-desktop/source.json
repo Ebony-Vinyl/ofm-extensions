@@ -1,0 +1,57 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-pi-desktop",
+    "version": "0.2.0",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/pi-desktop"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "18aa562d84d772f834c1f0eff30599d405d6b9943359abd521dc796e7fe10c02",
+        "pi-desktop.agent.js": "140351db45eb7757e664e5e5359a405429ba31f2d305634626a74298637e98c9",
+        "pi-desktop.test.mjs": "593a0116619f011ededa1ab828d1a432cf0e182c083a00fc03292a7ef5077a64",
+        "pi-plugin.test.mjs": "31bf0d8b9349d62378be4e335dcb83bb2a3eeeb165bfe4a7fe1bd17522ee3a19",
+        "README.md": "0f216f3eafbf66fe41d445bd5d42cef3a9c09586a61b16f455b590e4f75d3aae"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "pi-desktop.agent.js",
+      "pi-desktop.test.mjs",
+      "pi-plugin.test.mjs",
+      "README.md"
+    ]
+  },
+  "taskId": "X032",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "Preserves pi-desktop-app agent ID, local.magpie-gateway manifest identity and stable magpie/magpie-N provider IDs for compatibility. The generated application manifest is data with main=manifest.json and provider.register only; it is not another OFM provider contribution.",
+    "Known reasoning levels map none to off and omit ultra. Default is high or nearest supported above, then below; output is capped at known context. Unknown limits are omitted. Provider cards contain at most 64 models and keep consecutive vendor groups together when possible.",
+    "Upstream declaredModels uses a normal object as a seen set, accidentally dropping toString and other inherited names; OFM uses Set. Unsupported preferred thinking levels fall back to high rather than indexing from -1.",
+    "Native port may write only the owned manifest; Pi-Desktop database and saved keys remain app-owned. User must load the local folder, enter a host-assigned key for each provider card and choose a model per chat. No hard-coded permissive public gateway key is assumed.",
+    "Pi-Desktop >=0.22.0 reads provider declarations on startup or disable/enable, not code-only reload. Disconnect cannot remove cached cards; the user must remove the local plugin in Pi-Desktop. No doctor script reads any database or local credentials."
+  ]
+}

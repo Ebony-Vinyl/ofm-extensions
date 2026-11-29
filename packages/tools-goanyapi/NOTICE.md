@@ -1,0 +1,9 @@
+# Source notice
+
+Independent OFM implementation informed by @magpie-community/tools-goanyapi@0.1.2, license MIT, from magpie-community/plugins commit d065859462647722214164d5112279815d70d0c5, packages/goanyapi. No upstream executable source is bundled or imported. Source metadata was supplied locally; no network access or new archive integrity verification occurred.
+
+Host contract: request(request,options) returns {status,text,headers?,redirected?}; enforce granted origins, zero redirects, response-byte limits, cancellation and no automatic retry. credentialPort.token({signal}) returns {token,oauth?:true}; renew({signal}) returns a renewed session, with host-owned OAuth PKCE/browser login, expiry refresh, private persistence and logout-race protection. OAuth 401 refresh occurs once. No Magpie credential file is imported. Bundled catalog is declarative public API/schema data transcribed from the supplied pinned snapshot, not upstream executable code. Named tools are frozen to that snapshot; catalog and call_dynamic discover newly published read-only tools. Cache is per host instance; upstream disk cache is not migrated. Calls may consume credits although GET tools are idempotent.
+
+The bundled 35-entry public catalog/schema snapshot was generated upstream on 2026-10-29. Its date-sensitive constraints are retained as snapshot facts, not represented as today's live entitlements. Copyright (c) 2026 GoAnyAPI Contributors; the retained data is covered by the MIT notice in LICENSE. Executable OFM validation, transport and MCP code are independently authored. Live schemas outside the implemented declarative subset are rejected rather than silently ignored.
+
+Real upstream acceptance remains NOT_RUN and production wiring NOT_CONNECTED. Local contract and VM results do not establish live availability.

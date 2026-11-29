@@ -1,0 +1,260 @@
+{
+  "id": "page-harnessweight",
+  "taskId": "X070",
+  "pageId": "harnessweight",
+  "prefix": "HARNESSWEIGHT",
+  "factory": "createHarnessWeightHostServices",
+  "port": "harnessReadModel",
+  "method": "harness.query",
+  "input": {
+    "period": "7d"
+  },
+  "raw": {
+    "asOf": 1000,
+    "timeZone": "UTC",
+    "range": {
+      "from": 0,
+      "to": 1000
+    },
+    "agents": [
+      {
+        "id": "agent-a",
+        "name": "Agent A",
+        "calls": 2,
+        "failed": 1,
+        "input": 100,
+        "output": 20,
+        "cacheRead": 300,
+        "cacheWrite": 100,
+        "latencies": [
+          100,
+          300
+        ],
+        "toolSamples": [
+          {
+            "count": 2,
+            "bytes": 700
+          }
+        ],
+        "inFlight": null,
+        "sessionDurations": [
+          1000,
+          22000000
+        ],
+        "protocols": [
+          "chat"
+        ]
+      }
+    ]
+  },
+  "samples": [
+    {
+      "name": "cache accounting and explicit tool estimate",
+      "raw": {
+        "asOf": 1000,
+        "timeZone": "UTC",
+        "range": {
+          "from": 0,
+          "to": 1000
+        },
+        "agents": [
+          {
+            "id": "agent-a",
+            "name": "Agent A",
+            "calls": 2,
+            "failed": 1,
+            "input": 100,
+            "output": 20,
+            "cacheRead": 300,
+            "cacheWrite": 100,
+            "latencies": [
+              100,
+              300
+            ],
+            "toolSamples": [
+              {
+                "count": 2,
+                "bytes": 700
+              }
+            ],
+            "inFlight": null,
+            "sessionDurations": [
+              1000,
+              22000000
+            ],
+            "protocols": [
+              "chat"
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "agents",
+            0,
+            "prompt"
+          ],
+          "value": 500
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "cacheRate"
+          ],
+          "value": 0.6
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "fullPriceTokens"
+          ],
+          "value": 200
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "errorRate"
+          ],
+          "value": 0.5
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "p50ms"
+          ],
+          "value": 200
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "tools",
+            "estimatedTokens"
+          ],
+          "value": 200
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "tools",
+            "estimated"
+          ],
+          "value": true
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "session",
+            "measured"
+          ],
+          "value": 1
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "inFlight"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "name": "missing observations remain unknown",
+      "raw": {
+        "asOf": 1000,
+        "timeZone": "UTC",
+        "range": {
+          "from": 0,
+          "to": 1000
+        },
+        "agents": [
+          {
+            "id": "agent-a",
+            "name": "Agent A",
+            "calls": 0,
+            "failed": 0,
+            "input": null,
+            "output": 20,
+            "cacheRead": null,
+            "cacheWrite": 100,
+            "latencies": [],
+            "toolSamples": [],
+            "inFlight": null,
+            "sessionDurations": [],
+            "protocols": [
+              "chat"
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "agents",
+            0,
+            "prompt"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "cacheRate"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "errorRate"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "p50ms"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "tools"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "session",
+            "p50ms"
+          ],
+          "value": null
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "name": "unknown period rejected",
+      "method": "harness.query",
+      "input": {
+        "period": "all"
+      }
+    }
+  ]
+}

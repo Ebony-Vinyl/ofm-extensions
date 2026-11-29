@@ -1,0 +1,53 @@
+{
+  "taskId": "C013",
+  "packageId": "devin",
+  "kind": "provider",
+  "distribution": "bundled-and-market",
+  "implementation": "independent-ofm-native-protocol",
+  "upstream": {
+    "package": "@magpie-community/opencode-devin-auth",
+    "version": "0.1.46",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@magpie-community/opencode-devin-auth/-/opencode-devin-auth-0.1.46.tgz",
+    "integrity": "sha512-Guu29kuEGJtoDCr+GzmWof4IK4FU4UilPK3DDsu6KkMZ4ITr37f8IGk90ahqRj86gvqK6glQZPneU/3KB9aL/A==",
+    "shasum": "526d2d603ff25fdd35ba11612cf50f3db0c3f092",
+    "sha512Verified": true,
+    "shasumVerified": true,
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/devin",
+    "gitHead": "a032865fec0d032f86c56691335798c7293c14a4",
+    "reviewedFiles": ["package/index.mjs", "package/package.json", "package/README.md"],
+    "reviewedSections": ["PKCE exchange and browser sign-in", "protobuf metadata and chat request", "Connect framing and reply fields", "GetCliModelConfigs", "GetUserStatus and quota windows", "SNAPSHOT model facts"]
+  },
+  "protocol": {
+    "origin": "https://server.codeium.com",
+    "authorize": "https://app.devin.ai/auth/cli/continue",
+    "chat": "/exa.api_server_pb.ApiServerService/GetChatMessage",
+    "models": "/exa.api_server_pb.ApiServerService/GetCliModelConfigs",
+    "usage": "/exa.seat_management_pb.SeatManagementService/GetUserStatus",
+    "exchange": "/exa.seat_management_pb.SeatManagementService/ExchangeDevinCLIPKCECode",
+    "chatAuthorization": "Basic <raw token>; not base64 encoded",
+    "metadataAuthentication": "Private protobuf or JSON metadata API key, matching upstream RPCs",
+    "cliVersion": "3000.11.3",
+    "models": "300 reviewed explicit variants; dynamic account list replaces static discovery facts",
+    "networkOwner": "host controlled transport only",
+    "credentials": "host private vault; no local file import or automatic CLI lookup",
+    "registration": "await createDevinProviderRegistration({artifactDigest, authPorts}); host-only import is deferred so the worker entrypoint has no Node capabilities",
+    "worker": "main.mjs, protocol.mjs and models.mjs load as package-local modules in the restricted OFM VM; wire.mjs and host.mjs are trusted-host only"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN",
+    "fixtures": "tests/contract.test.mjs"
+  },
+  "gaps": [
+    "No authorized Devin account was supplied; actual browser login, entitlements, model capacities, chat generation and plan usage remain live NOT_RUN. Source-derived limits are evidence-backed snapshot facts, not live guarantees.",
+    "Runtime model descriptors preserve unknown capacities as null. Static facts cover all 300 explicit upstream variants; family aliases, fast-tier aliases and automatic nearest-effort routing are not exposed. Choose an explicit variant from the dynamic account catalog.",
+    "Images, Anthropic Messages/cache-control blocks, signed-thinking replay, Gemini signatures, server-side web search and response_format/stop/reasoning_effort transformations are not implemented. The provider advertises text-only chat and rejects these request forms rather than silently dropping them.",
+    "No upstream token refresh/revocation endpoint is evidenced. Refresh revalidates the stored key with GetUserStatus; refused credentials require sign-in again. CLI credential-file import is intentionally excluded.",
+    "Quota free-model exemptions are present in dynamic model extensions.free but not attached to SDK UsageWindow, which has no notModels field. Consumers must not assume every model consumes plan quota. Pricing/costs, model image capability execution and automatic quota-based routing are not claimed.",
+    "No background cache-warming/billable keepalive is implemented. Private alternate server URLs and environment overrides are intentionally refused; only the reviewed public origin is allowed.",
+    "This candidate requires the existing OFM private-provider-services ports (withCredential, bootstrapJson, prepareLoopback, authorizeLoopback and private requestStream/requestJson bodyBytes). Actual product factory registration, locked bundle synchronization and native account UI integration are outside this package-only task.",
+    "The npm archive declares MIT but does not contain a separate upstream LICENSE or copyright statement. OFM NOTICE preserves package/version/repository/license attribution without inventing a copyright holder."
+  ]
+}

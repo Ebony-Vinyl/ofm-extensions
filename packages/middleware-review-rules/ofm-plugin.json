@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-review-rules",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Claude Desktop Review Rules",
+  "description": "Selects an opt-in Claude Desktop action-review model and applies ordered, final-model-specific Anthropic compatibility presets. Custom JavaScript requires an explicit isolated host evaluator; this package never evaluates code itself.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "LICENSE", "NOTICE.md", "source.json", "tests/contract.test.mjs"],
+  "permissions": {"network": [], "secrets": [], "storage": false},
+  "requires": [],
+  "optionalCapabilities": ["review-rules-evaluate-v1"],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {"key": "enabled", "type": "toggle", "label": "Enable rules", "default": true},
+    {"key": "reviewerEnabled", "type": "toggle", "label": "Pin the action-review model", "default": false},
+    {"key": "reviewer", "type": "text", "label": "Review model (provider/model)", "default": ""},
+    {"key": "rules", "type": "text", "label": "Ordered compatibility rules (JSON array)", "description": "Each rule has enabled, name, profile, models, customEnabled and code. Profiles: sonnet-5.5, opus-5.5, haiku-5.5, adaptive, custom. Custom rules require an isolated host evaluator.", "default": "[]"}
+  ],
+  "contributes": {"enhancements": [
+    {"id": "select-reviewer", "event": "messages", "priority": -10, "errorPolicy": "fail-closed", "cancellable": false},
+    {"id": "model-rules", "event": "parameters", "priority": 0, "errorPolicy": "fail-closed", "cancellable": false}
+  ]},
+  "summary": "Opt-in review routing and deterministic compatibility presets for explicitly selected final models. Arbitrary code is delegated only to a trusted isolated evaluator; no filesystem, network, keys or background services.",
+  "tags": ["middleware", "review", "claude-desktop", "parameters"],
+  "changelog": ["0.1.0 Independent API 3 review routing, model presets, bounded custom-evaluator port and contract fixtures."],
+  "extensions": {"taskId": "X007", "hookPhases": {"select-reviewer": ["request"], "model-rules": ["request", "provider"]}, "hookTimeouts": {"select-reviewer": 1000, "model-rules": 10000}, "acceptance": {"realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN"}}
+}

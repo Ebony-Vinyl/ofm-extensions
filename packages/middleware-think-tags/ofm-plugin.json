@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-think-tags",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Think Tags",
+  "description": "Removes only a leading think block from Anthropic, Chat and Responses replies, or renders Chat reasoning as tagged text. Supports whole replies and split wire events.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs"],
+  "permissions": {"network": [], "secrets": [], "storage": false},
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {"key": "mode", "type": "select", "label": "Think tag mode", "description": "strip removes only a leading block; to_content renders Chat reasoning as text, never signed Anthropic thinking.", "default": "strip", "options": ["strip", "to_content"]}
+  ],
+  "contributes": {"enhancements": [{"id": "think-tags", "event": "response", "priority": 0, "errorPolicy": "fail-closed", "cancellable": false}]},
+  "summary": "Independent API3 response transformation with per-request/per-slot buffering, immutable snapshots and no network or credential access.",
+  "tags": ["middleware", "reasoning", "think-tags", "anthropic", "chat", "responses"],
+  "changelog": ["0.1.0 Independent think-tag stripping and Chat reasoning rendering, split delimiters, terminal hold-back flush, cleanup and VM regression coverage."],
+  "extensions": {
+    "taskId": "X014",
+    "hookPhases": {"think-tags": ["stream", "response", "cleanup"]},
+    "hookTimeouts": {"think-tags": 1000},
+    "wireStreamPayload": "events-array/1",
+    "acceptance": {"realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN"}
+  }
+}

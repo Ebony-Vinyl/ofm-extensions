@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-opencodereview",
+  "version": "0.1.0",
+  "name": "Open Code Review",
+  "description": "Independent Open Code Review configuration-planning agent. It never performs native writes or executes tasks itself; authorization-gated native configuration integration is pending.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [
+      "gatewayKey"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [
+      {
+        "id": "opencodereview",
+        "name": "Open Code Review",
+        "description": "Plan Open Code Review configuration without writing files or executing an application. Applying or restoring changes requires an authorized native configuration port.",
+        "tools": [],
+        "hooks": [],
+        "permissions": [
+          "opencodereview.configure"
+        ],
+        "sessionEvents": true,
+        "inputSchema": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "action": {
+                  "enum": [
+                    "connect",
+                    "disconnect",
+                    "status"
+                  ]
+                },
+                "model": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "context": {},
+                    "output": {},
+                    "images": {},
+                    "efforts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 128
+                    },
+                    "defaultEffort": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "models": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "context": {},
+                      "output": {},
+                      "images": {},
+                      "efforts": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 128
+                      },
+                      "defaultEffort": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 4096
+                },
+                "accountRef": {
+                  "type": "object",
+                  "properties": {
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "providerId": {
+                      "type": "string"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "packageId",
+                    "providerId",
+                    "accountId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "requestId",
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Preview Open Code Review model/gateway configuration and restoration. Worker reports applied=false; native configuration writes, application execution and real upstream acceptance are not claimed.",
+  "tags": [
+    "agent",
+    "opencodereview",
+    "configuration",
+    "gateway"
+  ],
+  "changelog": [
+    "0.1.0 Independent offline-source API3 configuration planner with scoped native port adapter, private bindings and cancellation-aware receipts."
+  ]
+}

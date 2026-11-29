@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "packageId": "middleware-system-prompt",
+  "taskId": "X010",
+  "implementation": "Independent local API 3 enhancement; no upstream runtime imports or dependencies",
+  "upstream": {
+    "package": "@magpie-community/middleware-system-prompt",
+    "version": "0.1.0",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@magpie-community/middleware-system-prompt/-/middleware-system-prompt-0.1.0.tgz",
+    "integrity": "sha512-Ul8ShZiLKlI26eSLZAV5XRI2Faa9ni41uACIrKlMxtztqLNI5RqRxbpzRad6PqCGjpoWvFE3NFoXzh5Qy6BSZQ==",
+    "shasum": "1c18bf95653e71a990e53bd49d9994542dc9f622"
+  },
+  "verification": {
+    "sha512": true,
+    "shasum": true,
+    "download": "D:/our free model/.ofm-task-data/wave1/middleware-system-prompt/review-ojSZrp/upstream.tgz",
+    "extraction": "D:/our free model/.ofm-task-data/wave1/middleware-system-prompt/review-ojSZrp/package",
+    "reviewedFiles": ["package.json", "system-prompt.middleware.js", "README.md"]
+  },
+  "behavior": {
+    "events": ["messages"],
+    "protocols": ["chat", "openai-chat", "anthropic", "messages", "responses", "gemini"],
+    "promptLocations": ["messages[0].content for first system/developer", "system", "instructions", "systemInstruction.parts or system_instruction.parts"],
+    "filters": "Agent exact match and model prefix match; trusted host context only",
+    "defaults": "Empty configured prompt is a no-op; existing prompt retained unless override=true; append is the default merge position",
+    "limits": {"configurationPromptUtf8Bytes": 65536, "requestUtf8Bytes": 2097152, "jsonDepth": 64, "selectors": 100}
+  },
+  "hostPortContract": {
+    "factory": "createSystemPromptHostServices({configuration})",
+    "configuration": "Trusted host-owned object; selectors accept JSON array text or arrays. No configuration is read from the request body.",
+    "hook": "services.hooks.handle(event,{hostDerived:true,phase:'request',protocol,agent,model?,signal?}); payload may be request body directly or a {request:body}/{body:body} wrapper.",
+    "network": "None. No request preparation URL, credential bindings, upstream models or response stream is applicable to this pure enhancement."
+  },
+  "acceptance": {"realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN", "fixtureOnly": true},
+  "gaps": [
+    "The native VM loader creates the factory without configuration or protocol/agent metadata. Non-default settings require host-factory registration and trusted host-derived hook context; this task does not change the shared runtime or production factory table.",
+    "Only the first Chat system/developer message is merged, as in the reviewed reference. Later system messages are not consolidated.",
+    "This implementation rejects malformed non-string/non-block prompt envelopes rather than overwriting them. Requests are immutable and bounded; these safety restrictions differ from upstream in-place mutation.",
+    "The tarball has no standalone LICENSE file. MIT is declared in both locked npm metadata and the packaged package.json.",
+    "No installed-product persistence, settings UI or real model call has been validated. No external endpoint, auth, usage or model capacity is claimed."
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "loomy",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "Loomy（讯飞）",
+  "description": "Loomy SMS or session login, live model catalog, native chat and image generation, dual point wallets and daily first-login grant.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "stream.mjs",
+    "host.mjs",
+    "LICENSE",
+    "LICENSE.magpie-community",
+    "NOTICE",
+    "SOURCE.json",
+    "host-registration.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://loomyad.xunfei.cn",
+      "https://account.xfinfr.com"
+    ],
+    "secrets": [
+      "session",
+      "userId",
+      "signedInAt",
+      "source",
+      "label"
+    ],
+    "storage": true,
+    "resources": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "loomy",
+        "name": "Loomy（讯飞）",
+        "regions": [
+          "cn"
+        ],
+        "plans": [
+          "Daily and permanent points"
+        ],
+        "operationKinds": [
+          "chat",
+          "image"
+        ],
+        "authMethods": [
+          {
+            "id": "sms",
+            "label": "短信验证码登录",
+            "kind": "form",
+            "resumable": true,
+            "expiresInMs": 300000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "phone": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "phone"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "session",
+            "label": "粘贴 Loomy session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "session"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "刷新每日赠送积分",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "Claims the daily first-login point grant on the Loomy account"
+            ]
+          }
+        ],
+        "evidence": {
+          "version": "0.1.12",
+          "source": "magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/loomy",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "sessionRefresh": "not-supported; sign in again",
+          "imageEdits": false,
+          "imageOrigins": "explicit exact network grants required for returned CDN resources"
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/opencode-loomy-auth",
+    "realUpstream": "NOT_RUN"
+  }
+}

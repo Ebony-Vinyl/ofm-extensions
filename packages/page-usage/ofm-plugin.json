@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-usage",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "Usage glance",
+  "description": "Owner-only usage totals and models for today, seven days or thirty days, with explicit unknown pricing and separate currencies.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["main.mjs", "host.mjs", "protocol.mjs", "page/index.html", "page/page.mjs", "page/page.css", "page/view.mjs", "LICENSE", "NOTICE.md", "source.json"],
+  "permissions": { "network": [], "secrets": [], "storage": true },
+  "requires": ["private-provider-services", "usage.read"],
+  "contributes": {
+    "pages": [{ "id": "usage", "title": "Usage glance", "entry": "page/index.html", "rpcMethods": ["usage.query", "preferences.load", "preferences.save"], "csp": { "connectSrc": ["'none'"], "scriptSrc": ["'self'"] } }]
+  },
+  "extensions": { "sourcePackage": "@magpie-community/page-usage", "ownerOnly": true, "usageReadScope": "summary", "verification": "Synthetic local mechanisms only; actual product usage UI and lifecycle NOT_RUN" }
+}

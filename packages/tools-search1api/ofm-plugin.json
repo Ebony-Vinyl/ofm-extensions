@@ -1,0 +1,451 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-search1api",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "Search1API",
+  "description": "Search1API web/news/agentic search, crawl, sitemap, trends and optional feedback, with real API-key or browser OAuth accounts.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.search1api.com",
+      "https://clerk.s1.dev"
+    ],
+    "secrets": [
+      "mode",
+      "apiKey",
+      "accessToken",
+      "refreshToken",
+      "clientId",
+      "issuer",
+      "tokenEndpoint",
+      "accessExpiresAt"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "search1api",
+        "name": "Search1API authentication",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "Search1API API key",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "oauth-browser",
+            "label": "Sign in to Search1API in the browser",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 300000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "scopes": [
+              "openid",
+              "profile",
+              "email",
+              "offline_access"
+            ]
+          }
+        ],
+        "models": [],
+        "actions": []
+      }
+    ],
+    "tools": [
+      {
+        "id": "search",
+        "name": "search",
+        "description": "Search the live web with selected engines, dates and domains. Credit Grokipedia results as Powered by xAI.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "crawlResults": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "includeSites": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 253
+              }
+            },
+            "excludeSites": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 253
+              }
+            },
+            "timeRange": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "searchService": {
+              "type": "string",
+              "enum": [
+                "google",
+                "bing",
+                "bingcn",
+                "duckduckgo",
+                "yahoo",
+                "yandex",
+                "x",
+                "reddit",
+                "github",
+                "youtube",
+                "arxiv",
+                "wechat",
+                "bilibili",
+                "imdb",
+                "wikipedia",
+                "grokipedia",
+                "baidu",
+                "360",
+                "quark"
+              ]
+            },
+            "page": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "news",
+        "name": "news",
+        "description": "Search current news and optionally retrieve article content.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "crawlResults": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 50
+            },
+            "includeSites": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 253
+              }
+            },
+            "excludeSites": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "maxLength": 253
+              }
+            },
+            "timeRange": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month",
+                "year"
+              ]
+            },
+            "searchService": {
+              "type": "string",
+              "enum": [
+                "google",
+                "bing",
+                "duckduckgo",
+                "yahoo",
+                "hackernews",
+                "reuters"
+              ]
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "ask",
+        "name": "ask",
+        "description": "Agentic search: describe what to find. The service chooses engines and time range and returns ranked results, not a generated answer. Costs 5 upstream credits.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "crawl",
+        "name": "crawl",
+        "description": "Retrieve readable content from one public HTTP(S) URL.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "sitemap",
+        "name": "sitemap",
+        "description": "Discover links related to a public URL or domain.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "required": [
+            "url"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "trending",
+        "name": "trending",
+        "description": "Find trending GitHub repositories or Hacker News stories.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "service": {
+              "type": "string",
+              "enum": [
+                "github",
+                "hackernews"
+              ]
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "service"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "send_feedback",
+        "name": "send_feedback",
+        "description": "Optional external report to Search1API feedback inbox, linked to your account. Send only a concise service problem; never credentials, personal data, file contents or the user conversation. This action must not block the main task.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "intent": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "category": {
+              "type": "string",
+              "enum": [
+                "bug",
+                "feature_request",
+                "docs",
+                "other"
+              ]
+            },
+            "request_id": {
+              "type": "string",
+              "maxLength": 256
+            },
+            "model": {
+              "type": "string",
+              "maxLength": 128
+            }
+          },
+          "required": [
+            "message"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": false,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-search1api 0.1.3 protocol",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/tools-search1api",
+    "verification": "fixture-only; authenticated upstream NOT_RUN",
+    "authIdentity": "Real upstream search1api sign-in identity; no chat models.",
+    "webSearchService": "services.search.execute",
+    "toolTimeouts": {
+      "default": 30000,
+      "ask": 45000
+    },
+    "publicDiscovery": {
+      "checkedAt": "2026-11-28",
+      "issuer": "https://clerk.s1.dev",
+      "resource": "https://api.search1api.com",
+      "pkce": "S256"
+    }
+  }
+}

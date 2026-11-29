@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X054",
+  "kind": "agent",
+  "upstream": {
+    "package": "magpie-plugin-pink",
+    "version": "0.1.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-plugin-pink/-/magpie-plugin-pink-0.1.1.tgz",
+    "integrity": "sha512-7orjsdh1h2tpNA2etyTxOCEafFzbZspyZTkm5j6caDjaD1zylKw5vKzAV2Oydl5dWXXGGO0SUBy/AQm0n1Iyng==",
+    "shasum": "97b8cc95220a819cbbc853bf24a018756b4009fe",
+    "repository": {
+      "url": "git+https://github.com/YuchenWell/magpie-plugin-pink.git",
+      "type": "git"
+    },
+    "verification": {
+      "sha512": true,
+      "shasum": true
+    },
+    "evidenceDirectory": "D:/our free model/.ofm-task-data/wave1/agent-plugin-pink/",
+    "archive": "archive-uV4wY0/upstream.tgz",
+    "extracted": "extracted-3txHMz/package",
+    "reviewedFiles": [
+      "README.md",
+      "dist/pink.agent.mjs",
+      "dist/index.mjs:1428-1601",
+      "dist/index.mjs:1868-2028"
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "runtimeImportsUpstream": false,
+    "configurationMapping": "PinK native discovery must resolve registered Profiles and languageModels/settings inheritance, deduplicate canonical files, reject missing Profiles and serialize overlapping ownership across accounts. Plan an OFM (PinK) customendpoint/chat-completions group in chatLanguageModels.json. Plan chat.defaultModel in settings.json only when selected. Null Profile IDs mean all registered Profiles, not arbitrary directories. Restore the prior journal scope, preserving manual changes and group preferences; scope changes require restore first.",
+    "requiredPort": "ofm-pink-configuration/1",
+    "production": "NOT_CONNECTED"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "上游仅含外部应用配置接入逻辑，无会话协议；实际配置写入需宿主提供原生配置端口",
+    "Production configuration port is NOT_CONNECTED; no private files, credentials or upstream application have been accessed.",
+    "No chat/model execution, tools, filesystem watchers or background synchronizer. Quota and usage remain unknown.",
+    "No limits, prices or model capabilities are inferred from upstream defaults; only supplied metadata is mapped.",
+    "Native port must supply authorization, account-private recovery journals, idempotency, cross-instance target locks, symlink/ACL checks, revision/conflict checks and atomic cancellable writes.",
+    "PinK native discovery must resolve registered Profiles and languageModels/settings inheritance, deduplicate canonical files, reject missing Profiles and serialize overlapping ownership across accounts. Plan an OFM (PinK) customendpoint/chat-completions group in chatLanguageModels.json. Plan chat.defaultModel in settings.json only when selected. Null Profile IDs mean all registered Profiles, not arbitrary directories. Restore the prior journal scope, preserving manual changes and group preferences; scope changes require restore first."
+  ]
+}

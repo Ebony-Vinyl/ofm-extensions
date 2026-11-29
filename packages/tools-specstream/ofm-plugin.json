@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-specstream",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "SpecStream",
+  "description": "Independent OFM SpecStream tool implementation using explicit trusted host ports.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "0.1.0",
+  "apiVersion": "3.0.0",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.specstream.ai"
+    ],
+    "secrets": [
+      "apiKey"
+    ],
+    "storage": false
+  },
+  "config": [
+    {
+      "key": "apiKey",
+      "type": "password",
+      "label": "SpecStream API key",
+      "default": ""
+    }
+  ],
+  "contributes": {
+    "tools": [
+      {
+        "id": "web_search",
+        "name": "web_search",
+        "description": "Search the live web and return answers, evidence rows and ranked sources. Calls may consume credits.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-specstream 0.1.0 protocol; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "extract",
+        "name": "extract",
+        "description": "Extract markdown or text from one to twenty HTTP(S) pages. Calls may consume credits.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "urls": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 20,
+              "items": {
+                "type": "string"
+              }
+            },
+            "format": {
+              "type": "string",
+              "enum": [
+                "markdown",
+                "text"
+              ]
+            }
+          },
+          "required": [
+            "urls"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-specstream 0.1.0 protocol; independent OFM implementation",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/tools-specstream",
+    "hostPortContract": "ofm-tools-specstream-host/1",
+    "toolTimeouts": {
+      "default": 50000
+    }
+  }
+}

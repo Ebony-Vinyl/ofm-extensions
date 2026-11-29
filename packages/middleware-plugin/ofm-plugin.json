@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-plugin",
+  "version": "0.1.0",
+  "name": "OpenViking Memory",
+  "description": "Recall OpenViking saved context and optionally capture successful local conversation turns through trusted host ports.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "kind": "enhancement",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "LICENSE", "NOTICE.md", "source.json", "tests/contract.test.mjs"],
+  "permissions": { "network": [], "secrets": ["apiKey"], "storage": false, "helpers": [], "resources": false },
+  "requires": [],
+  "optionalCapabilities": ["openviking-request-v1"],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    { "key": "serverUrl", "type": "text", "label": "OpenViking server URL", "description": "HTTPS or loopback HTTP; remote origins require host approval. Empty disables requests. Credentials belong in the host vault.", "default": "" },
+    { "key": "recall", "type": "toggle", "label": "Recall context for local requests", "default": true },
+    { "key": "capture", "type": "toggle", "label": "Save successful local turns (opt-in)", "default": false },
+    { "key": "maxBytes", "type": "number", "label": "Maximum injected UTF-8 bytes", "default": 8000 },
+    { "key": "maxTokens", "type": "number", "label": "Server recall token budget", "default": 2000 },
+    { "key": "scoreThreshold", "type": "number", "label": "Recall relevance threshold", "default": 0.35 },
+    { "key": "requestTimeoutMs", "type": "number", "label": "Host request deadline (ms)", "default": 1000 }
+  ],
+  "contributes": { "enhancements": [
+    { "id": "recall", "event": "messages", "priority": 0, "errorPolicy": "fail-open", "cancellable": false },
+    { "id": "capture-response", "event": "response", "priority": 0, "errorPolicy": "fail-open", "cancellable": false },
+    { "id": "capture-turn-end", "event": "turn-end", "priority": 0, "errorPolicy": "fail-open", "cancellable": false },
+    { "id": "capture-session-end", "event": "session-end", "priority": 0, "errorPolicy": "fail-open", "cancellable": false }
+  ] },
+  "summary": "Independent API3 memory hooks. Capture is off by default; live requests require a trusted host OpenViking bridge.",
+  "tags": ["memory", "openviking", "context"],
+  "changelog": ["0.1.0 Independent context recall, opt-in successful-turn capture, cancellation and privacy boundaries. Production wiring and real upstream verification remain outstanding."]
+}

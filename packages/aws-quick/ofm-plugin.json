@@ -1,0 +1,257 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "aws-quick",
+  "version": "0.1.0",
+  "name": "Amazon Quick",
+  "description": "Independent Amazon Quick social/AIDP session adapter with binary WebSocket chat, four agent modes, OIDC refresh and tenant entitlements. Requires a credential-bound host WebSocket port; live upstream NOT_RUN.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "codec.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://cell001.dp.appintegrations.us-east-1.prod.plato.ai.aws.dev",
+      "wss://cell001.dp.appintegrations.us-east-1.prod.plato.ai.aws.dev",
+      "https://oidc.us-east-1.amazonaws.com"
+    ],
+    "secrets": [
+      "idToken",
+      "actorArn",
+      "awsAccountId",
+      "outpostId",
+      "provider",
+      "refreshToken",
+      "clientId",
+      "clientSecret"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "aws-quick",
+        "name": "Amazon Quick",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "session-import",
+            "label": "Import an authorized Quick social/AIDP session",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "social",
+                    "aidp"
+                  ]
+                },
+                "idToken": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "actorArn": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "awsAccountId": {
+                  "type": "string",
+                  "pattern": "^[0-9]{12}$"
+                },
+                "outpostId": {
+                  "type": "string",
+                  "minLength": 36,
+                  "maxLength": 36
+                },
+                "expiresAt": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "refreshToken": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "clientId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "clientSecret": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "idToken",
+                "actorArn",
+                "awsAccountId",
+                "outpostId",
+                "expiresAt"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false
+          }
+        ],
+        "models": [
+          {
+            "id": "aws-quick/fast",
+            "name": "Amazon Quick Fast",
+            "providerId": "aws-quick",
+            "upstreamId": "fast",
+            "wire": "aws-quick-eventstream/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "aws-quick/balanced",
+            "name": "Amazon Quick Balanced",
+            "providerId": "aws-quick",
+            "upstreamId": "balanced",
+            "wire": "aws-quick-eventstream/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "aws-quick/smart",
+            "name": "Amazon Quick Smart",
+            "providerId": "aws-quick",
+            "upstreamId": "smart",
+            "wire": "aws-quick-eventstream/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "aws-quick/advanced",
+            "name": "Amazon Quick Advanced",
+            "providerId": "aws-quick",
+            "upstreamId": "advanced",
+            "wire": "aws-quick-eventstream/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.1.14",
+          "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "authentication": "OIDC session token; social/AIDP only, not enterprise IAM/SigV4",
+          "responseProtocol": "aws-quick-eventstream/1",
+          "usage": "tenant entitlements in minutes; per-turn token telemetry when supplied",
+          "hostIntegrationStatus": "CANDIDATE; requires credential-bound WebSocket host port",
+          "liveBehavior": "NOT_RUN",
+          "threadPolicy": "fresh cloud thread per request; caller transcript sent explicitly",
+          "limitations": "Reviewed production social cell in us-east-1 only. No local credential scraping, desktop helper, client tools or image uploads."
+        }
+      }
+    ]
+  },
+  "summary": "Amazon Quick social/AIDP session candidate: four agent modes, real binary streaming, cancellation and usage. No enterprise SigV4, desktop credential access or upstream runtime dependency. Host WebSocket integration and real upstream remain NOT_RUN.",
+  "tags": [
+    "aws",
+    "amazon-quick",
+    "provider",
+    "chat"
+  ],
+  "changelog": [
+    "0.1.0 Independent session-bound Quick WebSocket protocol, CRC validation, scoped host services, OIDC refresh, usage and contract fixtures."
+  ],
+  "extensions": {
+    "distribution": "bundled-and-market",
+    "taskId": "C042",
+    "requiredHostPort": "credential-bound-websocket/1",
+    "acceptance": {
+      "realUpstream": "NOT_RUN",
+      "productionRegistration": "NOT_RUN"
+    }
+  }
+}

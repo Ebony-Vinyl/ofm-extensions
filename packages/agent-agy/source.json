@@ -1,0 +1,53 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-agy",
+    "version": "0.2.0",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/agent-agy"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "dcb97707d7fb9cb7e0544cfeb5159dde67eb2ae8a5bac9c40dd268827499a24f",
+        "agy.agent.js": "f3099228e437a4458b45dbf2cfc9823765304dbbbb7d86254c5896f066aa75ca",
+        "agy.test.mjs": "0d891b482c25bffcd1acbd64f341d967e4cd82a6106e03a9b5f504742870a2fb",
+        "README.md": "dd808ec2c899532d659ed10ad9dfd1a685db761a2622437a7fda256e5f705cf2"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "agy.agent.js",
+      "agy.test.mjs",
+      "README.md"
+    ]
+  },
+  "taskId": "X022",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "Preserves the upstream magpie/ namespace for application interoperability, carries personal custom models from a host-projected read-only base, and never changes settings.json.",
+    "AGY needs the Gemini gateway at its origin, private GEMINI_API_KEY binding, GOOGLE_GEMINI_BASE_URL, --settings and --model. The host must provide a reviewed launcher/wrapper; no shell profile is written and no CLI is launched here. remote-control bypasses the gateway. Native WSL integration is NOT_READY.",
+    "Upstream direct-model lookup uses inherited membership; OFM uses own-key checks and rejects prototype pollution. A selected route absent from the supplied catalog is included explicitly."
+  ]
+}

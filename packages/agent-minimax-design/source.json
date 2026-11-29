@@ -1,0 +1,55 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-minimax-design",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/minimax-design"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "435e3e2eb05b14ae2125d170e91ef4151137c7c2a7b5ef4f5865d331c4ee9616",
+        "minimax-design.agent.js": "5c2aad34d5cd933f319e99278da6fd3d1c4398e00f4f8f31a91786ef19b9fc65",
+        "minimax-design.test.mjs": "d86e027278b16ad4ac48439600ed80ade0d664d065feeb98c644a974e8f0f769",
+        "README.md": "c959d18980cdf9475cfc7c54aa07137a325064c2063ad17db06cde4d92a9f500",
+        "COMPATIBILITY.md": "eb3d09c18b3b395ad1b30088ea855c16dd8cf431ba59e8dbed7c4fa0c9810cfb"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "minimax-design.agent.js",
+      "minimax-design.test.mjs",
+      "README.md",
+      "COMPATIBILITY.md"
+    ]
+  },
+  "taskId": "X051",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "minimax-design.agent.js:17-25,43-60 and COMPATIBILITY.md:3-13: Windows-only switch with fixed APPDATA/LOCALAPPDATA hints and one whole config.customModels.user-custom-magpie object. Selection stays in Design; disconnect restores/removes the entire owned object, preserving siblings.",
+    "Upstream validation defect, minimax-design.agent.js:28-39: any truthy context/output, including negative values, is accepted and effort levels can repeat. OFM uses positive safe capacities, caps output at context, deduplicates IDs/levels and never invents limits.",
+    "README.md:25-31: close Design before applying and restart; a running app may overwrite edits. Native port must validate Windows application, preserve other JSON and privately bind apiKey. macOS path/version support is not asserted."
+  ]
+}

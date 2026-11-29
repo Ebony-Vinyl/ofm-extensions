@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-calc",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "OFM Calculator",
+  "description": "Independent local exact arithmetic, unit conversion and calendar tools with bounded parsing and no network or credentials.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "arithmetic.mjs",
+    "calendar.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "contributes": {
+    "providers": [
+      {
+        "id": "calc",
+        "name": "OFM local calculator",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [],
+        "models": [],
+        "actions": [],
+        "extensions": {
+          "execution": "local; no account, credentials or network needed"
+        }
+      }
+    ],
+    "tools": [
+      {
+        "id": "eval",
+        "name": "eval",
+        "description": "Exact bounded rational arithmetic: + - * / % ^ **, parentheses, decimal/scientific/base literals, abs floor ceil round trunc min max gcd lcm fact. Maximum expression 4096 characters; rational parts 4096 digits; factorial up to 1000.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "places": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "expression"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-calc@0.1.0 protocol review; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "convert",
+        "name": "convert",
+        "description": "Exact conversion of data, time, length, CSS pixels, mass, angle and C/F/K temperature units. Value is an arithmetic expression; radians are not exact and are not supported.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "value": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            },
+            "places": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            }
+          },
+          "required": [
+            "value",
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-calc@0.1.0 protocol review; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "date",
+        "name": "date",
+        "description": "ISO/Unix/now date math with calendar month clamping, IANA zones, durations and intervals. Default UTC. Ambiguous or nonexistent local times require an explicit ISO offset.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "date": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "add": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "timeZone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        },
+        "permissions": [],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-calc@0.1.0 protocol review; independent OFM implementation",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "summary": "Exact rational arithmetic, units and calendar calculations in the native VM.",
+  "tags": [
+    "tools",
+    "calculator",
+    "local"
+  ],
+  "changelog": [
+    "0.1.0: independent bounded calculator, unit and calendar implementation."
+  ]
+}

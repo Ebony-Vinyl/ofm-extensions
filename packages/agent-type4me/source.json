@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X029",
+  "packageId": "agent-type4me",
+  "kind": "agent",
+  "upstream": {
+    "package": "@magpie-community/agent-type4me",
+    "version": "0.1.0",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@magpie-community/agent-type4me/-/agent-type4me-0.1.0.tgz",
+    "integrity": "sha512-hlMFSSoVx2fw0ORjsk0rJPd2IUOHsz4+A0oJLMSAqsqhnpqfqY2aIwD0Lb7vWuaK1tEcZxgbuYG3dNjXTbNQ0g==",
+    "shasum": "e057d56d92468f9d64318654046b20b0e180cd22",
+    "repository": {
+      "url": "git+https://github.com/magpie-community/plugins.git",
+      "type": "git",
+      "directory": "packages/type4me"
+    },
+    "gitHead": null,
+    "verification": {
+      "sha512": true,
+      "shasum": true,
+      "bytes": 1814
+    },
+    "reviewedFiles": [
+      "package.json",
+      "type4me.agent.js",
+      "README.md"
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstreamRuntime": false,
+    "protocol": "ofm-type4me-configuration/1",
+    "modelCatalog": "Host-selected model only; no static models or limits supplied upstream.",
+    "worker": "Session event handling and pure configuration planning only.",
+    "host": "Explicit authorize and configuration.execute ports; no filesystem, process, credential or network access."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "nativeApplication": "NOT_RUN",
+    "productionIntegration": "NOT_CONNECTED",
+    "runtimeDependency": "NOT_READY"
+  },
+  "gaps": [
+    "上游仅含元数据/清单，无协议实现；agent 声明之外仅有 connect 的网关配置字段映射，无会话、模型推理或网络传输实现。",
+    "Session handling and host receipt records are independent OFM contracts, not upstream model response protocols.",
+    "NOT_READY: production must supply reviewed authorize and configuration.execute ports for fixed-target discovery, platform/install checks, ACL/symlink protection, per-account recovery journal, atomic idempotent updates, revision checks, private credential binding and cancellation-safe commit.",
+    "Type4Me is macOS-only. The native port must discover its shared release/Dev folder, preserve unrelated keys and remove only three managed keys on disconnect. Changes apply on the next dictation. Magpie CLI bidirectional selection is not implemented.",
+    "No coding-agent execution, voice transcription, CLI launch, tools, hooks, model enumeration, token counts or quota endpoint is claimed. Models are empty; usage is unknown/null.",
+    "Gateway URL and opaque credentialRef are trusted-host inputs; caller URL/header/key/path injection is rejected. Only HTTPS or loopback HTTP /v1 endpoints are accepted.",
+    "Real installation, application behavior, gateway authentication and model calls are NOT_RUN. No private user data was read."
+  ]
+}

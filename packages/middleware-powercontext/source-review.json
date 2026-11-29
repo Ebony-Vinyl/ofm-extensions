@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "packageId": "middleware-powercontext",
+  "source": {
+    "package": "@magpie-community/gateway-powercontext",
+    "version": "0.2.1",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/powercontext/",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "sourceTreeSha256": "ac497a3c06fb077cd3b9311c4afd9a8e2f54dab597adc1874ab1ace72b9ade77",
+    "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "license": "MIT",
+    "dependencies": []
+  },
+  "relationship": "studied-upstream-source; behavior reference only; no upstream runtime code or UI assets copied",
+  "reviewedBehavior": [
+    "PowerContext scope-bound context recall for the latest user turn",
+    "Memory, Topic Memory, Experience, and Profile context sections",
+    "optional latest Handoff hint on a new conversation",
+    "conversation capture is explicitly opt-in",
+    "remote recall and remote capture are separate opt-ins",
+    "complete conversation capture includes tool calls and results",
+    "credential-like conversations are skipped as a whole"
+  ],
+  "implementationLimitations": [
+    "The API 3 hook worker currently receives no host-provided configuration or scoped PowerContext HTTP request port; package protocol is testable with the intended adapter contract, but production service calls remain blocked until the host supplies that port.",
+    "The current HostEvent context does not expose a trusted caller-origin classification; recall and capture require a host-supplied local origin and default closed when it is missing."
+  ],
+  "fileIdentity": {
+    "capturedPackageFiles": 13,
+    "sourceTreeSha256": "ac497a3c06fb077cd3b9311c4afd9a8e2f54dab597adc1874ab1ace72b9ade77"
+  },
+  "reviewedAt": "2026-11-28"
+}

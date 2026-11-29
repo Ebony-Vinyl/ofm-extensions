@@ -1,0 +1,19 @@
+{
+  "package": "@magpie-community/middleware-param-override",
+  "sourceVersion": "0.1.0",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/param-override",
+  "sourceTreeSha256": "13778201f3843b10b4473fb2664e0acea733abb60bdcdbc39dee40caef0260a7",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "license": "MIT",
+  "retained": [
+    "engine.mjs (adapted pure source)",
+    "tests/source-cases.json"
+  ],
+  "runtimeDependencies": [],
+  "sourceRuntimeImported": false,
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

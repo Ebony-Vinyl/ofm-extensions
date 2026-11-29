@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "commandcode",
+  "version": "0.1.0",
+  "name": "Command Code",
+  "description": "Native Studio sign-in, plan-aware live models, Provider API and Go generation, quota and typed Jev decisions.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "SOURCE.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "protocol.mjs",
+    "stream.mjs",
+    "compatibility.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "tests/contract.test.mjs",
+    "LICENSE.magpie-community"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.commandcode.ai",
+      "https://commandcode.ai",
+      "https://staging.commandcode.ai"
+    ],
+    "secrets": [
+      "apiKey",
+      "accountData"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "config": [
+    {
+      "key": "zdr",
+      "type": "toggle",
+      "label": "Zero Data Retention (may cost more; unavailable models fail)",
+      "default": false
+    }
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "commandcode-plan",
+        "name": "Command Code",
+        "regions": [
+          "global"
+        ],
+        "plans": [
+          "Go",
+          "GOAT",
+          "Pro",
+          "Provider",
+          "Max",
+          "Ultra",
+          "Teams Pro"
+        ],
+        "operationKinds": [
+          "chat",
+          "messages",
+          "responses",
+          "decision"
+        ],
+        "authMethods": [
+          {
+            "id": "browser",
+            "label": "Approve a key in Command Code Studio",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "browser-json",
+            "label": "Studio sign-in (legacy JSON callback)",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "api-key",
+            "label": "Command Code API key",
+            "kind": "api-key",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Import an explicitly selected CLI sign-in",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.26",
+          "source": "npm:@magpie-community/opencode-commandcode-auth@0.1.26",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "credentialImport": "explicit-selection-only",
+          "zeroDataRetention": true,
+          "decisionModel": "typesafe/jev"
+        }
+      }
+    ]
+  }
+}

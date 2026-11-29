@@ -1,0 +1,406 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X067",
+  "upstream": {
+    "package": "@magpie-community/middleware-privacy-gate",
+    "version": "0.4.1",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "revision": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/privacy-gate",
+    "metadata": {
+      "name": "@magpie-community/middleware-privacy-gate",
+      "version": "0.4.1",
+      "description": "Structural egress gate for Magpie: withholds or rejects image/file/audio parts, encoded blobs and disallowed models, and guides agents toward local extraction when Magpie cannot mask text. Companion to ShyPie for DeepSeek Harness.",
+      "type": "module",
+      "files": [
+        "privacy-gate.middleware.js",
+        "README.md",
+        "BRAND.md",
+        "assets",
+        "docs",
+        "page"
+      ],
+      "keywords": [
+        "magpie",
+        "magpie-middleware",
+        "gateway-middleware",
+        "privacy",
+        "pii",
+        "dlp",
+        "security",
+        "shypie"
+      ],
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/magpie-community/plugins.git",
+        "directory": "packages/privacy-gate"
+      },
+      "magpie": {
+        "middleware": "./privacy-gate.middleware.js",
+        "icon": "https://raw.githubusercontent.com/magpie-community/plugins/main/packages/privacy-gate/assets/shypie-icon.svg",
+        "page": {
+          "title": "ShyPie Filter",
+          "titles": {
+            "zh": "ShyPie 防护"
+          },
+          "file": "page/index.html",
+          "icon": "page/icon.svg"
+        },
+        "panels": [
+          {
+            "slot": "agents",
+            "file": "page/agents-panel.html",
+            "title": "ShyPie protection",
+            "titles": {
+              "zh": "ShyPie 防护"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "shypie-protection",
+            "menu": "agent",
+            "title": "ShyPie protection",
+            "titles": {
+              "zh": "ShyPie 防护"
+            }
+          }
+        ],
+        "permissions": [],
+        "options": {
+          "allowModels": [],
+          "localModels": [],
+          "localProviders": [],
+          "binaryPolicy": "fail",
+          "disabledAgents": [],
+          "protectUnknownAgent": true,
+          "extraAgents": [],
+          "guideTools": [],
+          "allowUnknownProtocol": false,
+          "blobBase64Chars": 400,
+          "blobHexChars": 400,
+          "scanChars": 200000,
+          "maxNodes": 40000,
+          "maxDepth": 40,
+          "logMaxLines": 40,
+          "logEveryRows": 50
+        }
+      }
+    },
+    "integrity": null,
+    "shasum": null,
+    "distribution": "GitHub monorepo; not npm"
+  },
+  "retrieval": {
+    "tool": ".ofm-task-data/wave1/tools/fetch-monorepo-package.mjs",
+    "result": "PARTIAL_HTTP_403_RATE_LIMITED",
+    "downloadedRoot": "D:/our free model/.ofm-task-data/wave1/_monorepo/privacy-gate",
+    "downloadedFileCount": 23,
+    "downloadedFiles": [
+      "BRAND.md",
+      "LICENSE",
+      "README.md",
+      "assets/shypie-icon-dark.svg",
+      "assets/shypie-icon-mono.svg",
+      "assets/shypie-icon-transparent.svg",
+      "assets/shypie-icon.svg",
+      "cases.json",
+      "docs/README.md",
+      "docs/design.md",
+      "docs/operations.md",
+      "package.json",
+      "page.test.mjs",
+      "page/agents-panel.html",
+      "page/agents.js",
+      "page/app.js",
+      "page/icon.svg",
+      "page/index.html",
+      "page/panel.js",
+      "page/policy.js",
+      "page/settings.js",
+      "page/style.css",
+      "privacy-gate.middleware.js"
+    ],
+    "missingFreshFiles": [
+      "privacy-gate.test.mjs"
+    ],
+    "fallback": "Read-only same-revision archive and two existing extractions; no custom downloader",
+    "cacheRoots": [
+      "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/source-extract/plugins-d065859462647722214164d5112279815d70d0c5/packages/privacy-gate",
+      "D:/our free model/ofm-extensions/.verify/ofm-market-01/C007-source-review-20261128T060452264Z/unpacked/plugins-d065859462647722214164d5112279815d70d0c5/packages/privacy-gate"
+    ],
+    "cachedArchive": {
+      "path": "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/community-d065859462647722214164d5112279815d70d0c5.tgz",
+      "bytes": 14789328,
+      "sha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+      "sha512": "e0fb59b2afe1fa2f4dfd25993efcb7e6a72801c8d39fbd8fb78a601ef7476119f59895dfec63df769c64f5834e7885c1deb748aa4ca8f2d21f16211386c386db"
+    }
+  },
+  "verification": {
+    "packageName": true,
+    "packageLicenseMIT": true,
+    "archiveEntriesMatch": true,
+    "secondCacheMatches": true,
+    "downloadedFilesMatchArchive": true,
+    "npmSha512Matched": null,
+    "npmShasumMatched": null,
+    "remoteArchiveDigestMatched": null,
+    "note": "File SHA-256/SHA-512 and Git blob SHA-1 are computed locally; no npm integrity or independently obtained remote archive digest is claimed."
+  },
+  "files": [
+    {
+      "path": "packages/privacy-gate/BRAND.md",
+      "bytes": 1225,
+      "sha256": "51c828e54eb0f389e54601aa2f84b7fadef81f7cca70e3c687de55593f0ebabc",
+      "sha512": "9ab5de8ed568f898b70c1565c2c82b7a6dd169d6408c6e5bd8827cb7de114fb805c727f0c64856defdc8225139f84adf1e78d835d2d9ae0f723ad2154b52b2da",
+      "gitBlobSha1": "218b873dcaba28963daca0a6db06039c7a665538",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/LICENSE",
+      "bytes": 1076,
+      "sha256": "1906408a6dac62f6608c42743dd4b4c0093b8e8153713ccbd911ffb52d84fe71",
+      "sha512": "8f24fbe3a763d4fd31bb63cbbbff4121f997fa20397487a23b792951548434d89af029083515381d2949d33cb82a2c1668782852f9459281f7545bc540365fbd",
+      "gitBlobSha1": "aad9f2305f212923bae5b405d5220bd9574b807e",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/README.md",
+      "bytes": 21840,
+      "sha256": "6283c098a3a243bea48f1e5b2a14e65cc110d71384eef63a1c76322ab542fd5e",
+      "sha512": "c91b24ce72d331a032394781c94d2a2a00fe9471bcf63b98a0098e485756ed5d2f25b30d3715ad8f602423daf99e291e1161caabc487f10ec84134b78113e3cd",
+      "gitBlobSha1": "a1fd26e69a819a08c692c9559673b8edc4d4c850",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/assets/shypie-icon-dark.svg",
+      "bytes": 1777,
+      "sha256": "49788fc03359a1699ad4b8992545bc4708bbfa4090c639ce38f198fce0ec8028",
+      "sha512": "f74f1a5e8427d19270a491eee7daf8ba981d3842c48259c784a37ec540089b0e07f5affc21c2adb538c84f4266c4b4c0dfec8c86da660648bc9f066022c93329",
+      "gitBlobSha1": "9478cd9b22fa75d2925360854afd7085aad4d354",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/assets/shypie-icon-mono.svg",
+      "bytes": 1341,
+      "sha256": "757e8fe986417025f9a8fa6ad16ad2252aacba3f2ee579c96161558358497af9",
+      "sha512": "80abf061718d38b308766e098e296994ef3e9a1bb0605801cade5cd12b48bbe4c51dc5b2b08c84bb10c020bb4eb56d57c6ca8953bf07490e1927b7792c3a796d",
+      "gitBlobSha1": "69444c6eafe21ef57ef20d78d4e85cf611980eff",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/assets/shypie-icon-transparent.svg",
+      "bytes": 1765,
+      "sha256": "656af74b9975b1718ab4b369ae54f65fac47642253f1986b2a0fa519dc62a380",
+      "sha512": "6906c235d03af2e7ca42913c7f82b1d41722dd12c412643a7dd6c9b8e1431aebe75d0c39e15129069a5bee5f1d74870b40980256116e7a9f8ae214974840bf7e",
+      "gitBlobSha1": "c1c3bb11c8ca097edd56834f553c50c0e0008fbe",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/assets/shypie-icon.svg",
+      "bytes": 1814,
+      "sha256": "390be3439a3fbedb7ddeeb699581b76fbb06c77879423b9206e8d2f3800df8fc",
+      "sha512": "1c11fe9b0bcf158e2de162bdffa2981d734dd7ce8adcf67f82e8fec2b98e66162b6c6dc4a0db86627afc095ae329995fe3c537f6d81dc62392a654accf8ab4a8",
+      "gitBlobSha1": "2028d4ff48bf944e7bd326ed3e211e4a05dbc85a",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/cases.json",
+      "bytes": 86801,
+      "sha256": "db34c5513aa027958bfbee484b48410a29aaaea0c4ecc0f9f081a08e2feaf6ac",
+      "sha512": "63ed1d8e154498aee3afa8a752c27b93c7583da22e51e37fd9e7d254005efba2e47495bda6e2399a8be5b85191b9a1dd7b20021259030bea0c9265e5922cb7b1",
+      "gitBlobSha1": "f9050af171d578395a694ff1d9b62a590d1bd1fa",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/docs/README.md",
+      "bytes": 554,
+      "sha256": "ee91cab65f7a49c4a2a81bea5c351cf39d9c70b62c0661a8307931847847ff5e",
+      "sha512": "cf8bc522dd4f7f2b1e43529066adf9930cd6350372a450a2cb8ff34ac162a6351f978471ce6543ff0239b07f7cf9a96cc332be9ebb3c681b588565186ff4503c",
+      "gitBlobSha1": "6b2c1403b00f145d8e73f79c6e461c49dd3bee4d",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/docs/design.md",
+      "bytes": 8993,
+      "sha256": "3a18d5d06d01fa1feb204c7c5c53c6a4a8ecb342582c5b55a42b8c946d6fc2b8",
+      "sha512": "ce20ea72a5478ff8ceabbf7a271d80ffae09863d370db5be6872f62b606fcd1c7a5547ddb0913f06434f6faf9cc371eb3acc15cdbdda42ca9dd679a00887b65f",
+      "gitBlobSha1": "13f6fa948cb1f69c513af2cf572db089d3ac562c",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/docs/operations.md",
+      "bytes": 5648,
+      "sha256": "dde9ed9901d37fdc6e2f87c402711055fb9fe429257a6005abce6875aeb847c7",
+      "sha512": "69c2ef0e25077e5ba72cb0652074ae960ea1c51f4534dfda7ad7e4298cd7ecab9693d8cbfa1006778aab8d21ca37bc19ecce482b57bb068ad997a35f1b417b20",
+      "gitBlobSha1": "20d079de63b2a6fb8da6c60a33f5db8c40cdc766",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/package.json",
+      "bytes": 2051,
+      "sha256": "07aa678d3d1ee3d74cb88eea5c66334d813d21333c873a16a4250d2662ac6702",
+      "sha512": "1808fdb084531e8b8cbd01522df302d82500987066ffe9063cba6077be007535e98a3ca3d803e6dbd0d13aa14379f2a0b207b869dfd9cbb5c4e60d0643aa27c4",
+      "gitBlobSha1": "568bb5e628864a63ba83a2d29aae9ae429b52d64",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page.test.mjs",
+      "bytes": 7789,
+      "sha256": "ba59f759b1c51a124132203fe964ee3524315d4ff2389db5e0e15b056e380a10",
+      "sha512": "4224e65d9338399db2817f3449b9c26199195c9407f7b187ab40aee18120cf29d03b3ad6ead98f3a31d49959039ffc8afc3e2efd404b598999f7c849461d33be",
+      "gitBlobSha1": "541e957612f8f198ca6ee4d35b3800ef835cd0aa",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/agents-panel.html",
+      "bytes": 1092,
+      "sha256": "643cc0afe51843c4e5b910300058f35607c0f5552494d8f79ca7a9cee474a185",
+      "sha512": "0e02568cbc40f5a2dc590851be8d189457179b53cc0ff2e83f064fbacadad97d2e978660224a30926ac5ad2f0515bc14265128466dbb00542dd6a51fd40884b0",
+      "gitBlobSha1": "93f771fd368720f8ef9f12276a6accd7b33466f3",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/agents.js",
+      "bytes": 2199,
+      "sha256": "62c51a4f5da98b1cb53f649c25d324c59ac36e93d1dbac6c8ed1490d97453a89",
+      "sha512": "d50f97a260cb4ee50fc015d5cfbbd7f96c4c0ae5f77a19fdd390dc4693fd2fa325422142f8bc6cfdbf733c84d352fe84d49fca1e72fa81149ce053725bede9d4",
+      "gitBlobSha1": "a5ffd71f9e2de53ea980b3da03a75936e1a8870a",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/app.js",
+      "bytes": 20868,
+      "sha256": "4b4023dfb6233ad8d0a76a3e4ec376b8067ccc0862407d4000468d107638e077",
+      "sha512": "aedb1712331cf7a10d78abb527c8d81528e4057b512f389f29b04c7d0c270e2fe1c168e68edc51e5f6f5e25ce9468ec625416a4be67b136e05631e47640b4569",
+      "gitBlobSha1": "1dfcc2a2425243639169db38847cc9621dacdf39",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/icon.svg",
+      "bytes": 1814,
+      "sha256": "390be3439a3fbedb7ddeeb699581b76fbb06c77879423b9206e8d2f3800df8fc",
+      "sha512": "1c11fe9b0bcf158e2de162bdffa2981d734dd7ce8adcf67f82e8fec2b98e66162b6c6dc4a0db86627afc095ae329995fe3c537f6d81dc62392a654accf8ab4a8",
+      "gitBlobSha1": "2028d4ff48bf944e7bd326ed3e211e4a05dbc85a",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/index.html",
+      "bytes": 8169,
+      "sha256": "432ba097c8e2a8332f28188b60ecc867ea9ee595f4e27110e00bd3473cf265ff",
+      "sha512": "fdffb33ebac6e0baa8baadef86eb7a6852ced24164729d9fc054357742ef4916f2ea5190813ffcc3265d0ce3d8ada64be873366ccf8dacbcf9d718085d2a64e8",
+      "gitBlobSha1": "d0293eef153dd35109e302f279a9149613afbcbf",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/panel.js",
+      "bytes": 8311,
+      "sha256": "9c07371bfc0f03a474f6c66119567145c20af145d34de0c16c798501d9e2b168",
+      "sha512": "8808d3aca8ccf73396410d6f59d7380a30ca2fe13a561aa4a77d8e9d130812777b897d885ce51c2dbe59b65f186e7de122cbaabb606b6ef487bb828d9fcd46b2",
+      "gitBlobSha1": "3ff1a68e4ed935e86b4a8d8fba7c68e96018f496",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/policy.js",
+      "bytes": 3362,
+      "sha256": "67360529f31b86f79504e69f1c79bf4880fa6b1cf8bf8906ce2da6fc8519b8e4",
+      "sha512": "8d95b65ce2b732da696f07452af505f95d5836549f990f43b2524adda851090c6ac781af787212cf5c52c48ab790ca0f66132331a04dac816552e40b821fa655",
+      "gitBlobSha1": "4217ba26b24d44697bcddde1598885d3b2255b86",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/settings.js",
+      "bytes": 6265,
+      "sha256": "0cf0a33527e65f301840a0b30d5186b3b8547230054217b2492539d678f3973e",
+      "sha512": "c7c0e36cd62a7b8a3e3736e508086c7d69dd5e31be586957d65c6e118c4c605cdec6e9aa55024474bdae02c614a9bb52e831faea9ea6300d9be2bbfbc11b637d",
+      "gitBlobSha1": "da3747d9d0b171027074ccb318621f1901be6e63",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/page/style.css",
+      "bytes": 9392,
+      "sha256": "b184b4c198cdbf02849bd0e0d9736573a6f7b23a252a399f71bc58c60d38864b",
+      "sha512": "26f3585393d195ab0afd7f365822def42196aaeee4c3e0724a5d724f87af4d5f3fed499ae3050eb29e0dacc397c6efe52d7301edf6ae91c6afb12f51bf2b0f4c",
+      "gitBlobSha1": "9a059ee91c9bcede5468fb3bb011ff23cc63a7fd",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/privacy-gate.middleware.js",
+      "bytes": 46512,
+      "sha256": "8ed4ccc74786b4debd3f9cd4006f3a0ef4492a0b0845108c60e4f85d4e6f18bc",
+      "sha512": "c0da0c11153f152abe8619d619a31129cf9d5995dd800fc6d8e6565200ab8dc243ee590af8d6749df1e02b3c3b61682115cbb430bd9ae38584809b4f128d891f",
+      "gitBlobSha1": "738998903a99d8192ea21f8a9c49a3cd24dd895f",
+      "obtainedBy": "provided-fetch-monorepo-package.mjs",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/privacy-gate/privacy-gate.test.mjs",
+      "bytes": 134,
+      "sha256": "f625ff1525110e4b3e13baafeae877dc05f937de39450b69ff51d4f8cd9b384c",
+      "sha512": "e1b8bd58b4483f83088b04d1e254ee040f7aa9c4428a7d38150b9da647cd2e22112b188b25d57d688419d7dcec88877a4996332658e75c70962ce652dfe2e108",
+      "gitBlobSha1": "fedac21d7e6360fa2b88eb7ca97f569113e8e10a",
+      "obtainedBy": "existing-pinned-archive",
+      "archiveAndBothCachesMatch": true
+    }
+  ],
+  "implementation": {
+    "independentRewrite": true,
+    "upstreamRuntimeImported": false,
+    "hooks": [
+      "messages"
+    ],
+    "network": "none",
+    "credentials": "none",
+    "providerModels": "none",
+    "quota": "unknown; used=null",
+    "hostFactory": "createPrivacyGateHostServices"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN",
+    "defaultBundle": "NOT_RUN",
+    "publication": "NOT_RUN"
+  },
+  "briefApplicability": {
+    "identityManifestDescriptors": "tested",
+    "prepareRequestTransportCredentials": "N/A: messages hook only; actual transformation and absence of transport/secret permissions tested",
+    "responseErrorsFinishEOF": "N/A: no parser; response events rejected, no fabricated finish/success",
+    "cancellation": "actual transformation/rejection/cancellation tested in restricted VM",
+    "missingPorts": "explicit configuration required; no external service port needed",
+    "injectionAndAccountScope": "tested",
+    "unknownUsage": "state unknown, used=null, limit=null"
+  },
+  "gaps": [
+    "Fresh acquisition stopped after 23/24 files with HTTP 403; missing privacy-gate.test.mjs read from pinned archive/caches. No independently verified remote digest.",
+    "Messages is not a final-provider event. Local bypass requires trusted resolved provider/model evidence; product-level final-egress wiring remains NOT_READY. No guarantee against subsequent routing or payload changes by other enhancements.",
+    "Plaintext PII/secrets are not masked. Long legitimate identifiers/hashes can trigger encoded-blob heuristics.",
+    "Guide uses fixed neutral text and optional local tool names, not original media/size/names. No extractor runs; out-of-position binary is rejected.",
+    "Text budget overflow rejects unlike upstream sampled scanning. JSON admission is bounded to 2 Mi characters and includes declarations in node/depth budgets.",
+    "Anthropic/Responses/Gemini sealed replay positions supported; nonstandard Chat signatures not exempted. No upstream UI/actions, usage logging, extraAgents/log options or harness bundled.",
+    "No provider HTTP/auth/models/stream parser/quota API. Product registration, locked-bundle integration, publication and real upstream remain NOT_RUN."
+  ]
+}

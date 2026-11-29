@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-reserve",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Reserve Routing",
+  "description": "Pure ceiling and accounts-first seat-order strategies with a read-only order calculation tool. Automatic routing strategy registration is not supported by the current OFM SDK or host.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs"],
+  "permissions": {"network": [], "secrets": [], "storage": false},
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {"key": "ceiling", "type": "number", "label": "Allowance ceiling (%)", "description": "Finite numeric threshold from 1 to 100 inclusive; every other value falls back to 80 without coercion.", "default": 80}
+  ],
+  "contributes": {
+    "tools": [{
+      "id": "order",
+      "name": "reserve-order",
+      "description": "Compute a seat-index attempt order using ceiling or accounts-first. This read-only calculation does not install or change an automatic routing policy.",
+      "inputSchema": {
+        "type": "object", "additionalProperties": false, "required": ["strategy", "seats"],
+        "properties": {
+          "strategy": {"type": "string", "enum": ["ceiling", "accounts-first"]},
+          "pool": {"type": "string"},
+          "seats": {"type": "array", "maxItems": 10000, "items": {"type": "object"}},
+          "options": {"type": "object", "additionalProperties": false, "properties": {"ceiling": {}}}
+        }
+      },
+      "outputSchema": {"type": "array", "maxItems": 10000, "uniqueItems": true, "items": {"type": "integer", "minimum": 0}},
+      "permissions": [], "accountRequired": false, "idempotent": true,
+      "source": {"version": "0.1.0", "source": "npm:@magpie-community/middleware-reserve@0.1.0"}
+    }]
+  },
+  "summary": "Independent reserve seat-order functions and a real calculation tool, not a messages hook. Automatic routing remains NOT_CONNECTED pending an SDK/host strategy contract.",
+  "tags": ["middleware", "routing", "reserve", "ceiling", "accounts-first"],
+  "changelog": ["0.1.0 Independent stable seat ordering, strict ceiling fallback, bounded immutable input validation and read-only tool adapter; automatic routing not connected."],
+  "extensions": {"taskId": "X034", "toolTimeouts": {"order": 1000}, "routingStrategies": "NOT_SUPPORTED", "acceptance": {"realUpstream": "NOT_RUN", "productionRegistration": "NOT_CONNECTED"}}
+}

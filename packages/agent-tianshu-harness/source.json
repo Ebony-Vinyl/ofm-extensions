@@ -1,0 +1,65 @@
+{
+  "packageId": "agent-tianshu-harness",
+  "taskId": "X081",
+  "implementation": "Independent OFM rewrite; upstream is reviewed source material, never a runtime dependency",
+  "upstream": {
+    "package": "magpie-agent-tianshu-harness",
+    "version": "2.5.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-agent-tianshu-harness/-/magpie-agent-tianshu-harness-2.5.1.tgz",
+    "integrity": "sha512-Fy7RfTTuMFiw11PZevmt4Nxmg0llL7dC9WoB+CTvjezNQ8RF0xn2rvlJWbSvWFak0qg4MbV5JcccBRo2BsLFKA==",
+    "shasum": "90dce99a1f48eeaa0daf1a93042f73a4d1df1147",
+    "gitHead": "7cd669f3c49eda9d5d404d29058edea7f051cbc8",
+    "verification": { "sha512": true, "shasum": true, "bytes": 30640 },
+    "reviewedFiles": ["package.json", "README.md", "tianshu.agent.js", "index.mjs", "schema.mjs", "bridge.mjs", "targets.mjs", "proc.mjs", "cli.mjs"],
+    "actualRole": "Tianshu/rivet 4.1.54+ Desktop and CLI configuration bridge with model selection, multi-root sync and reversible lifecycle; not a chat provider",
+    "agentSemantics": {
+      "id": "tianshu",
+      "tools": "No tool handlers in upstream",
+      "hooks": "connect collects gateway and model intent; Bun companion observes control-file changes",
+      "permissions": "Upstream directly reads/writes app configuration and gateway keys and queries Windows registry/process liveness; no OFM permission declaration",
+      "sessionEvents": "No chat session event subscription; disconnect is a configuration/plugin lifecycle action, not session-end"
+    }
+  },
+  "implemented": [
+    "OFM AgentDescriptor, identity-scoped createPlugin, stable tianshu agent ID, pure session-start catalog preview, safe session-end observation, ignored event handling and AbortSignal",
+    "Pure dynamic catalog grouping by subscription prefix with auto fallback, deduplication, selected-model fallback and OFM-owned channel namespace",
+    "Tianshu model metadata conversion: positive limits, output clamping, explicit vision, reasoning effort levels/aliases, finite per-token to per-million pricing and deprecation",
+    "Approved host gateway URL validation and origin-bound private-network policy including IPv4, IPv6 and mapped IPv4 literals",
+    "Pure redacted multi-target configuration reconciliation and restoration, preserving unrelated providers, null tombstones, UI/agent settings and nonmanaged key-cache entries",
+    "Reversible managed-key collisions, disappeared-channel cleanup, native keyRef/cache convergence and invalidation on model/endpoint/credential-reference changes",
+    "Catalog refresh respects manual nonmanaged defaults; explicit model change updates defaults; restore preserves nonmanaged manual choices",
+    "Fixed logical host request envelope with revision precondition, explicit private credential binding declaration, bounded snapshots and injection rejection",
+    "Authorization-gated host orchestration via caller-supplied trusted ports; cancellation/close and sanitized transaction receipts with synthetic progress/error events"
+  ],
+  "hostContract": {
+    "id": "tianshu-configuration/1",
+    "status": "REQUESTED_NOT_EXISTING_IN_PRODUCTION",
+    "logicalUrl": "ofm-host://tianshu/configuration",
+    "ports": {
+      "authorize": "Return exactly true for current owner/scope and tianshu.configure; checked before reads and before writes",
+      "configuration.snapshot": "Return {revision,targets:[{id,config,providerKeys,ledger}]}; opaque authorized target IDs, secret-free projections, all active and tracked roots",
+      "configuration.gateway": "Return approved {baseUrl,credentialRef}; revisioned opaque credential reference, never a raw gateway key",
+      "configuration.commit": "Accept request and private credential bindings; CAS expectedRevision, atomic multi-root journal/lock/recovery, private credential write/backups/restore, cancellation and safe receipt"
+    },
+    "scopeBoundary": "No caller paths, raw keys, arbitrary headers or network destinations accepted through agent input",
+    "loopLimitation": "AgentLoop invokes onEvent and validates JSON but does not apply the returned plan. Production native owner action wiring is still required."
+  },
+  "gaps": [
+    { "capability": "Discovery: explicit homes/config overrides, RIVET_HOME/RIVET_CONFIG_PATH, Windows portable TianshuData, registry install roots, launcher.json, platform fallback and CLI PATH", "status": "NOT_IMPLEMENTED", "reason": "No approved external-configuration discovery port; must not scan user app data, environment or registry directly" },
+    { "capability": "External config.json/provider-keys.json writes and native secrets.json key migration", "status": "HOST_PORT_REQUIRED", "reason": "The factory requires an authorized native configuration transaction port; no native port implementation exists in the current worker" },
+    { "capability": "Actual gateway key export and private credential rollback", "status": "HOST_PORT_REQUIRED", "reason": "Only an opaque reference and binding declaration are used. Native host must privately inject and preserve credentials without exposing them to packages" },
+    { "capability": "Atomic disk writes, cross-process locks/stale PID reclamation, Windows retries and crash recovery journal", "status": "HOST_PORT_REQUIRED", "reason": "Pure revisioned transaction planning implemented; physical safety, durability, ACL/symlink validation and interruption recovery are not implemented or claimed" },
+    { "capability": "Background watch/poll, presence files, CLI status/sync/restore and Agents-page model picker", "status": "NOT_IMPLEMENTED", "reason": "Requires native configuration/UI/CLI owner integration. No resident process or Magpie dependency is started" },
+    { "capability": "Automatic restore on disable/removal and previously undiscovered target rollback", "status": "HOST_LIFECYCLE_REQUIRED", "reason": "Explicit redacted restore planning implemented. Native host must retain private state, include tracked roots and call restore through its owner lifecycle; session-end is not disconnect" },
+    { "capability": "Catalog-refresh repair of a manually selected removed managed model", "status": "IMPLEMENTED_IN_PURE_PLAN", "reason": "Physical application still requires native configuration commit" },
+    { "capability": "Static models, model capacity, tools, live usage and upstream billing", "status": "NOT_CLAIMED", "reason": "Bridge has no model provider endpoint or usage API. Dynamic supplied metadata only; schema defaults are comparison-only" },
+    { "capability": "Tianshu 4.1.54+ and OFM production install/invoke/lifecycle", "status": "NOT_RUN", "reason": "No authorized real installation/credentials/native port. Fixtures use secret-free in-memory host snapshots, not a live Tianshu process" }
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionIntegration": "NOT_CONNECTED",
+    "fixtures": "tests/contract.test.mjs",
+    "network": "No upstream network executed; only locked npm source tarball downloaded for review"
+  }
+}

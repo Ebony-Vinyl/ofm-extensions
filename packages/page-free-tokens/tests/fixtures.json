@@ -1,0 +1,372 @@
+{
+  "id": "page-free-tokens",
+  "taskId": "X065",
+  "pageId": "free-tokens",
+  "prefix": "FREE_TOKENS",
+  "factory": "createFreeTokensHostServices",
+  "port": "freeTokensReadModel",
+  "method": "deals.query",
+  "input": {},
+  "raw": {
+    "asOf": 1000,
+    "source": {
+      "state": "fresh",
+      "fetchedAt": 900
+    },
+    "deals": [
+      {
+        "id": "ready",
+        "title": "Synthetic offer ready",
+        "provider": "Official provider",
+        "official": true,
+        "kind": "daily",
+        "detail": "Synthetic fixture, not AIHOT data",
+        "url": "https://example.test/offer",
+        "expiresAt": null,
+        "packageId": "provider-a",
+        "installed": true,
+        "signedIn": true
+      },
+      {
+        "id": "login",
+        "title": "Synthetic offer login",
+        "provider": "Official provider",
+        "official": true,
+        "kind": "daily",
+        "detail": "Synthetic fixture, not AIHOT data",
+        "url": "https://example.test/offer",
+        "expiresAt": null,
+        "packageId": "provider-a",
+        "installed": true,
+        "signedIn": false
+      },
+      {
+        "id": "install",
+        "title": "Synthetic offer install",
+        "provider": "Official provider",
+        "official": true,
+        "kind": "daily",
+        "detail": "Synthetic fixture, not AIHOT data",
+        "url": "https://example.test/offer",
+        "expiresAt": null,
+        "packageId": "provider-a",
+        "installed": false,
+        "signedIn": false
+      },
+      {
+        "id": "none",
+        "title": "Synthetic offer none",
+        "provider": "Official provider",
+        "official": true,
+        "kind": "daily",
+        "detail": "Synthetic fixture, not AIHOT data",
+        "url": "https://example.test/offer",
+        "expiresAt": null,
+        "packageId": null,
+        "installed": false,
+        "signedIn": false
+      },
+      {
+        "id": "unknown",
+        "title": "Synthetic offer unknown",
+        "provider": "Official provider",
+        "official": true,
+        "kind": "daily",
+        "detail": "Synthetic fixture, not AIHOT data",
+        "url": "https://example.test/offer",
+        "expiresAt": null,
+        "packageId": "provider-a",
+        "installed": null,
+        "signedIn": null
+      },
+      {
+        "id": "thirdparty",
+        "title": "Synthetic offer thirdparty",
+        "provider": "Official provider",
+        "official": false,
+        "kind": "daily",
+        "detail": "Synthetic fixture, not AIHOT data",
+        "url": "https://example.test/offer",
+        "expiresAt": null,
+        "packageId": "provider-a",
+        "installed": true,
+        "signedIn": true
+      }
+    ]
+  },
+  "samples": [
+    {
+      "name": "official-only offers and honest availability",
+      "raw": {
+        "asOf": 1000,
+        "source": {
+          "state": "fresh",
+          "fetchedAt": 900
+        },
+        "deals": [
+          {
+            "id": "ready",
+            "title": "Synthetic offer ready",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": true,
+            "signedIn": true
+          },
+          {
+            "id": "login",
+            "title": "Synthetic offer login",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": true,
+            "signedIn": false
+          },
+          {
+            "id": "install",
+            "title": "Synthetic offer install",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": false,
+            "signedIn": false
+          },
+          {
+            "id": "none",
+            "title": "Synthetic offer none",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": null,
+            "installed": false,
+            "signedIn": false
+          },
+          {
+            "id": "unknown",
+            "title": "Synthetic offer unknown",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": null,
+            "signedIn": null
+          },
+          {
+            "id": "thirdparty",
+            "title": "Synthetic offer thirdparty",
+            "provider": "Official provider",
+            "official": false,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": true,
+            "signedIn": true
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "deals",
+            "length"
+          ],
+          "value": 5
+        },
+        {
+          "path": [
+            "deals",
+            0,
+            "availability"
+          ],
+          "value": "ready"
+        },
+        {
+          "path": [
+            "deals",
+            1,
+            "action"
+          ],
+          "value": "login"
+        },
+        {
+          "path": [
+            "deals",
+            2,
+            "action"
+          ],
+          "value": "install"
+        },
+        {
+          "path": [
+            "deals",
+            3,
+            "availability"
+          ],
+          "value": "none"
+        },
+        {
+          "path": [
+            "deals",
+            4,
+            "availability"
+          ],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "unavailable source is not live empty data",
+      "raw": {
+        "asOf": 1000,
+        "source": {
+          "state": "unavailable",
+          "fetchedAt": null
+        },
+        "deals": []
+      },
+      "checks": [
+        {
+          "path": [
+            "source",
+            "state"
+          ],
+          "value": "unavailable"
+        },
+        {
+          "path": [
+            "source",
+            "fetchedAt"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "name": "stale data retains timestamp",
+      "raw": {
+        "asOf": 1000,
+        "source": {
+          "state": "stale",
+          "fetchedAt": 500
+        },
+        "deals": [
+          {
+            "id": "ready",
+            "title": "Synthetic offer ready",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": true,
+            "signedIn": true
+          },
+          {
+            "id": "login",
+            "title": "Synthetic offer login",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": true,
+            "signedIn": false
+          },
+          {
+            "id": "install",
+            "title": "Synthetic offer install",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": false,
+            "signedIn": false
+          },
+          {
+            "id": "none",
+            "title": "Synthetic offer none",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": null,
+            "installed": false,
+            "signedIn": false
+          },
+          {
+            "id": "unknown",
+            "title": "Synthetic offer unknown",
+            "provider": "Official provider",
+            "official": true,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": null,
+            "signedIn": null
+          },
+          {
+            "id": "thirdparty",
+            "title": "Synthetic offer thirdparty",
+            "provider": "Official provider",
+            "official": false,
+            "kind": "daily",
+            "detail": "Synthetic fixture, not AIHOT data",
+            "url": "https://example.test/offer",
+            "expiresAt": null,
+            "packageId": "provider-a",
+            "installed": true,
+            "signedIn": true
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "source",
+            "state"
+          ],
+          "value": "stale"
+        },
+        {
+          "path": [
+            "source",
+            "fetchedAt"
+          ],
+          "value": 500
+        }
+      ]
+    }
+  ],
+  "rejections": []
+}

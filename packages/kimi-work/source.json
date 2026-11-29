@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/opencode-kimi-work-auth",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/kimi-work/",
+  "version": "0.1.17",
+  "sourceTreeSha256": "3577244057d115c301687ec3d58d49e8b06b9d016b761cfe366451e847283d8d",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied protocol; independent API3 implementation; no runtime source imports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DaFeiYu · 使用手册</title>
+  <link rel="stylesheet" href="./page.css">
+  <script type="module" src="./page.mjs">
+</script>
+</head>
+<body>
+  <main>
+    <header>
+<span class="eyebrow">OFM / FIELD NOTES 075</span>
+<span class="edition">独立桌宠 · 使用指南</span>
+</header>
+    <section class="hero">
+<div>
+<p class="eyebrow">A COMPANION, NOT A CONNECTION.</p>
+<h1>桌边的陪伴，<br>
+<em>从了解开始。</em>
+</h1>
+<p class="intro">DaFeiYu 是面向 Magpie 的独立桌面 App。这个页面是一份手册，不是安装器，也不会读取你的账号或额度。</p>
+</div>
+<aside class="stamp">
+<strong>Da<br>FeiYu</strong>
+<span>GUIDE ONLY / 0.1.5</span>
+</aside>
+</section>
+    <p id="status" role="status" aria-live="polite">等待安全宿主连接…</p>
+    <section class="notice">
+<strong>先确认边界</strong>
+<ul id="warnings">
+<li>不会自动下载或启动 App。</li>
+<li>OFM 连接兼容性尚未验证。</li>
+<li>本包不包含上游非商用角色与动画。</li>
+</ul>
+</section>
+    <section class="steps">
+<div class="section-heading">
+<span class="eyebrow">01 / PREPARE</span>
+<h2>选择你的桌面</h2>
+</div>
+<div>
+<label for="platform">目标平台</label>
+<select id="platform" disabled>
+<option value="windows">Windows x64</option>
+<option value="macos-arm64">macOS · Apple Silicon</option>
+</select>
+<p id="platform-note">Windows 10+ x64</p>
+<ol>
+<li>在自己的浏览器中打开下方固定版本发布页，核对作者与版本。</li>
+<li id="install-note">解压后运行 BlueDaFeiYu.exe；安装脚本仅由你自行审查后运行。</li>
+<li>桌宠读取的是本机 Magpie 接口，并非已接通的 OFM 服务。</li>
+</ol>
+</div>
+</section>
+    <section class="steps">
+<div class="section-heading">
+<span class="eyebrow">02 / VERIFY</span>
+<h2>核对来源，<br>再自行下载</h2>
+</div>
+<div>
+<label for="release-url">固定版本发布地址（选中后复制到浏览器）</label>
+<input id="release-url" readonly value="https://github.com/wolfvoid/magpie-DaFeiYu/releases/tag/v0.1.5" spellcheck="false">
+<p>Windows 未签名；macOS 仅 ad-hoc 签名、未公证。不要关闭系统安全防护。</p>
+<label class="check">
+<input id="acknowledged" type="checkbox" disabled>我已了解独立安装与兼容性边界</label>
+<button id="save" disabled>保存阅读偏好</button>
+<small id="save-status" role="status">偏好仅通过宿主的包私有存储保存。</small>
+</div>
+</section>
+    <footer>
+<span id="usage">未知 · 本页不读取额度</span>
+<p>上游角色来源（本包未分发）<br>
+<span class="mono">https://github.com/PC2005-cloud/dsh-pet</span>
+<br>角色与动画仅限非商用；本包独立实现代码为 MIT。</p>
+</footer>
+  </main>
+</body>
+</html>

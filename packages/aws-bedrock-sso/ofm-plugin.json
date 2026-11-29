@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "aws-bedrock-sso",
+  "version": "0.1.0",
+  "name": "AWS Bedrock SSO",
+  "description": "OFM-native independently implemented text chat provider with host-owned credentials.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "codec.mjs",
+    "common.mjs",
+    "data.mjs",
+    "eventstream.mjs",
+    "execution.mjs",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "stream.mjs",
+    "tests/contract.test.mjs",
+    "tests/sandbox-runner.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://bedrock-runtime.us-west-2.amazonaws.com"
+    ],
+    "secrets": [
+      "accessKeyId",
+      "secretAccessKey",
+      "sessionToken",
+      "profile"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "bedrock-sso",
+        "name": "AWS Bedrock SSO",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "sso",
+            "label": "AWS IAM Identity Center profile (host broker)",
+            "kind": "form",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "profile": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "profile"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [
+          {
+            "id": "bedrock-sso/us.anthropic.claude-opus-5-5",
+            "name": "us.anthropic.claude-opus-5-5",
+            "providerId": "bedrock-sso",
+            "upstreamId": "us.anthropic.claude-opus-5-5",
+            "wire": "bedrock-converse/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-aws-bedrock-sso@0.4.0; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "bedrock-sso/us.anthropic.claude-sonnet-5-5",
+            "name": "us.anthropic.claude-sonnet-5-5",
+            "providerId": "bedrock-sso",
+            "upstreamId": "us.anthropic.claude-sonnet-5-5",
+            "wire": "bedrock-converse/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-aws-bedrock-sso@0.4.0; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "bedrock-sso/us.anthropic.claude-haiku-5-5",
+            "name": "us.anthropic.claude-haiku-5-5",
+            "providerId": "bedrock-sso",
+            "upstreamId": "us.anthropic.claude-haiku-5-5",
+            "wire": "bedrock-converse/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-aws-bedrock-sso@0.4.0; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "bedrock-sso/us.openai.gpt-6-sol",
+            "name": "us.openai.gpt-6-sol",
+            "providerId": "bedrock-sso",
+            "upstreamId": "us.openai.gpt-6-sol",
+            "wire": "bedrock-converse/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-aws-bedrock-sso@0.4.0; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "bedrock-sso/us.openai.gpt-6-luna",
+            "name": "us.openai.gpt-6-luna",
+            "providerId": "bedrock-sso",
+            "upstreamId": "us.openai.gpt-6-luna",
+            "wire": "bedrock-converse/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.4.0",
+              "source": "Static review of magpie-aws-bedrock-sso@0.4.0; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.4.0",
+          "source": "Static review of magpie-aws-bedrock-sso@0.4.0; live entitlement NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "liveBehavior": "NOT_RUN",
+          "usage": "unknown",
+          "textOnly": true,
+          "hostIntegrationStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production NOT_RUN"
+        }
+      }
+    ]
+  },
+  "summary": "Text chat and controlled host authentication; real upstream behavior is NOT_RUN. See source.json for limits.",
+  "tags": [
+    "provider",
+    "aws-bedrock-sso",
+    "chat"
+  ],
+  "changelog": [
+    "0.1.0 Independent API3 candidate with contract, signing/stream and restricted-VM regression tests."
+  ],
+  "extensions": {
+    "distribution": "market",
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "mimo",
+  "version": "0.1.0",
+  "name": "Xiaomi MiMo",
+  "description": "Native Xiaomi account sign-in, regional MiMo app sessions, chat, usage and same-account Token Plan fallback.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "LICENSE.OFM",
+    "NOTICE",
+    "SOURCE.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "protocol.mjs",
+    "cookies.mjs",
+    "stream.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://account.xiaomi.com",
+      "https://platform.xiaomimimo.com",
+      "https://mimo-server-sgp.xiaomimimo.com",
+      "https://mimo-server-ru.xiaomimimo.com",
+      "https://mimo-server-in.xiaomimimo.com",
+      "https://token-plan-cn.xiaomimimo.com"
+    ],
+    "secrets": [
+      "xiaomi",
+      "cookies",
+      "jar"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "mimo-app",
+        "name": "Xiaomi MiMo",
+        "regions": [
+          "sgp",
+          "ru",
+          "in"
+        ],
+        "plans": [
+          "Free",
+          "Starter",
+          "Plus",
+          "Pro",
+          "Ultra",
+          "Token Plan"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "xiaomi-browser",
+            "label": "Sign in with a Xiaomi account or Xiaomi QR code",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "session-json",
+            "label": "Import a supplied MiMo OAuth session",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "session"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.10",
+          "source": "npm:@magpie-community/opencode-mimo-auth@0.1.10",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "refreshLeadMs": 600000,
+          "renewAfterMs": 86400000,
+          "membershipFallback": "Token Plan",
+          "credentialImport": "explicit-supplied-only"
+        }
+      }
+    ]
+  }
+}

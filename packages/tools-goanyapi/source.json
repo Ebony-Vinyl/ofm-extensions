@@ -1,0 +1,35 @@
+{
+  "upstream": {
+    "package": "@magpie-community/tools-goanyapi",
+    "version": "0.1.2",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/goanyapi",
+    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
+  },
+  "taskId": "X062",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Real upstream behavior NOT_RUN; no network or real credentials were used.",
+    "Production host wiring NOT_CONNECTED; the worker registers fail-closed handlers until trusted host services are bound.",
+    "Host contract: request(request,options) returns {status,text,headers?,redirected?}; enforce granted origins, zero redirects, response-byte limits, cancellation and no automatic retry. credentialPort.token({signal}) returns {token,oauth?:true}; renew({signal}) returns a renewed session, with host-owned OAuth PKCE/browser login, expiry refresh, private persistence and logout-race protection. OAuth 401 refresh occurs once. No Magpie credential file is imported. Bundled catalog is declarative public API/schema data transcribed from the supplied pinned snapshot, not upstream executable code. Named tools are frozen to that snapshot; catalog and call_dynamic discover newly published read-only tools. Cache is per host instance; upstream disk cache is not migrated. Calls may consume credits although GET tools are idempotent.",
+    "The commit is the user-supplied provenance anchor. No archive/SRI verification is claimed for the supplied local source directories."
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "taskId": "C040",
+  "packageId": "orcaterm",
+  "kind": "provider",
+  "distribution": "market",
+  "implementation": "independent-ofm-native-protocol",
+  "upstream": {
+    "package": "@magpie-community/opencode-orcaterm-auth",
+    "version": "0.1.9",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/orcaterm"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "localFileSha256": {
+      "audit.test.mjs": "2b988e2d977c6529b59f6e9315e2dd0a3d18a5b39edf852aceac8621487e4e13",
+      "chunks.test.mjs": "5188ebc2ec465ec1d5d49be25ca098131204dbfc12e7dd7e0032aeefd9cfd290",
+      "identity.test.mjs": "d7577c83e4613312af708223711d38f4d479dfdb2cde57d183c107f55ef9ff3f",
+      "index.mjs": "a82ef455f9880c6a2151aa01be0b974bc9e228be52e774077e034f57bfb5167c",
+      "jsoncall.test.mjs": "12b7615e9f22014b6c9cc939c7e4270afc58fb81fece2e4b861f29bf7bd597e6",
+      "leak.test.mjs": "0fad58e8d81cff89caf139626e697ceb345ab858b1b0d2d91518d8e7bedeb1ca",
+      "LICENSE": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679",
+      "opencode.mjs": "49dad69580f6425f0c318e2fc9360d9423091ccd2954097f674b13d038e47aa3",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129",
+      "package.json": "1451e2a32e0c04331a42d94bb94881149d543f5cee86af31559951565a62f228",
+      "peek.test.mjs": "3a445bf3207f1356e9bbd8aed20e9f035398221e21816f8aa807b6b56954db72",
+      "README.md": "1729ba95eb0afee2dffbcc89745b42ee3e906ebb992fa56f6a5940402bdff2ba",
+      "refresh-token.test.mjs": "cfa82ed6bc688116b6a49d4d9851cb414b4bc7b49f0cf197800d05ad6d255317",
+      "renew.test.mjs": "d819d9ccf295771cb18a1e25d2964e714d56580883dce1c4d3628e179f273ff1",
+      "request.test.mjs": "b1fcbdeb36d21516d5341ee378d4af82c6d8e3412a81ec53db9b9f10c1ac5436",
+      "review.test.mjs": "141548133cb1095b54d6f35ce10784fc4622d4bd69507b34dfbd40b727cfeb52",
+      "signin.test.mjs": "fe7655573e2a985c6d7698c1c216eaff56585f240f1f6cf6b2dd2c4940109b77",
+      "stream.test.mjs": "7594b735afd601aa6b555150226db98ec04e5cd49e4ca0abbaa558145a606e38",
+      "textcall.test.mjs": "e4134c1ff9e506fffee3bac222680dc5d8bac24d2b645adb89824b5ec6176daf",
+      "usage.test.mjs": "0c3c5e9b5c1e4753dac8dabcf3c5dfb4f917c2566e4ca1500046e97e52737d46",
+      "wechat.mjs": "19216dda63e85b3e9d4f250d9c24f877caaa98164db9044da2aa23880ec27717"
+    }
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "snapshot": "USER_SUPPLIED_LOCAL_CHECKOUT",
+    "licenseSource": "package.json",
+    "localFilesHashed": true,
+    "networkAccess": "NOT_USED"
+  },
+  "review": {
+    "providerApi": "ofm-provider-api/3",
+    "factoryCompatibility": [
+      "ofm-provider-api/3",
+      "ofm-native-mechanism/1"
+    ],
+    "implementation": "Independently authored package; upstream implementation modules are not imported or shipped.",
+    "referenceTemplate": "packages/atomcode/source.json was absent; source-review.json reviewed and requested provenance fields supplied."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_CONNECTED",
+    "fixtures": "tests/contract.test.mjs"
+  },
+  "gaps": [
+    "index.mjs:59-60,79-163,165-245: nine selectable namespaced wire IDs and visible aliases are preserved. Upstream labels its limits as estimates, so capacities remain null. Hidden product-picker-bypass models are deliberately rejected.",
+    "index.mjs:369-391,556-712: non-secret trace UUIDs use pure JS; fresh conversation IDs and full-transcript context are retained, with no conversation-registration side effects and no approved remote tools.",
+    "index.mjs:673-700,1695-1785: upstream may independently run its own assistant abilities despite empty tool declarations. This unofficial adapter cannot guarantee upstream-side behavior; no OFM machine/tool authority is exposed. The independent decoder buffers a bounded reply before validating envelopes/textual tool-call markers rather than duplicating upstream's heuristic incremental extractor. Malformed envelopes fail closed.",
+    "wechat.mjs:64-120,156-181; index.mjs:2248-2390: WeChat needs a scoped callback port (NOT_CONNECTED); OAuth exchange requests client=desktop and supports private refresh-token renewal. Explicit cookie imports require a real uin/skey pair; no local private credential search occurs.",
+    "index.mjs:2573-2655: quota uses DescribeUserBillingStatus usageStats hunyuan_ai only; missing/malformed counters are unknown. Single-flight and six-second per-account spacing are local pacing only, not proof of upstream rate availability.",
+    "No authorized account or real service was used. Source-derived behavior is not a successful real-upstream run; production factory registration, reviewed custom host ports, locked-bundle synchronization and market publication are outside this package-only task."
+  ]
+}

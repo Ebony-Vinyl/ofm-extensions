@@ -1,0 +1,48 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-cloudflare-workers-ai-auth",
+    "version": "0.0.7",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/cloudflare-workers-ai"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+  },
+  "taskId": "C035",
+  "registryTaskId": "C035",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-supplied fact; no network request in this task.",
+    "localFilesSha256": {
+      "index.mjs": "1c11e593763fd6bfd1ceca6c977fc669f474ba2c4bf4a70e2d2bcc647b74d251",
+      "opencode.mjs": "cbf2aa2dc658b31b08ea241d5aa021dca0c09c2071d8c19d3d6918cab05b853f",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129",
+      "src/index.mjs": "384062fcd1910fe68da762c2c7d24e768c55b6cd06c53273973fb0406cb86c85"
+    },
+    "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": "host ports only",
+    "credentials": "host-owned scoped references and private auth adapter"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "src/index.mjs:31-36,155-158 arbitrary base templates are deliberately replaced by a fixed HTTPS origin.",
+    "src/index.mjs:69-70,82-84 guessed limits/zero prices are replaced by null when metadata is missing.",
+    "src/index.mjs:369-453 Analytics/plan reads require extra token scope; missing observations remain unknown.",
+    "src/index.mjs:425-427 malformed bucket values must not become zero; only an explicit empty array is zero.",
+    "src/index.mjs:313-333 generation uses last-good models, never a models.dev refresh.",
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability."
+  ]
+}

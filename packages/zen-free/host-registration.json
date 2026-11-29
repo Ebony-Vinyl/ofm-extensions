@@ -1,0 +1,19 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createZenFreeHostServices",
+  "providerIds": [
+    "opencode-zen-free"
+  ],
+  "requiredPorts": [
+    "transport.requestJson"
+  ],
+  "optionalPorts": [],
+  "credentialFields": [
+    "publicKey"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No real inference run in this package implementation task"
+  }
+}

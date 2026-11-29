@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-search-mix",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "Search Mix",
+  "description": "Search multiple configured web-search providers concurrently and merge duplicate pages through the OFM host transport.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "0.1.0",
+  "apiVersion": "3.0.0",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.tavily.com",
+      "https://api.search.brave.com",
+      "https://api.exa.ai",
+      "https://api.firecrawl.dev",
+      "https://api.deepseek.com",
+      "https://ydc-index.io"
+    ],
+    "secrets": [
+      "sources"
+    ],
+    "storage": false
+  },
+  "config": [
+    {
+      "key": "sources",
+      "type": "password",
+      "label": "Search sources and API keys",
+      "description": "Use two or more entries separated by +, for example tavily=KEY+brave=KEY. Supported: tavily, brave, exa, firecrawl, deepseek, you.",
+      "default": ""
+    }
+  ],
+  "contributes": {
+    "tools": [
+      {
+        "id": "search",
+        "name": "search",
+        "description": "Search multiple configured web-search providers concurrently and merge duplicate pages.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            },
+            "maxResults": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "idempotent": true,
+        "accountRequired": false,
+        "outputSchema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "source": {
+          "version": "0.1.0",
+          "source": "magpie-search-mix 0.2.0 protocol, independently reimplemented",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "summary": "Merge results from multiple configured web-search APIs.",
+  "tags": [
+    "search",
+    "web",
+    "tool"
+  ],
+  "changelog": [
+    "0.1.0: Initial independent host-transport implementation."
+  ],
+  "extensions": {
+    "sourcePackage": "magpie-search-mix",
+    "toolTimeouts": {
+      "default": 30000
+    }
+  }
+}

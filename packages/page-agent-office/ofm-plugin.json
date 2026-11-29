@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-agent-office",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "Agent office",
+  "description": "Independent owner-only Agent office page using explicit scoped host ports; no upstream runtime, direct network, vault or public DOM access.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "guard.mjs",
+    "host-runtime.mjs",
+    "host.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "page/client.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "agent-office",
+        "title": "Agent office",
+        "entry": "page/index.html",
+        "group": "Workspace",
+        "order": 48,
+        "rpcMethods": [
+          "activity.read"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Independent owner-only Agent office page using explicit scoped host ports; no upstream runtime, direct network, vault or public DOM access.",
+  "tags": [
+    "page",
+    "api3",
+    "owner-only"
+  ],
+  "changelog": [
+    "Independent page with scoped RPC, finite errors, cleanup and VM tests."
+  ],
+  "extensions": {
+    "sourcePackage": "@magpie-community/page-agent-office",
+    "taskId": "X048",
+    "ownerOnly": true,
+    "productionConnection": "NOT_CONNECTED"
+  }
+}

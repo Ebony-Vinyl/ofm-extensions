@@ -1,0 +1,148 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-fovea",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Fovea",
+  "description": "Independent local API3 Fovea hooks. Bounded immutable transformations; no network or provider surface.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "threshold",
+      "type": "number",
+      "label": "threshold",
+      "default": 96000
+    },
+    {
+      "key": "keep_recent",
+      "type": "number",
+      "label": "keep recent",
+      "default": 12
+    },
+    {
+      "key": "keep_recent_tokens",
+      "type": "number",
+      "label": "keep recent tokens",
+      "default": 16000
+    },
+    {
+      "key": "cut_step",
+      "type": "number",
+      "label": "cut step",
+      "default": 24
+    },
+    {
+      "key": "tool_head",
+      "type": "number",
+      "label": "tool head",
+      "default": 600
+    },
+    {
+      "key": "tool_tail",
+      "type": "number",
+      "label": "tool tail",
+      "default": 300
+    },
+    {
+      "key": "text_head",
+      "type": "number",
+      "label": "text head",
+      "default": 1200
+    },
+    {
+      "key": "text_tail",
+      "type": "number",
+      "label": "text tail",
+      "default": 400
+    },
+    {
+      "key": "drop_old_images",
+      "type": "toggle",
+      "label": "drop old images",
+      "default": true
+    },
+    {
+      "key": "protect",
+      "type": "text",
+      "label": "protect",
+      "default": "[]"
+    },
+    {
+      "key": "state_marker",
+      "type": "text",
+      "label": "state marker",
+      "default": ""
+    },
+    {
+      "key": "saccade",
+      "type": "select",
+      "label": "saccade",
+      "default": "off",
+      "options": [
+        "off",
+        "auto",
+        "always"
+      ]
+    }
+  ],
+  "contributes": {
+    "enhancements": [
+      {
+        "id": "thin",
+        "event": "messages",
+        "priority": 0,
+        "errorPolicy": "fail-closed",
+        "cancellable": false
+      }
+    ]
+  },
+  "summary": "Independent local Fovea implementation. Production wiring NOT_CONNECTED; real upstream NOT_RUN.",
+  "tags": [
+    "middleware",
+    "enhancement",
+    "local"
+  ],
+  "changelog": [
+    "0.1.0 Independent API3 hooks with bounded JSON validation, scoped cleanup and child-process VM tests."
+  ],
+  "extensions": {
+    "taskId": "X019",
+    "hookPhases": {
+      "thin": [
+        "request"
+      ]
+    },
+    "hookTimeouts": {
+      "thin": 1000
+    },
+    "acceptance": {
+      "realUpstream": "NOT_RUN",
+      "productionRegistration": "NOT_CONNECTED"
+    }
+  }
+}
