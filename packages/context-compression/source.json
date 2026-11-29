@@ -1,0 +1,33 @@
+{
+  "upstream": {
+    "package": null,
+    "version": null,
+    "license": null,
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": null,
+    "sourceRevision": null,
+    "artifactIdentityStatus": null
+  },
+  "taskId": null,
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "来源元数据缺失，需人工核对",
+    "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+  ]
+}
