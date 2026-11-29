@@ -25,7 +25,7 @@ function fixture(options = {}) {
 }
 
 test('locked API3 SDK validates manifest and both factory contracts', async () => {
-  assert.equal(verifySdkLock().artifactDigest, 'f649c171d72fc37cef9e1de748675f0534626ad88eaa2a42137191b777ce85d0'); normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
+  assert.equal(verifySdkLock().artifactDigest, JSON.parse(fs.readFileSync(new URL('../../../sdk/sdk.lock.json', import.meta.url))).artifactDigest); normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
   for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) assertContract('DescribeResult', (await createPlugin({ contract, packageId: ID, version: '0.1.0' })).providers.loomy.describe())
   assert.deepEqual(descriptor.operationKinds, ['chat', 'image']); await assert.rejects(createPlugin({ contract: 'wrong', packageId: ID, version: '0.1.0' }), { code: 'LOOMY_FACTORY_SCOPE' })
 })

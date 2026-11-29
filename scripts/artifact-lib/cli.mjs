@@ -1,4 +1,5 @@
 import path from 'node:path'
+import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { buildPackage, buildPackages, need } from './index.mjs'
 
@@ -24,7 +25,10 @@ export function runBuildCLI(argv = process.argv.slice(2)) {
     } else throw new Error(`UNKNOWN_ARGUMENT:${flag}`)
   }
   need(!options.sourceDirectory || options.packageIds.length === 0, 'SOURCE_AND_PACKAGE_SELECTION_CONFLICT')
-  if (!options.packageIds.length) delete options.packageIds
+  // Old single-file adapters remain in the signed legacy registry. The native
+  // builder defaults to directories carrying an explicit multi-file build spec.
+  if (!options.packageIds.length) options.packageIds = fs.readdirSync(options.packagesRoot).filter(id => fs.existsSync(path.join(options.packagesRoot, id, 'ofm-build.json'))).sort()
+  if (options.sourceDirectory) delete options.packageIds
   const artifacts = options.sourceDirectory ? [buildPackage(options)] : buildPackages(options)
   return { mechanism: 'F06', fixture: 'determined by caller source; no behavioral acceptance', artifacts, acceptance: 'NOT_RUN' }
 }

@@ -17,3 +17,9 @@ jobs:
         run: node --experimental-vm-modules --test tests/community.test.mjs tests/runtime.test.mjs
       - name: validate packages and the signed registry
         run: node scripts/validate.mjs --check
+      - name: build and verify all native multi-file artifacts
+        run: |
+          node scripts/build-packages.mjs
+          node scripts/build-packages.mjs --check
+          node scripts/artifact-lib/native-registry.mjs --artifacts artifacts --out .verify/native-registry.json
+          node scripts/artifact-lib/native-registry.mjs --artifacts artifacts --out .verify/native-registry.json --check

@@ -12,7 +12,8 @@
     "protocol.mjs",
     "source.json",
     "tests/native.test.mjs",
-    "tests/contract.test.mjs"
+    "tests/contract.test.mjs",
+    "native.mjs"
   ],
   "licenseFiles": [
     "LICENSE"
