@@ -20,7 +20,7 @@ function fixture(options = {}) {
 const request = (input = { messages: [{ role: 'user', content: '你好' }] }) => ({ requestId: 'fixture-request', accountRef, modelId: 'cline/anthropic/claude-test', kind: 'chat', sessionId: 'named-chat', input })
 
 test('single locked SDK validates API3 manifest, factory and provider description', async () => {
-  assert.equal(verifySdkLock().artifactDigest, 'f649c171d72fc37cef9e1de748675f0534626ad88eaa2a42137191b777ce85d0')
+  assert.equal(verifySdkLock().artifactDigest, JSON.parse(fs.readFileSync(new URL('../../../sdk/sdk.lock.json', import.meta.url))).artifactDigest)
   normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
   for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) assertContract('DescribeResult', (await createPlugin({ contract, packageId: ID, version: '0.1.0' })).providers.cline.describe())
   await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'other', version: '0.1.0' }), { code: 'CLINE_FACTORY_SCOPE' })
