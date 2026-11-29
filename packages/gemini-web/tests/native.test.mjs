@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import legacy, { createPlugin } from '../main.mjs'
+import legacy from '../main.mjs'
+import { createPlugin } from '../native.mjs'
 import { createGeminiWebHostServices } from '../host.mjs'
 import { pageTokens, pickerModels, describeModels, prepareRequest, promptOf, innerRequest, transformFrames, APP, GENERATE_PATH } from '../protocol.mjs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
@@ -32,7 +33,7 @@ test('Gemini request uses temporary inline text and retains tool history without
   assert.throws(() => promptOf({ messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'x' } }] }] }), /TEXT_ONLY/)
   assert.throws(() => prepareRequest({ ...request, input: { ...input, cookie: 'forged' } }, context), /PARAMETER/)
   assert.throws(() => prepareRequest({ ...request, accountRef: { ...ref, accountId: 'other' } }, context), /SCOPE/)
-  assert.equal(typeof (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'gemini-web' })).providers['gemini-web']['request.prepare'], 'function')
+  assert.equal(typeof (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'gemini-web', version: '1.1.0' })).providers['gemini-web']['request.prepare'], 'function')
   assert.equal(typeof legacy.prepareChat, 'function')
 })
 

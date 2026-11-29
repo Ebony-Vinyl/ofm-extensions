@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
-import { createPlugin } from '../main.mjs'
+import { createPlugin } from '../native.mjs'
 import { createGeminiWebHostServices } from '../host.mjs'
 import { ID, VERSION, prepareRequest, transformFrames } from '../protocol.mjs'
 

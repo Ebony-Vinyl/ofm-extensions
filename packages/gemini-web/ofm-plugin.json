@@ -8,7 +8,7 @@
   "description": "Independent Gemini web temporary-chat protocol, explicit cookies or visitor account, live account picker and prompt tools.",
   "author": "OFM Extensions maintainers",
   "license": "MIT",
-  "main": "main.mjs",
+  "main": "native.mjs",
   "files": [
     "main.mjs",
     "protocol.mjs",
@@ -17,7 +17,8 @@
     "legacy-ofm-plugin.json",
     "LICENSE",
     "NOTICE.md",
-    "source.json"
+    "source.json",
+    "native.mjs"
   ],
   "permissions": {
     "network": [
