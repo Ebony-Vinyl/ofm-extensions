@@ -15,10 +15,27 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ROOT, buildRegistryDocument, listPackageDirs, REGISTRY_MAX_BYTES, validatePackage } from './validate.mjs'
+import { runNativeRegistryCLI } from './artifact-lib/native-registry.mjs'
 
 const registryPath = path.join(ROOT, 'registry.json')
 
-function main() {
+function main(args = process.argv.slice(2)) {
+  // Native multi-file artifacts have a separate, explicitly selected index.
+  // Its --out is mandatory; the existing signed registry is never replaced
+  // just because a builder gained API 3 support.
+  if (args[0] === '--native') {
+    try { console.log(JSON.stringify(runNativeRegistryCLI(args.slice(1)), null, 2)) }
+    catch (error) {
+      console.error(JSON.stringify({ mechanism: 'F06-native-registry', status: 'FAIL', error: error.message }))
+      process.exitCode = 1
+    }
+    return
+  }
+  if (args.length) {
+    console.error('build-registry: unknown arguments; native artifacts require --native --artifacts DIR --out FILE.json [--check]')
+    process.exitCode = 1
+    return
+  }
   const packages = []
   const problems = []
   for (const dir of listPackageDirs()) {

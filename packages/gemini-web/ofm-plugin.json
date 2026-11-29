@@ -1,31 +1,100 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 3,
+  "providerApi": 3,
   "id": "gemini-web",
-  "version": "1.0.0",
-  "type": "channel",
+  "version": "1.1.0",
+  "kind": "provider",
   "name": "Gemini Web",
-  "description": "通过本机 OFM 社区桥使用 Gemini Web 的本人账号。浏览器、PoW 和非标准流转换由独立启动的上游插件执行；本扩展不启动程序或读取浏览器凭据。",
+  "description": "Independent Gemini web temporary-chat protocol, explicit cookies or visitor account, live account picker and prompt tools.",
   "author": "OFM Extensions maintainers",
   "license": "MIT",
-  "homepage": "https://github.com/BUKOWSKIREAL/magpie-gemini-web",
-  "repository": "https://github.com/Ebony-Vinyl/ofm-extensions",
-  "minHost": "2.8.1",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "legacy-main.mjs",
+    "legacy-ofm-plugin.json",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
   "permissions": {
     "network": [
+      "https://gemini.google.com",
+      "https://accounts.google.com",
       "http://127.0.0.1:19281"
     ],
     "secrets": [
+      "mode",
+      "psid",
+      "psidts",
       "bridgeToken"
     ],
     "storage": false
   },
-  "summary": "通过本机 OFM 社区桥使用 Gemini Web 的本人账号。浏览器、PoW 和非标准流转换由独立启动的上游插件执行；本扩展不启动程序或读取浏览器凭据。",
-  "tags": [
-    "channel",
-    "community"
+  "requires": [
+    "private-provider-services"
   ],
-  "publishedAt": "2026-11-07T00:00:00.000Z",
-  "changelog": [
-    "1.0.0 — 社区扩展适配"
-  ]
+  "contributes": {
+    "providers": [
+      {
+        "id": "gemini-web",
+        "name": "Gemini Web",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "manual-cookies",
+            "label": "Import your own Gemini session cookies",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "psid": {
+                  "type": "string",
+                  "format": "password"
+                },
+                "psidts": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "psid"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "visitor",
+            "label": "Use Gemini as a visitor",
+            "kind": "form",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "extensions": {
+          "maxConcurrency": 2,
+          "toolMode": "prompt-emulated",
+          "temporaryChat": true
+        }
+      }
+    ]
+  },
+  "homepage": "https://github.com/magpie-community/plugins/tree/d065859462647722214164d5112279815d70d0c5/packages/gemini-web",
+  "extensions": {
+    "legacyEntry": "legacy-main.mjs",
+    "legacyManifest": "legacy-ofm-plugin.json",
+    "legacyCompatibility": "Former localhost bridge retained explicitly; native factory never uses bridgeToken or localhost.",
+    "verification": "real upstream NOT_RUN",
+    "sourcePackage": "@magpie-community/opencode-gemini-web-auth"
+  }
 }

@@ -30,6 +30,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { classifyManifest, normalizeManifestV3, parseLegacyManifest, assessManifestAdmission } from '../sdk/index.mjs'
 
 // ── constants ────────────────────────────────────────────────────────────────
 
@@ -109,7 +110,49 @@ export function verifyRegistrySignature(registry, signatureBase64, publicKeyBase
  * dropping: over-limit values, unknown hooks, missing defaults and so on are
  * hard failures, so what CI approves is exactly what the client will read.
  */
+export function parseCommonManifest(raw) {
+  const format = classifyManifest(raw)
+  if (format.kind === 'native') return normalizeManifestV3(raw)
+  if (format.kind === 'legacy') return parseLegacyManifest(raw)
+  throw new Error('manifest schemaVersion must be 1, 2 or 3')
+}
+
+/** Shared contract first; marketplace publication policy is a separate layer. */
 export function parseManifestStrict(raw) {
+  const common = parseCommonManifest(raw)
+  const assessment = assessManifestAdmission(raw, 'package')
+  if (assessment.decision !== 'ALLOW') {
+    const error = new Error(`PACKAGE_ADMISSION_${assessment.decision}`)
+    error.assessment = assessment
+    throw error
+  }
+  if (common.schemaVersion === 1) {
+    const policy = enforceLegacyMarketplacePolicy(raw)
+    // Keep the v1 signed projection byte-for-byte stable, but derive its values
+    // from the SDK. Any policy/contract drift is an error, never a second parser.
+    const projection = Object.fromEntries(Object.keys(policy).map(key => [key, common[key]]))
+    if (stableStringify(projection) !== stableStringify(policy)) throw new Error('MARKETPLACE_NORMALIZATION_MISMATCH: legacy policy disagrees with shared SDK')
+    return projection
+  }
+  for (const [field, max] of [['name', 64], ['description', 400], ['author', 80], ['license', 80]]) {
+    if (typeof raw[field] !== 'string' || raw[field].trim() === '' || raw[field].length > max) throw new Error(`marketplace ${field} must be non-empty and at most ${max} characters`)
+  }
+  // v2 retains the existing worker's permission/config bounds; v3 carries the
+  // native contract's larger explicit lists and the same HTTPS publication rule.
+  if (common.schemaVersion === 2) {
+    parsePermissionsStrict(raw.permissions)
+    parseConfigStrict(raw.config)
+  }
+  for (const origin of common.permissions.network) {
+    const url = new URL(origin)
+    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw new Error('marketplace permissions.network requires HTTPS outside loopback')
+    if (url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new Error('marketplace network permission must be an origin')
+  }
+  if (common.replaces !== undefined && !REPLACEABLE.has(common.replaces)) throw new Error('marketplace replaces names an unavailable lane')
+  return common
+}
+
+function enforceLegacyMarketplacePolicy(raw) {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('manifest must be a JSON object')
   const id = typeof raw.id === 'string' ? raw.id.trim() : ''
   if (!MANIFEST_ID_RE.test(id)) throw new Error(`manifest id "${id}" must match ${MANIFEST_ID_RE}`)
@@ -408,6 +451,7 @@ export function validatePackage(packageDir) {
   } catch (error) {
     return { id, problems: [String(error?.message ?? error)] }
   }
+  if (manifest.schemaVersion !== 1) return { id, manifest, problems: ['VERSIONED_ARTIFACT_BUILDER_REQUIRED: use the native multi-file builder; the legacy registry cannot publish schema 2/3 packages'] }
   if (manifest.id !== id) problems.push(`manifest id "${manifest.id}" does not match the directory name "${id}"`)
   const summary = typeof raw.summary === 'string' ? raw.summary : ''
   if (summary.trim() === '') problems.push('registry metadata: summary must not be empty')
