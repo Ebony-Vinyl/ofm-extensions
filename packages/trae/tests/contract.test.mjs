@@ -3,15 +3,17 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { assertContract, normalizeManifestV3 } from '../../../sdk/index.mjs'
+import { decodeAnthropic } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/sse.mjs'
 import { descriptor, parseModels, prepare, selectOrigins, usageFromPages } from '../protocol.mjs'
-import { transformSoloStream } from '../stream.mjs'
 import { createTraeHostServices } from '../host.mjs'
 
 const accountRef = { packageId: 'trae', providerId: 'trae-global', accountId: 'fixture-account' }, credentialRef = { id: 'opaque', revision: 1 }
 const selected = selectOrigins('trae-global', { region: 'US' })
 const catalog = { function_configs: [{ function: 'solo_coder', config_info_list: [{ config_name: 'visible', display_name: 'Visible', multimodal: true, model_detail_list: [{ model_name: 'visible__dev', max_tokens: 4096 }], context_window_tokens: { dev: 128000 } }, { config_name: 'hidden', is_invisible_to_user: true }, { config_name: 'custom_model_local', is_custom_model: true }, { config_name: 'summary', usage: 'summary' }] }] }
 const bytes = async function* (text) { const buffer = new TextEncoder().encode(text); for (let i = 0; i < buffer.length; i += 7) yield buffer.slice(i, i + 7) }
-async function output(text) { let result = ''; for await (const chunk of transformSoloStream(bytes(text), { requestId: 'request-1' })) result += new TextDecoder().decode(chunk); return result }
+let sharedDecodeCalls = 0
+const streamHost = createTraeHostServices({ adapters: { sse: { decodeAnthropic(...args) { sharedDecodeCalls++; return decodeAnthropic(...args) } } } })
+async function output(text, signal = new AbortController().signal) { let result = ''; for await (const chunk of streamHost.responseTransforms['trae-solo'](bytes(text), { requestId: 'request-1', signal })) result += new TextDecoder().decode(chunk); return result }
 
 test('both region factories and declaration validate with the shared SDK', async () => {
   normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
@@ -44,12 +46,17 @@ test('SOLO prepare uses metadata for the actual account route and never exposes 
   assert.throws(() => prepare({ ...prepared, accountRef, modelId: 'x', kind: 'chat', extensions: { ofmCredentialRef: credentialRef, ofmModelMetadata: { apiOrigin: 'https://example.com' } } }), { code: 'TRAE_ORIGIN_DENIED' })
 })
 
-test('SOLO bytes convert named reasoning, tool calls, usage and completion; cut streams fail', async () => {
+test('SOLO bytes use shared SSE framing and retain reasoning, tool calls, usage, completion and cancellation semantics', async t => {
+  t.after(() => streamHost.close())
   const stream = 'event: output\r\ndata: {"reasoning_content":"think","response":"hello <tool_"}\r\n\r\nevent: output\ndata: {"response":"call>{\\"name\\":\\"lookup\\",\\"arguments\\":{\\"q\\":\\"x\\"}}</tool_call>"}\n\nevent: token_usage\ndata: {"prompt_tokens":12,"completion_tokens":3}\n\nevent: done\ndata: {"finish_reason":"stop"}\n\n'
   const converted = await output(stream)
   assert.match(converted, /reasoning_content/); assert.match(converted, /lookup/); assert.match(converted, /prompt_tokens/); assert.match(converted, /\[DONE\]/)
   await assert.rejects(output('event: output\ndata: {"response":"part"}\n\n'), { code: 'TRAE_STREAM_TRUNCATED' })
+  await assert.rejects(output('event: done\ndata: {"finish_reason":"stop"}'), { code: 'TRAE_STREAM_TRUNCATED' })
   await assert.rejects(output('event: error\ndata: {"code":4008,"message":"quota"}\n\n'), { code: 'TRAE_QUOTA' })
+  const controller = new AbortController(); controller.abort()
+  await assert.rejects(output('', controller.signal), { code: 'TRAE_CANCELLED' })
+  assert.ok(sharedDecodeCalls >= 3)
 })
 
 test('usage preserves missing counters as unknown and identifies seat currency', () => {

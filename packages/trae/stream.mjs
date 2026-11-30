@@ -1,25 +1,49 @@
 import { fail } from './protocol.mjs'
 const encode = value => new TextEncoder().encode(`data: ${typeof value === 'string' ? value : JSON.stringify(value)}\n\n`)
 const normalized = value => String(value).replace(/([a-z0-9])([A-Z])/g, '$1_$2').replace(/[^A-Za-z0-9]+/g, '_').toLowerCase().replace(/^_|_$/g, '')
-async function* frames(bytes, signal) {
-  const decoder = new TextDecoder(); let buffer = ''
-  for await (const bytesPart of bytes) {
-    if (signal?.aborted) fail('TRAE_CANCELLED')
-    buffer = (buffer + decoder.decode(bytesPart, { stream: true })).replace(/\r\n/g, '\n')
-    if (buffer.length > 4 * 1024 * 1024) fail('TRAE_FRAME_TOO_LARGE')
-    let end
-    while ((end = buffer.indexOf('\n\n')) >= 0) {
-      const block = buffer.slice(0, end); buffer = buffer.slice(end + 2)
-      const lines = block.split('\n'), data = lines.filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n'), event = lines.find(l => l.startsWith('event:'))?.slice(6).trim() ?? ''
-      if (data) yield { event, data }
+async function* frames(bytes, signal, adapters) {
+  const decode = adapters?.sse?.decodeAnthropic
+  if (typeof decode !== 'function') fail('TRAE_SSE_ADAPTER_REQUIRED')
+  let lineEnds = 0, previousCr = false, incompleteData = false, pending
+  const tracked = async function* () {
+    for await (const chunk of bytes) {
+      const value = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk)
+      for (const byte of value) {
+        if (previousCr) {
+          previousCr = false
+          if (byte === 10) continue
+        }
+        if (byte === 10 || byte === 13) {
+          if (++lineEnds >= 2) { incompleteData = false; lineEnds = 0 }
+          if (byte === 13) previousCr = true
+        } else {
+          lineEnds = 0
+          if (![9, 11, 12, 32].includes(byte)) incompleteData = true
+        }
+      }
+      yield chunk
     }
   }
-  buffer += decoder.decode()
-  if (buffer.trim()) fail('TRAE_STREAM_TRUNCATED')
+  try {
+    for await (const frame of decode(tracked(), { signal, maxBufferBytes: 4 * 1024 * 1024 })) {
+      if (signal?.aborted) fail('TRAE_CANCELLED')
+      if (pending) yield pending
+      pending = frame
+    }
+    if (pending) {
+      if (incompleteData) fail('TRAE_STREAM_TRUNCATED')
+      yield pending
+    }
+  } catch (error) {
+    if (signal?.aborted || error?.code === 'CANCELLED') fail('TRAE_CANCELLED')
+    if (error?.code === 'SSE_BUFFER_LIMIT') fail('TRAE_FRAME_TOO_LARGE')
+    if (error?.code === 'SSE_INVALID_UTF8') fail('TRAE_INVALID_FRAME')
+    throw error
+  }
 }
 
 /** The trusted host converts SOLO bytes before OFM's standard OpenAI decoder. */
-export async function* transformSoloStream(bytes, { signal, requestId = 'trae' } = {}) {
+export async function* transformSoloStream(bytes, { signal, requestId = 'trae', adapters } = {}) {
   let ended = false, reason = 'stop', textBuffer = '', callCount = 0
   const chunk = (delta, finish_reason = null) => ({ id: requestId, choices: [{ index: 0, delta, finish_reason }] })
   const calls = new Map()
@@ -43,7 +67,7 @@ export async function* transformSoloStream(bytes, { signal, requestId = 'trae' }
       textBuffer = retained ? textBuffer.slice(-retained) : ''; return
     }
   }
-  for await (const frame of frames(bytes, signal)) {
+  for await (const frame of frames(bytes, signal, adapters)) {
     if (frame.data === '[DONE]') { ended = true; break }
     let data; try { data = JSON.parse(frame.data) } catch { fail('TRAE_INVALID_FRAME') }
     const event = normalized(frame.event || data.event || data.type || 'output')
