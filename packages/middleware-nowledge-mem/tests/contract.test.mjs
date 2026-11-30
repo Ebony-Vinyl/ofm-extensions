@@ -19,19 +19,23 @@ const ctx = { hostDerived: true, origin: 'local', agent: 'fixture', sessionId: '
 const request = { messages: [{ role: 'user', content: 'Recall the design.' }] }
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Use the native host.' } }] }
 function harness(configuration = {}, broken = false) {
-  const calls = []
+  const calls = [], mappedErrors = []
   const host = createNowledgeMemHostServices({ configuration, clock: () => 100,
     packageSecrets: { async withValue(_name, operation) { return operation(null) } },
-    authPorts: { async bootstrapJson(plan, options) {
-      calls.push({ plan, options })
+    adapters: { http: { async json(url, requestOptions) {
+      const target = new URL(url), route = target.pathname.split('/').at(-1)
+      const endpointId = ({ search: 'nmem.search', bundle: 'nmem.bundle', 'working-memory': 'nmem.working', health: 'nmem.health', import: 'nmem.import' })[route]
+      const plan = { endpointId, ...(requestOptions.body === undefined ? {} : { body: JSON.parse(requestOptions.body) }), ...(target.search ? { query: Object.fromEntries(target.searchParams) } : {}) }
+      const credential = requestOptions.headers.authorization ? { secrets: { apiKey: requestOptions.headers.authorization.replace(/^Bearer\s+/i, '') } } : { secrets: { mode: 'anonymous' } }
+      calls.push({ plan, options: { ...requestOptions, credential }, url })
       if (broken) throw new Error('fixture upstream failure')
-      if (plan.endpointId === 'nmem.search') return [{ memory: { title: 'Design', content: 'Keep the native host.' } }]
-      if (plan.endpointId === 'nmem.bundle') return { rendered_markdown: 'Owner context' }
-      if (plan.endpointId === 'nmem.import') return { success: true, failed_count: 0 }
+      if (endpointId === 'nmem.search') return { status: 200, headers: {}, body: [{ memory: { title: 'Design', content: 'Keep the native host.' } }] }
+      if (endpointId === 'nmem.bundle') return { status: 200, headers: {}, body: { rendered_markdown: 'Owner context' } }
+      if (endpointId === 'nmem.import') return { status: 200, headers: {}, body: { success: true, failed_count: 0 } }
       throw new Error('Unexpected endpoint')
-    } },
+    } }, errors: { map(error) { mappedErrors.push(error); return error } } },
   })
-  return { host, calls, handle(type, payload, extra = {}) { return host.services.hooks.handle({ type, payload }, { ...ctx, ...extra }) } }
+  return { host, calls, mappedErrors, handle(type, payload, extra = {}) { return host.services.hooks.handle({ type, payload }, { ...ctx, ...extra }) } }
 }
 
 test('ManifestV3 declares the expected enhancement identity', () => {
@@ -77,6 +81,10 @@ test('recall appends the exact search/context reference without mutating caller 
   const search = h.calls.find(row => row.plan.endpointId === 'nmem.search')
   assert.deepEqual(search.plan, { endpointId: 'nmem.search', body: { query: 'Recall the design.', limit: 5 } })
   assert.deepEqual(search.options.credential, { secrets: { mode: 'anonymous' } })
+  assert.equal(search.url, 'http://127.0.0.1:14242/memories/search')
+  assert.equal(search.options.method, 'POST')
+  assert.deepEqual(JSON.parse(search.options.body), search.plan.body)
+  assert.equal(search.options.maxResponseBytes, 4 * 1024 * 1024)
   const bundle = h.calls.find(row => row.plan.endpointId === 'nmem.bundle')
   assert.deepEqual(bundle.plan.query, { source_app: 'ofm', include_working_memory: 'true', host_agent_id: 'ofm:fixture' })
   assert.deepEqual(await h.handle('messages', request), result)
@@ -104,6 +112,7 @@ test('untrusted callers, incomplete replies and upstream errors do not disclose 
   assert.deepEqual(await h.handle('response', payload, { success: true }), { payload })
   assert.equal(h.calls.length, 0)
   assert.deepEqual(await h.handle('messages', request), { payload: request })
+  assert.ok(h.mappedErrors.some(error => error.message === 'fixture upstream failure'))
   await assert.rejects(h.handle('unknown', request), { code: 'NOWLEDGE_HOOK_INVALID' })
   await assert.rejects(h.handle('messages', request, { signal: AbortSignal.abort() }), { code: 'CANCELLED' })
 })

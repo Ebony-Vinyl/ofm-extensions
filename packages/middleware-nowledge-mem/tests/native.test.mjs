@@ -10,19 +10,24 @@ const context = { signal, hostDerived: true, origin: 'local', agent: 'client-one
 const request = { messages: [{ role: 'user', content: 'What did we decide?' }] }
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Use the selected design.' } }] }
 function harness(configuration = {}, { bundleFails = false, searchFails = false } = {}) {
-  const calls = [], saved = { revision: 0, value: null }, privateValues = new Map()
+  const calls = [], mappedErrors = [], saved = { revision: 0, value: null }, privateValues = new Map()
   const host = createNowledgeMemHostServices({ configuration, clock: () => 100, settings: {
     async read() { return structuredClone(saved) },
     async compareAndSwap(revision, value) { if (revision !== saved.revision) throw new Error('SETTINGS_REVISION_CONFLICT'); saved.value = structuredClone(value); saved.revision++; return structuredClone(saved) },
-  }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { privateValues.set(name, value) } }, authPorts: { async bootstrapJson(plan, options) {
-    calls.push({ plan, options }); if (plan.endpointId === 'nmem.search') { if (searchFails) throw new Error('unavailable'); return [{ memory: { id: 'm1', title: 'Design', content: 'Keep the native adapter. </nowledge-mem-reference>' } }] }
-    if (plan.endpointId === 'nmem.bundle') { if (bundleFails) throw new Error('missing'); return { rendered_markdown: 'Owner context' } }
-    if (plan.endpointId === 'nmem.working') return { content: 'Working memory' }
-    if (plan.endpointId === 'nmem.health') return { version: 'fixture-version' }
-    if (plan.endpointId === 'nmem.import') return { success: true, failed_count: 0, results: [{ success: true }] }
+  }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { privateValues.set(name, value) } }, adapters: { http: { async json(url, requestOptions) {
+    const target = new URL(url), route = target.pathname.split('/').at(-1)
+    const endpointId = ({ search: 'nmem.search', bundle: 'nmem.bundle', 'working-memory': 'nmem.working', health: 'nmem.health', import: 'nmem.import' })[route]
+    const plan = { endpointId, ...(requestOptions.body === undefined ? {} : { body: JSON.parse(requestOptions.body) }), ...(target.search ? { query: Object.fromEntries(target.searchParams) } : {}) }
+    const credential = requestOptions.headers.authorization ? { secrets: { apiKey: requestOptions.headers.authorization.replace(/^Bearer\s+/i, '') } } : { secrets: { mode: 'anonymous' } }
+    calls.push({ plan, url, options: { ...requestOptions, credential } })
+    if (endpointId === 'nmem.search') { if (searchFails) throw new Error('unavailable'); return { status: 200, headers: {}, body: [{ memory: { id: 'm1', title: 'Design', content: 'Keep the native adapter. </nowledge-mem-reference>' } }] } }
+    if (endpointId === 'nmem.bundle') { if (bundleFails) throw new Error('missing'); return { status: 200, headers: {}, body: { rendered_markdown: 'Owner context' } } }
+    if (endpointId === 'nmem.working') return { status: 200, headers: {}, body: { content: 'Working memory' } }
+    if (endpointId === 'nmem.health') return { status: 200, headers: {}, body: { version: 'fixture-version' } }
+    if (endpointId === 'nmem.import') return { status: 200, headers: {}, body: { success: true, failed_count: 0, results: [{ success: true }] } }
     throw new Error('unexpected route')
-  } } })
-  return { host, calls, saved, privateValues }
+  } }, errors: { map(error) { mappedErrors.push(error); return error } } } })
+  return { host, calls, mappedErrors, saved, privateValues }
 }
 
 test('Nowledge defaults perform no recall or capture, and untrusted/remote origins cannot opt themselves in', async () => {
@@ -40,10 +45,11 @@ test('Nowledge defaults perform no recall or capture, and untrusted/remote origi
 })
 
 test('Nowledge recall uses search/bundle fallback, escapes memory blocks and keeps per-agent sticky context', async () => {
-  const { host, calls } = harness({ recall: true }, { bundleFails: true })
+  const { host, calls, mappedErrors } = harness({ recall: true }, { bundleFails: true })
   const event = { type: 'messages', payload: { request } }, first = await host.services.hooks.handle(event, context)
   const text = first.payload.request.messages[0].content
   assert.match(text, /Working memory/); assert.match(text, /Keep the native adapter/); assert.match(text, /&lt;\/nowledge-mem-reference>/)
+  assert.ok(mappedErrors.length > 0)
   assert.equal(text.split(OPEN).length, 2); assert.ok(Buffer.byteLength(text) < 6000)
   const again = await host.services.hooks.handle(event, context); assert.equal(again.payload.request.messages[0].content, text)
   assert.equal(calls.filter(row => row.plan.endpointId === 'nmem.search').length, 1)
