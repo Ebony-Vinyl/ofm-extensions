@@ -1,12 +1,21 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { createAutoClawHostServices, HOST_CONTRACT, REQUEST_PROFILES } from '../host.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
+import { createAutoClawHostServices as createAutoClawHostServicesFromModule, HOST_CONTRACT, REQUEST_PROFILES } from '../host.mjs'
 
 const now = Date.parse('2026-11-28T12:00:00.000Z')
 const accountRef = { packageId: 'autoclaw', providerId: 'autoclaw-cn', accountId: 'account-1' }
 const intlRef = { packageId: 'autoclaw', providerId: 'autoclaw', accountId: 'account-intl' }
 const jwt = claims => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
+
+function createAutoClawHostServices(ports = {}) {
+  const errors = ports.adapters?.errors ?? {}
+  return createAutoClawHostServicesFromModule({
+    ...ports,
+    adapters: { ...ports.adapters, errors: { ...errors, map: errors.map ?? mapAdapterError } },
+  })
+}
 
 function endpointForRequest(plan) {
   const url = new URL(plan.url)
@@ -80,6 +89,10 @@ test('fixed endpoint profiles pin origins and bindings by logical endpoint', asy
   assert.throws(() => services.onHttpFailure({ endpointId: 'autoclaw.chat', status: 600 }), { code: 'AUTOCLAW_HTTP_DIAGNOSTIC_INVALID' })
 })
 
+test('AutoClaw host factory requires the shared error mapper', () => {
+  assert.throws(() => createAutoClawHostServicesFromModule({ clock: () => now }), { code: 'AUTOCLAW_ERROR_ADAPTER_REQUIRED' })
+})
+
 test('transport signer preserves the draft and resolves provider scope from host context', async t => {
   const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(1), hash: (value, options) => createHash(options.algorithm).update(value).digest('hex') })
   t.after(() => services.close())
@@ -139,6 +152,53 @@ test('adapter refresh preserves package cancellation and authentication-expired 
       credential: { secrets: { refreshToken: 'refresh-1' } },
     }), { code })
   }
+})
+
+test('generic cancellation and HTTP failures use the shared mapper and keep AutoClaw error codes', async t => {
+  const mappedCalls = []
+  let failure = Object.assign(new Error('cancelled'), { code: 'CANCELLED' })
+  const services = createAutoClawHostServices({
+    clock: () => now,
+    authPorts: { async bootstrapJson() { throw failure } },
+    adapters: { errors: { map(error, context) {
+      mappedCalls.push({ sourceCode: error?.code, context })
+      return mapAdapterError(error, context)
+    } } },
+  })
+  t.after(() => services.close())
+  const refresh = () => services.adapter.refresh({
+    providerId: 'autoclaw-cn', requestId: 'refresh-mapped-error', signal: undefined,
+    credential: { secrets: { refreshToken: 'refresh-1' } },
+  })
+  const expectPublicError = (code, status) => assert.rejects(refresh(), error => {
+    assert.equal(error.code, code)
+    assert.equal(error.message, code, 'upstream error text must stay redacted')
+    if (status === undefined) assert.equal(error.status, undefined)
+    else assert.equal(error.status, status)
+    return true
+  })
+
+  await expectPublicError('AUTOCLAW_CANCELLED')
+  assert.deepEqual(mappedCalls[0], { sourceCode: 'CANCELLED', context: { code: 'cancelled' } })
+
+  failure = Object.assign(new Error('private upstream body'), { code: 'AUTH_CANCELLED' })
+  await expectPublicError('AUTOCLAW_CANCELLED')
+  assert.deepEqual(mappedCalls[1], { sourceCode: 'AUTH_CANCELLED', context: { code: 'cancelled' } })
+
+  failure = Object.assign(new Error('private upstream body'), { status: 401 })
+  await expectPublicError('AUTOCLAW_AUTH_EXPIRED')
+  assert.deepEqual(mappedCalls[2], { sourceCode: undefined, context: { status: 401 } })
+
+  failure = Object.assign(new Error('private upstream body'), { status: 503 })
+  await expectPublicError('AUTOCLAW_HOST_REQUEST_FAILED', 503)
+  assert.deepEqual(mappedCalls[3], { sourceCode: undefined, context: { status: 503 } })
+
+  const mappedCount = mappedCalls.length
+  for (const code of ['AUTOCLAW_CANCELLED', 'AUTOCLAW_AUTH_EXPIRED']) {
+    failure = Object.assign(new Error(code), { code })
+    await expectPublicError(code)
+  }
+  assert.equal(mappedCalls.length, mappedCount, 'already mapped AutoClaw errors must bypass the shared mapper')
 })
 
 test('browser loopback stays bounded to a flow and OAuth callback result', async t => {
