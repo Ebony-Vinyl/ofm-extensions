@@ -19,12 +19,20 @@ const ctx = { hostDerived: true, origin: 'local', agent: 'fixture', sessionId: '
 const request = { model: 'fixture', messages: [{ role: 'user', content: 'Recall the design.' }] }
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Use the native host.' } }] }
 const diaryId = '22222222-2222-4222-8222-222222222222'
-function harness(configuration = {}, invalid = false) {
-  const calls = [], slots = new Map(), diaries = []
+function harness(configuration = {}, invalid = false, transportFails = false) {
+  const calls = [], mappedErrors = [], slots = new Map(), diaries = []
   const host = createRespireMemoryHostServices({ configuration, clock: () => 100, randomId: () => 'fixture-rpc',
     packageSecrets: { async withValue(name, operation) { return operation(slots.get(name) ?? null) }, async set(name, value) { slots.set(name, value) } },
-    authPorts: { async bootstrapJson(plan, options) {
-      calls.push({ plan, options })
+    adapters: { http: { async json(url, requestOptions) {
+      const target = new URL(url), endpointId = target.pathname.endsWith('/api/rpc') ? 'respire.runtime' : 'respire.generation'
+      const plan = { endpointId, body: JSON.parse(requestOptions.body) }
+      const credential = endpointId === 'respire.generation' && requestOptions.headers.authorization
+        ? { secrets: { generationKey: requestOptions.headers.authorization.replace(/^Bearer\s+/i, '') } }
+        : { secrets: {} }
+      const options = { credential, signal: requestOptions.signal, timeoutMs: requestOptions.timeoutMs, maxResponseBytes: requestOptions.maxResponseBytes }
+      calls.push({ plan, options, url, requestOptions })
+      if (transportFails) throw new Error('fixture transport failure')
+      if (endpointId !== 'respire.runtime') return { status: 200, headers: {}, body: { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: '{}' } }] } }
       const args = plan.body.args.slice(1), command = args[0]
       let envelope
       if (command === 'status') envelope = { status: 'ok', summary: { data_dir: '/fixture/memory', unlocked: true, session: { has_session: true, user: 'fixture', addr: 'runtime' } } }
@@ -34,10 +42,10 @@ function harness(configuration = {}, invalid = false) {
       if (command === 'remember') { diaries.push(args[1]); envelope = { status: 'ok', summary: { id: diaryId } } }
       if (command === 'diary-search' || command === 'diary-fragment') envelope = { status: 'ok', details: { items: [{ source_id: diaryId, text: diaries[0], fragment_id: 'fragment', source_version: 'v1', truncated: false, start: 0, end: [...diaries[0]].length }] } }
       if (!envelope) throw new Error('Unexpected command ' + command)
-      return { v: 1, id: invalid ? 'wrong-id' : plan.body.id, ok: true, exit: 0, envelope }
-    } },
+      return { status: 200, headers: {}, body: { v: 1, id: invalid ? 'wrong-id' : plan.body.id, ok: true, exit: 0, envelope } }
+    } }, errors: { map(error) { mappedErrors.push(error); return error } } },
   })
-  return { host, calls, slots, diaries, handle(type, payload, extra = {}) { return host.services.hooks.handle({ type, payload }, { ...ctx, ...extra }) } }
+  return { host, calls, mappedErrors, slots, diaries, handle(type, payload, extra = {}) { return host.services.hooks.handle({ type, payload }, { ...ctx, ...extra }) } }
 }
 
 test('ManifestV3 declares the expected enhancement identity', () => {
@@ -84,6 +92,11 @@ test('recall appends the exact read-only policy/reference and uses bounded loopb
   const recall = h.calls[1]
   assert.deepEqual(recall.plan, { endpointId: 'respire.runtime', body: { v: 1, id: 'fixture-rpc', method: 'cli.exec', args: ['--json', 'recall', 'Recall the design.', '--titles', '--limit', '3'], queue_wait_ms: 500 } })
   assert.deepEqual(recall.options.credential, { secrets: {} })
+  assert.equal(recall.url, 'http://127.0.0.1:15169/api/rpc')
+  assert.equal(recall.requestOptions.method, 'POST')
+  assert.equal(recall.requestOptions.headers['content-type'], 'application/json')
+  assert.equal(recall.options.maxResponseBytes, 512 * 1024)
+  assert.ok(recall.options.timeoutMs > 0)
   assert.deepEqual(h.host.requestProfiles['respire.runtime'], { origin: 'http://127.0.0.1:15169', path: '/api/rpc', method: 'POST', signerId: 'respire-runtime' })
   assert.equal(JSON.parse(h.slots.get('contextCache'))[Object.keys(JSON.parse(h.slots.get('contextCache')))[0]].text, block)
 })
@@ -115,6 +128,9 @@ test('untrusted input, malformed runtime replies and incomplete responses leave 
   assert.equal(h.diaries.length, 0)
   await assert.rejects(h.handle('unknown', request), { code: 'RESPIRE_HOOK_INVALID' })
   await assert.rejects(h.handle('messages', request, { signal: AbortSignal.abort() }), { code: 'CANCELLED' })
+  const failed = harness({ recall: true }, false, true); t.after(() => failed.host.close())
+  assert.deepEqual(await failed.handle('messages', request), { payload: request })
+  assert.equal(failed.mappedErrors.length, 1)
 })
 
 test('private/settings ports, owner access and approved runtime scope are enforced', async t => {
