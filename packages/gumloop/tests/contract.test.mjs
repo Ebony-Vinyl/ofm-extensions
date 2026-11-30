@@ -45,3 +45,20 @@ test('Gumloop exposes the Provider API 3 factory and an artifact-bound host regi
   await registration.close()
   assert.throws(() => createGumloopProviderRegistration({ artifactDigest: 'bad' }), /GUMLOOP_ARTIFACT_BINDING_REQUIRED/)
 })
+
+test('artifact registration forwards host adapters through normal-catalog login', async t => {
+  let normalized = 0
+  const registration = createGumloopProviderRegistration({
+    artifactDigest: 'a'.repeat(64), clock: () => 100,
+    authPorts: { bootstrapJson: async () => ({ status: 200, data: { model_groups: [{ options: [{ value: 'glm-5.3', label: 'GLM 5.3', status: 'active', metadata: { capabilities: ['functions'] } }] }] } }) },
+    adapters: { models: { normalize(rows) { normalized++; return rows } } },
+  })
+  t.after(() => registration.close())
+  const result = await registration.adapter.begin({
+    packageId: 'gumloop', providerId: 'gumloop', method: { id: 'api-key' },
+    transactionId: 'transaction-registration', nonce: 'fixture-nonce-1234567890',
+    signal: new AbortController().signal, input: { apiKey: 'fixture-api-key', userId: 'fixture-user-id' },
+  })
+  assert.equal(result.state, 'completed')
+  assert.equal(normalized, 1)
+})

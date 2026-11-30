@@ -93,6 +93,8 @@ export function parseModels(payload, accountRef, normalizeModels) {
   for (const group of payload.model_groups) {
     for (const row of Array.isArray(group?.options) ? group.options : []) {
       if (!usableModel(row)) continue
+      const id = `${PACKAGE_ID}/${row.value}`
+      if (id.length > 256) continue
       const metadata = record(row.metadata) ? row.metadata : {}
       const capabilities = Array.isArray(metadata.capabilities) ? metadata.capabilities : []
       const shortContext = Number(metadata.short_context_window)
@@ -100,7 +102,7 @@ export function parseModels(payload, accountRef, normalizeModels) {
       const contextWindow = Number.isSafeInteger(shortContext) && shortContext > 0 ? shortContext
         : Number.isSafeInteger(context) && context > 0 ? context : null
       models.push({
-        id: `${PACKAGE_ID}/${row.value}`,
+        id,
         name: typeof row.label === 'string' && row.label.trim() ? row.label.trim().slice(0, 200) : row.value,
         providerId: accountRef.providerId,
         accountRef: clone(accountRef),

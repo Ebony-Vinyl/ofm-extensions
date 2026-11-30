@@ -21,11 +21,13 @@ export const providerDescriptor = { id: PACKAGE_ID, name: 'Agnes', operationKind
 const capacity = n => Number.isSafeInteger(n) && n > 0 ? n : null
 export function parseModels(payload, accountRef, normalizeModels) {
   scope(accountRef)
-  if (!Array.isArray(payload?.data) || payload.data.some(row => typeof row?.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/:+-]{0,255}$/.test(row.id))) fail('AGNES_CATALOG_INVALID')
+  const validId = id => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._/:+-]{0,255}$/.test(id)
+  if (!Array.isArray(payload?.data) || payload.data.length > 0 && !payload.data.some(row => validId(row?.id))) fail('AGNES_CATALOG_INVALID')
   if (typeof normalizeModels !== 'function') fail('AGNES_MODEL_NORMALIZER_REQUIRED')
   const blankNames = new Map(), candidates = []
   for (const row of payload.data) {
-    const id = row.id
+    const id = row?.id
+    if (!validId(id) || `agnes/${id}`.length > 256) continue
     if (/^agnes-(image|video)-/i.test(id) || ['agnes-2.0-flash', 'agnes-2.5-pro-alpha'].includes(id.toLowerCase())) continue
     const name = typeof row.name === 'string' ? row.name.slice(0, 200) : id
     if (!blankNames.has(id)) blankNames.set(id, name)

@@ -30,9 +30,9 @@ export async function createPlugin(context = {}) {
  * host. Network and credential effects remain injected host ports; this
  * function only binds package-owned services to the immutable artifact.
  */
-export function createGumloopProviderRegistration({ artifactDigest, authPorts, clock } = {}) {
+export function createGumloopProviderRegistration({ artifactDigest, authPorts, adapters, clock } = {}) {
   if (typeof artifactDigest !== 'string' || !HASH.test(artifactDigest)) fail('GUMLOOP_ARTIFACT_BINDING_REQUIRED')
-  const host = createGumloopHostServices({ authPorts, clock })
+  const host = createGumloopHostServices({ authPorts, adapters, clock })
   return Object.freeze({
     packageId: PACKAGE_ID,
     providerId: PACKAGE_ID,

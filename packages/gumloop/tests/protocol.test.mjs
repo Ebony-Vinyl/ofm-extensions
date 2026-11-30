@@ -33,6 +33,11 @@ test('dynamic model parsing includes only active tool-capable chat entries and p
   assert.deepEqual(rows[1].inputModalities, ['text', 'image'])
 })
 
+test('mixed Gumloop catalog skips a row whose final package model ID exceeds 256 characters', () => {
+  const rows = parseModels(catalog([model('glm-5.3'), model('g'.repeat(256))]), accountRef, normalizeModels)
+  assert.deepEqual(rows.map(row => [row.id, row.upstreamId]), [['gumloop/glm-5.3', 'glm-5.3']])
+})
+
 test('model routes use the frozen known alias and exclude the observed broken route', () => {
   assert.equal(modelWireId('glm-5.3'), 'accounts/fireworks/models/glm-5p3')
   assert.equal(modelWireId('future-model'), 'future-model')

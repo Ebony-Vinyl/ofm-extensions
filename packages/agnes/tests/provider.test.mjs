@@ -23,6 +23,12 @@ test('Agnes catalog is live-account derived and unknown capacities stay null', a
   assert.throws(() => p.parseModels({ data: [{ id: '' }] }, ref, normalizeModels), /CATALOG/)
 })
 
+test('mixed Agnes catalog skips a row whose final package model ID exceeds 256 characters', async () => {
+  const p = await mod()
+  const rows = p.parseModels({ data: [{ id: 'agnes-valid' }, { id: 'a'.repeat(256) }, { id: '' }] }, ref, normalizeModels)
+  assert.deepEqual(rows.map(row => [row.id, row.upstreamId]), [['agnes/agnes-valid', 'agnes-valid']])
+})
+
 test('Agnes plan and balance usage retain actual amounts and never invent missing zeroes', async () => {
   const p = await mod()
   const s = p.parseUsage({ legacy: { plan_name: 'Pro', usage: { text_generation: { weekly: { limit: 50, used: 7 } } } }, agent: { tier_name: 'Team', monthly_credits: 100 }, credits: { plan_balance_credits: 72, window_limit_credits: 30, window_used_credits: 2, pack_balance_credits: 4 } }, ref, 100)

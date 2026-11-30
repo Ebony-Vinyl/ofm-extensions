@@ -22,11 +22,9 @@ export function modelsFromCatalog(listing, catalog, accountRef, at, normalizeMod
   if (typeof normalizeModels !== 'function') fail('ZEN_FREE_MODEL_NORMALIZER_REQUIRED')
   const provider = catalog?.opencode ?? catalog?.providers?.opencode ?? {}
   const entries = Array.isArray(listing?.data) ? listing.data : []
-  const seen = new Set()
   const candidates = entries.flatMap(entry => {
     const id = entry?.id
-    if (typeof id !== 'string' || !id || id === '__proto__' || seen.has(id)) return []
-    seen.add(id)
+    if (typeof id !== 'string' || !id || id === '__proto__' || id.length > 256) return []
     const model = provider.models?.[id] ?? {}
     if (model.deprecated === true || ['deprecated', 'retired', 'disabled'].includes(model.status ?? model.lifecycle) || model.deprecated_at != null || model.retirement_date != null) return []
     const zeroCost = model.cost?.input === 0 && model.cost?.output === 0
@@ -42,7 +40,8 @@ export function modelsFromCatalog(listing, catalog, accountRef, at, normalizeMod
       extensions: { free: true, reasoning: model.reasoning ?? false, reasoningOptions: model.reasoning_options ?? [] } }]
   })
   const models = normalizeModels(candidates, { providerId: PROVIDER_ID, accountRef, operationKinds: ['chat'], source: { version: VERSION, source: ENDPOINTS.catalog, verifiedAt: at } })
-  const originalById = new Map(candidates.map(model => [model.id, model]))
+  const originalById = new Map()
+  for (const model of candidates) if (!originalById.has(model.id)) originalById.set(model.id, model)
   return models.map(model => {
     const original = originalById.get(model.id)
     if (original && original.contextWindow !== null && !Number.isSafeInteger(original.contextWindow)) model.contextWindow = original.contextWindow

@@ -43,6 +43,30 @@ test('discovery intersects live listing, free cost and native protocol without m
   for (const row of models.filter(row => row.id !== 'fractional-free')) assertContract('ModelDescriptor', row)
 })
 
+test('mixed free catalog skips an overlong model ID and preserves eligible IDs', async () => {
+  const { modelsFromCatalog } = await import('../protocol.mjs')
+  const longFreeId = `${'f'.repeat(252)}-free`
+  const rows = modelsFromCatalog(
+    { data: [{ id: 'short-free' }, { id: longFreeId }] },
+    { opencode: { npm: '@ai-sdk/openai-compatible', models: {} } },
+    accountRef, 1000, normalizeModels,
+  )
+  assert.deepEqual(rows.map(row => [row.id, row.upstreamId]), [['short-free', 'short-free']])
+})
+
+test('Zen Free leaves duplicate removal to shared normalization after free-eligibility filtering', async () => {
+  const { modelsFromCatalog } = await import('../protocol.mjs')
+  let offeredIds
+  const rows = modelsFromCatalog(
+    { data: [{ id: 'duplicate-free' }, { id: 'duplicate-free' }, { id: 'paid-model' }] },
+    { opencode: { npm: '@ai-sdk/openai-compatible', models: { 'duplicate-free': { cost: { input: 0, output: 0 } }, 'paid-model': { cost: { input: 1, output: 1 } } } } },
+    accountRef, 1000,
+    (candidates, options) => { offeredIds = candidates.map(row => row.id); return normalizeModels(candidates, options) },
+  )
+  assert.deepEqual(offeredIds, ['duplicate-free', 'duplicate-free'])
+  assert.deepEqual(rows.map(row => row.id), ['duplicate-free'])
+})
+
 test('prepare routes chat, responses and messages with opaque credentials and preserved official assets', async () => {
   const { createPlugin } = await entry()
   const provider = (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'zen-free', version: '0.1.0' })).providers['opencode-zen-free']
