@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createSearch1APIHostServices } from '../host.mjs'
-import { BASE, ISSUER, TOOLS, toolPlan, publicResult } from '../protocol.mjs'
+import { BASE, ISSUER, TOOLS, VERSION, toolPlan, publicResult } from '../protocol.mjs'
 import { createPlugin } from '../main.mjs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { validateCredential } from '../../../../dsh-our-free-model/src/plugin-platform/auth/vault.mjs'
@@ -49,7 +49,7 @@ test('Search1API API-key sign-in stays private and trusted signer cannot forward
   const signed = host.signers['search1api-auth']({ url: BASE + '/search', method: 'POST', headers: { authorization: 'forged', cookie: 'forged' }, body: Buffer.from('{}') }, { credential: result.credential, signal })
   assert.equal(signed.headers.authorization, 'Bearer private-fixture'); assert.equal(signed.headers.cookie, undefined)
   assert.throws(() => host.signers['search1api-auth']({ url: 'https://evil.invalid/search', method: 'POST' }, { credential: result.credential, signal }), /SCOPE/)
-  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'tools-search1api' }); assert.equal(typeof plugin.tools.ask.call, 'function')
+  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'tools-search1api', version: VERSION }); assert.equal(typeof plugin.tools.ask.call, 'function')
   assert.deepEqual(publicResult({ value: 'private-fixture', api: 'ordinary' }, ['private-fixture']), { value: '[redacted]', api: 'ordinary' })
 })
 
