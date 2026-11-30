@@ -43,35 +43,52 @@ async function* sourceChunks(source, signal) {
   }
 }
 async function* strictJsonlSource(source, signal) {
-  const decoder = new TextDecoder('utf-8', { fatal: true })
-  let lineState = 0, previousCr = false
-  const inspect = text => {
-    for (const character of text) {
-      if (previousCr) { previousCr = false; if (character === '\n') continue }
-      if (character === '\r' || character === '\n') {
-        lineState = 0
-        if (character === '\r') previousCr = true
-      } else if (lineState === 0) {
-        if (character.trim() === '') continue
-        if (character === ':' || character === '#') fail('ZED_INVALID_STREAM_FRAME', 502)
-        lineState = character === '/' ? 1 : 2
-      } else if (lineState === 1) {
-        if (character === '/') fail('ZED_INVALID_STREAM_FRAME', 502)
-        lineState = 2
-      }
-    }
+  const maxLineBytes = 4 * 1024 * 1024
+  let lineParts = [], lineLength = 0
+  const joinLine = (parts, length) => {
+    if (!parts.length) return new Uint8Array(0)
+    if (parts.length === 1) return parts[0]
+    const joined = new Uint8Array(length); let offset = 0
+    for (const part of parts) { joined.set(part, offset); offset += part.byteLength }
+    return joined
+  }
+  const appendLinePart = part => {
+    if (!part.byteLength) return
+    lineLength += part.byteLength
+    if (lineLength > maxLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
+    lineParts.push(new Uint8Array(part))
+    if (lineParts.length > 64) lineParts = [joinLine(lineParts, lineLength)]
+  }
+  const inspectLine = bytes => {
+    let text
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
+    const trimmed = text.trim()
+    if (trimmed.startsWith(':') || trimmed.startsWith('#') || trimmed.startsWith('//')) fail('ZED_INVALID_STREAM_FRAME', 502)
   }
   for await (const chunk of sourceChunks(source, signal)) {
     if (signal?.aborted) fail('CANCELLED')
     const bytes = chunk instanceof Uint8Array ? chunk : chunk instanceof ArrayBuffer ? new Uint8Array(chunk) : null
-    if (bytes) {
-      let text
-      try { text = decoder.decode(bytes, { stream: true }) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
-      inspect(text)
+    if (!bytes) { yield chunk; continue }
+    let start = 0
+    for (let index = 0; index < bytes.length; index++) {
+      if (bytes[index] !== 10 && bytes[index] !== 13) continue
+      const current = bytes.subarray(start, index), lineLengthNow = lineLength + current.byteLength
+      if (lineLengthNow > maxLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
+      const parts = current.byteLength ? [...lineParts, current] : lineParts
+      inspectLine(joinLine(parts, lineLengthNow))
+      for (const part of lineParts) yield part
+      lineParts = []; lineLength = 0
+      if (current.byteLength) yield current
+      yield bytes.subarray(index, index + 1)
+      start = index + 1
     }
-    yield chunk
+    const tail = bytes.subarray(start)
+    appendLinePart(tail)
   }
-  try { inspect(decoder.decode()) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
+  if (lineLength) {
+    inspectLine(joinLine(lineParts, lineLength))
+    for (const part of lineParts) yield part
+  }
 }
 export async function* transformZedStream(source, { signal, responseProtocol, adapters, strictJsonl = true } = {}) {
   const decode = adapters?.sse?.decodeJsonl

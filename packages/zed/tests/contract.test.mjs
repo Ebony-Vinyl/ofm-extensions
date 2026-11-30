@@ -75,6 +75,14 @@ async function streamText(input, options = {}) {
   for await (const chunk of streamHost.responseTransforms['zed-ndjson'](source(), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
   return text
 }
+async function streamParts(parts, options = {}) {
+  const source = async function* () { for (const part of parts) yield Buffer.from(part) }
+  let text = ''
+  try {
+    for await (const chunk of streamHost.responseTransforms['zed-ndjson'](source(), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
+    return { text, error: null }
+  } catch (error) { return { text, error } }
+}
 
 test('manifest satisfies ManifestV3 and the exact package identity', () => {
   contract('ManifestV3', manifest)
@@ -169,6 +177,26 @@ test('strict Zed JSONL rejects nonempty colon, hash and double-slash comment lin
   const validSuffix = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'partial' } } }) + '\n' + JSON.stringify({ status: 'stream_ended' }) + '\n'
   for (const badLine of [': comment', '# comment', '// comment']) {
     await assert.rejects(streamText(validPrefix + badLine + '\n' + validSuffix), { code: 'ZED_INVALID_STREAM_FRAME', status: 502 })
+  }
+})
+
+test('a same-chunk bad line is reported after earlier complete text records', async () => {
+  const row = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'visible-before-bad-line' } } }) + '\n'
+  for (const outcome of [await streamParts([row, '# bad\n']), await streamParts([row + '# bad\n'])]) {
+    assert.match(outcome.text, /visible-before-bad-line/)
+    assert.equal(outcome.error?.code, 'ZED_INVALID_STREAM_FRAME')
+    assert.equal(outcome.error?.status, 502)
+  }
+})
+
+test('a same-chunk HTTP 429 terminates before a later bad line, independent of chunking', async () => {
+  const row = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'visible-before-rate-limit' } } }) + '\n'
+  const rate = JSON.stringify({ status: { failed: { code: 'http_429', message: 'private detail' } } }) + '\n'
+  const bad = '// bad\n'
+  for (const outcome of [await streamParts([row, rate, bad]), await streamParts([row + rate + bad])]) {
+    assert.match(outcome.text, /visible-before-rate-limit/)
+    assert.equal(outcome.error?.code, 'ZED_RATE_LIMIT')
+    assert.equal(outcome.error?.status, 429)
   }
 })
 
