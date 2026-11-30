@@ -83,6 +83,15 @@ async function streamParts(parts, options = {}) {
     return { text, error: null }
   } catch (error) { return { text, error } }
 }
+const jsonlLimit = 4 * 1024 * 1024
+function exactLimitTextRecord(size = jsonlLimit) {
+  const prefix = '{"event":{"type":"content_block_delta","delta":{"text":"', suffix = '"}}}'
+  const payloadSize = size - Buffer.byteLength(prefix) - Buffer.byteLength(suffix), start = 'begin-', end = '-tailmarker'
+  const row = prefix + start + 'x'.repeat(payloadSize - start.length - end.length) + end + suffix
+  assert.equal(Buffer.byteLength(row), size)
+  return row
+}
+const withEndStatus = row => row + '\n' + JSON.stringify({ status: 'stream_ended' }) + '\n'
 
 test('manifest satisfies ManifestV3 and the exact package identity', () => {
   contract('ManifestV3', manifest)
@@ -198,6 +207,30 @@ test('a same-chunk HTTP 429 terminates before a later bad line, independent of c
     assert.equal(outcome.error?.code, 'ZED_RATE_LIMIT')
     assert.equal(outcome.error?.status, 429)
   }
+})
+
+test('a JSONL row at the shared 4MiB byte limit is accepted without a BOM', async () => {
+  const outcome = await streamParts([withEndStatus(exactLimitTextRecord())])
+  assert.equal(outcome.error, null)
+  assert.match(outcome.text, /tailmarker/)
+})
+
+test('a stream-leading BOM does not count against the 4MiB JSONL row limit in the same chunk', async () => {
+  const outcome = await streamParts(['\uFEFF' + withEndStatus(exactLimitTextRecord())])
+  assert.equal(outcome.error, null)
+  assert.match(outcome.text, /tailmarker/)
+})
+
+test('a stream-leading BOM split across chunks does not count against the 4MiB JSONL row limit', async () => {
+  const outcome = await streamParts([Buffer.from([0xef]), Buffer.from([0xbb]), Buffer.from([0xbf]), withEndStatus(exactLimitTextRecord())])
+  assert.equal(outcome.error, null)
+  assert.match(outcome.text, /tailmarker/)
+})
+
+test('strict Zed JSONL still rejects a row one byte above 4MiB', async () => {
+  const outcome = await streamParts([withEndStatus(exactLimitTextRecord(jsonlLimit + 1))])
+  assert.equal(outcome.error?.code, 'ZED_FRAME_TOO_LARGE')
+  assert.equal(outcome.error?.status, 502)
 })
 
 test('Zed maps shared HTTP categories back to stable package error codes', () => {

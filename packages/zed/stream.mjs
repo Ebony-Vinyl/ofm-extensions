@@ -44,6 +44,9 @@ async function* sourceChunks(source, signal) {
 }
 async function* strictJsonlSource(source, signal) {
   const maxLineBytes = 4 * 1024 * 1024
+  // Allow the stream-leading UTF-8 BOM through this raw-byte precheck. The
+  // shared JSONL decoder strips that BOM and enforces the effective 4 MiB cap.
+  const maxRawLineBytes = maxLineBytes + 3
   let lineParts = [], lineLength = 0
   const joinLine = (parts, length) => {
     if (!parts.length) return new Uint8Array(0)
@@ -55,7 +58,7 @@ async function* strictJsonlSource(source, signal) {
   const appendLinePart = part => {
     if (!part.byteLength) return
     lineLength += part.byteLength
-    if (lineLength > maxLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
+    if (lineLength > maxRawLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
     lineParts.push(new Uint8Array(part))
     if (lineParts.length > 64) lineParts = [joinLine(lineParts, lineLength)]
   }
@@ -73,7 +76,7 @@ async function* strictJsonlSource(source, signal) {
     for (let index = 0; index < bytes.length; index++) {
       if (bytes[index] !== 10 && bytes[index] !== 13) continue
       const current = bytes.subarray(start, index), lineLengthNow = lineLength + current.byteLength
-      if (lineLengthNow > maxLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
+      if (lineLengthNow > maxRawLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
       const parts = current.byteLength ? [...lineParts, current] : lineParts
       inspectLine(joinLine(parts, lineLengthNow))
       for (const part of lineParts) yield part
