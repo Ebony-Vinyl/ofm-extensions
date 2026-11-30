@@ -4,21 +4,28 @@ const normalized = value => String(value).replace(/([a-z0-9])([A-Z])/g, '$1_$2')
 async function* frames(bytes, signal, adapters) {
   const decode = adapters?.sse?.decodeAnthropic
   if (typeof decode !== 'function') fail('TRAE_SSE_ADAPTER_REQUIRED')
-  let lineEnds = 0, previousCr = false, incompleteData = false, pending
+  let lineLength = 0, linePrefix = '', hasData = false, previousCr = false, completeFrames = 0
+  const endLine = () => {
+    if (lineLength === 0) {
+      if (hasData) completeFrames++
+      hasData = false
+    } else if ((lineLength === 4 && linePrefix === 'data') || linePrefix.startsWith('data:')) hasData = true
+    lineLength = 0; linePrefix = ''
+  }
   const tracked = async function* () {
     for await (const chunk of bytes) {
-      const value = chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk)
-      for (const byte of value) {
+      const value = chunk instanceof Uint8Array ? chunk : chunk instanceof ArrayBuffer ? new Uint8Array(chunk) : null
+      for (const byte of value ?? []) {
         if (previousCr) {
           previousCr = false
           if (byte === 10) continue
         }
         if (byte === 10 || byte === 13) {
-          if (++lineEnds >= 2) { incompleteData = false; lineEnds = 0 }
+          endLine()
           if (byte === 13) previousCr = true
         } else {
-          lineEnds = 0
-          if (![9, 11, 12, 32].includes(byte)) incompleteData = true
+          if (linePrefix.length < 5) linePrefix += String.fromCharCode(byte)
+          lineLength++
         }
       }
       yield chunk
@@ -27,12 +34,9 @@ async function* frames(bytes, signal, adapters) {
   try {
     for await (const frame of decode(tracked(), { signal, maxBufferBytes: 4 * 1024 * 1024 })) {
       if (signal?.aborted) fail('TRAE_CANCELLED')
-      if (pending) yield pending
-      pending = frame
-    }
-    if (pending) {
-      if (incompleteData) fail('TRAE_STREAM_TRUNCATED')
-      yield pending
+      if (!completeFrames) fail('TRAE_STREAM_TRUNCATED')
+      completeFrames--
+      yield frame
     }
   } catch (error) {
     if (signal?.aborted || error?.code === 'CANCELLED') fail('TRAE_CANCELLED')
@@ -68,7 +72,10 @@ export async function* transformSoloStream(bytes, { signal, requestId = 'trae', 
     }
   }
   for await (const frame of frames(bytes, signal, adapters)) {
-    if (frame.data === '[DONE]') { ended = true; break }
+    if (typeof frame?.data !== 'string') fail('TRAE_INVALID_FRAME')
+    const content = frame.data.trim()
+    if (content === '[DONE]') { ended = true; break }
+    if (!content) continue
     let data; try { data = JSON.parse(frame.data) } catch { fail('TRAE_INVALID_FRAME') }
     const event = normalized(frame.event || data.event || data.type || 'output')
     if (event === 'error' || data.error || data.code && data.message && !data.response && !data.content) fail([1005, 4008, 4011].includes(Number(data.code)) ? 'TRAE_QUOTA' : 'TRAE_UPSTREAM_STREAM_ERROR')
