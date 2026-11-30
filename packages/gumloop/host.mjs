@@ -88,7 +88,7 @@ function accountForAuth(context) {
   return { packageId: PACKAGE_ID, providerId: 'gumloop', accountId: context.transactionId }
 }
 
-export function createGumloopHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
+export function createGumloopHostServices({ authPorts = {}, adapters = {}, clock = () => Date.now() } = {}) {
   let closed = false
   const now = () => {
     if (closed) fail('GUMLOOP_HOST_CLOSED')
@@ -119,7 +119,7 @@ export function createGumloopHostServices({ authPorts = {}, clock = () => Date.n
       const payload = payloadOf(response)
       // Do not save credentials when the service rejects the key or presents an
       // empty/unsupported catalog. This is the source package's login check.
-      parseModels(payload, accountForAuth(context))
+      parseModels(payload, accountForAuth(context), adapters.models?.normalize)
       return { state: 'completed', credential }
     },
     async step(context) {
@@ -138,7 +138,7 @@ export function createGumloopHostServices({ authPorts = {}, clock = () => Date.n
           signal: context.signal, timeoutMs: 20000, maxJsonBytes: 2 * 1024 * 1024, retry: { maxAttempts: 1 },
         })
         open(context.signal)
-        return parseModels(payload, accountRef)
+        return parseModels(payload, accountRef, adapters.models?.normalize)
       } catch (error) {
         if (context.signal?.aborted || error?.code === 'CANCELLED') fail('GUMLOOP_CANCELLED')
         if (error?.code === 'GUMLOOP_MODEL_CATALOG_INVALID' || error?.code === 'GUMLOOP_NO_USABLE_MODELS') throw error

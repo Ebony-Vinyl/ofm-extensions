@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 const ref = { packageId: 'agnes', providerId: 'agnes', accountId: 'one' }
 const digest = 'a'.repeat(64)
 const credentialRef = { id: 'credential', revision: 1 }
@@ -10,14 +11,16 @@ const mod = () => import('../protocol.mjs')
 const host = () => import('../host.mjs')
 // AuthAuthority adapters are already registration-bound; no packageId/providerId fields.
 const auth = (id, input = null) => ({ method: { id }, transactionId: 'transaction', nonce: 'n'.repeat(24), signal: context.signal, input })
-const models = { data: [{ id: 'agnes-new' }, { id: 'agnes-image-x' }, { id: 'agnes-2.0-flash' }, { id: 'agnes-new' }] }
+const models = { data: [{ id: 'agnes-new' }, { id: 'agnes-image-x' }, { id: 'agnes-2.0-flash' }, { id: 'agnes-new' }, { id: 'agnes-blank', name: ' ' }, { id: 'agnes-blank', name: 'later name' }] }
+const adapters = { models: { normalize: normalizeModels } }
 
 test('Agnes catalog is live-account derived and unknown capacities stay null', async () => {
-  const p = await mod(); const rows = p.parseModels(models, ref)
-  assert.deepEqual(rows.map(r => r.upstreamId), ['agnes-new'])
+  const p = await mod(); const rows = p.parseModels(models, ref, normalizeModels)
+  assert.deepEqual(rows.map(r => r.upstreamId), ['agnes-new', 'agnes-blank'])
   assert.equal(rows[0].contextWindow, null); assert.equal(rows[0].maxOutput, null)
   assert.equal(rows[0].tools, true); assert.equal(validateContract('ModelDescriptor', rows[0]).ok, true)
-  assert.throws(() => p.parseModels({ data: [{ id: '' }] }, ref), /CATALOG/)
+  assert.equal(rows[1].name, ' ', 'Agnes preserves blank vendor names')
+  assert.throws(() => p.parseModels({ data: [{ id: '' }] }, ref, normalizeModels), /CATALOG/)
 })
 
 test('Agnes plan and balance usage retain actual amounts and never invent missing zeroes', async () => {
@@ -44,7 +47,7 @@ test('Agnes chat preserves tools and image parts but cannot redirect or cross ac
 
 test('Agnes API auth validates catalog and keeps console token private; refresh preserves profile', async () => {
   const { createAgnesHostServices } = await host(); const calls = []
-  const h = createAgnesHostServices({ authPorts: { bootstrapJson: async (plan, options) => { calls.push({ plan, options }); return models } } })
+  const h = createAgnesHostServices({ authPorts: { bootstrapJson: async (plan, options) => { calls.push({ plan, options }); return models } }, adapters })
   const result = await h.adapter.begin(auth('api-key', { apiKey: 'cpk-test', keyProfile: 'plan', consoleToken: 'Bearer console-test' }))
   assert.equal(result.credential.secrets.consoleToken, 'console-test')
   assert.equal(calls[0].plan.url, 'https://apihub.agnes-ai.com/v1/models')
@@ -56,7 +59,7 @@ test('Agnes API auth validates catalog and keeps console token private; refresh 
 
 test('Agnes browser auth reveals the correct personal key and validates it', async () => {
   const { createAgnesHostServices } = await host(); const paths = []
-  const h = createAgnesHostServices({ authPorts: {
+  const h = createAgnesHostServices({ adapters, authPorts: {
     authorizeBrowser: async options => { assert.equal(options.isolatedProfile, true); return { token: 'console-test' } },
     bootstrapJson: async plan => { paths.push(new URL(plan.url).pathname); if (plan.url.includes('/v1/models')) return models; if (plan.url.includes('/token?')) return { code: 200, data: { items: [{ id: 11, status: 1 }] } }; if (plan.url.includes('/token/11/key')) return { code: 200, data: { key: 'sk-personal' } }; return { code: 200, data: {} } },
   } })
@@ -67,7 +70,7 @@ test('Agnes browser auth reveals the correct personal key and validates it', asy
 
 test('Agnes console refusal preserves API credential; services enforce artifact/revision scope', async () => {
   const { createAgnesHostServices } = await host()
-  const h = createAgnesHostServices({ authPorts: { withCredential: async (r, fn, opts) => { assert.equal(opts.expectedRevision, 1); return fn({ credential: { secrets: { keyProfile: 'plan', consoleToken: 'console' } }, signal: opts.signal }) } } })
+  const h = createAgnesHostServices({ adapters, authPorts: { withCredential: async (r, fn, opts) => { assert.equal(opts.expectedRevision, 1); return fn({ credential: { secrets: { keyProfile: 'plan', consoleToken: 'console' } }, signal: opts.signal }) } } })
   const c = { ...context, transport: { requestJson: async () => ({ code: 401 }) } }
   const result = await h.services.read.methods['usage.read']({ accountRef: ref }, c)
   assert.equal(result.state, 'error'); assert.equal(result.extensions.apiCredentialKept, true)

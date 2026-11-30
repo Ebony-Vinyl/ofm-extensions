@@ -19,14 +19,21 @@ export const authMethods = [
 ]
 export const providerDescriptor = { id: PACKAGE_ID, name: 'Agnes', operationKinds: ['chat'], authMethods, actions: [], models: [], requiredCapabilities: ['private-provider-services'], evidence: SOURCE, extensions: { liveBehavior: 'NOT_RUN', models: 'account GET /v1/models; no static fallback', usage: 'Token Plan, Agent Plan, personal/enterprise balance' } }
 const capacity = n => Number.isSafeInteger(n) && n > 0 ? n : null
-export function parseModels(payload, accountRef) {
+export function parseModels(payload, accountRef, normalizeModels) {
   scope(accountRef)
   if (!Array.isArray(payload?.data) || payload.data.some(row => typeof row?.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/:+-]{0,255}$/.test(row.id))) fail('AGNES_CATALOG_INVALID')
-  const seen = new Set()
-  return payload.data.filter(row => {
-    if (/^agnes-(image|video)-/i.test(row.id) || ['agnes-2.0-flash', 'agnes-2.5-pro-alpha'].includes(row.id.toLowerCase()) || seen.has(row.id)) return false
-    seen.add(row.id); return true
-  }).map(row => ({ id: `agnes/${row.id}`, upstreamId: row.id, name: typeof row.name === 'string' ? row.name.slice(0, 200) : row.id, providerId: PACKAGE_ID, accountRef: clone(accountRef), wire: 'openai-chat', operationKinds: ['chat'], contextWindow: capacity(row.context_window), maxOutput: capacity(row.max_output_tokens), tools: true, source: clone(SOURCE) }))
+  if (typeof normalizeModels !== 'function') fail('AGNES_MODEL_NORMALIZER_REQUIRED')
+  const blankNames = new Map(), candidates = []
+  for (const row of payload.data) {
+    const id = row.id
+    if (/^agnes-(image|video)-/i.test(id) || ['agnes-2.0-flash', 'agnes-2.5-pro-alpha'].includes(id.toLowerCase())) continue
+    const name = typeof row.name === 'string' ? row.name.slice(0, 200) : id
+    if (!blankNames.has(id)) blankNames.set(id, name)
+    candidates.push({ id: `agnes/${id}`, upstreamId: id, name, providerId: PACKAGE_ID, accountRef: clone(accountRef), wire: 'openai-chat', operationKinds: ['chat'], contextWindow: capacity(row.context_window), maxOutput: capacity(row.max_output_tokens), tools: true, source: clone(SOURCE) })
+  }
+  const models = normalizeModels(candidates, { providerId: PACKAGE_ID, accountRef, operationKinds: ['chat'], source: SOURCE })
+  for (const model of models) if (typeof blankNames.get(model.upstreamId) === 'string' && !blankNames.get(model.upstreamId).trim()) model.name = blankNames.get(model.upstreamId)
+  return models
 }
 const number = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
 const timestamp = value => { if (typeof value !== 'string' || !value.trim()) return null; const text = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?$/.test(value) ? value + 'Z' : value; const time = Date.parse(text); return Number.isFinite(time) ? time : null }

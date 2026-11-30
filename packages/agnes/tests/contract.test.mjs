@@ -3,8 +3,14 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { createPlugin } from '../main.mjs'
-import { createAgnesHostServices } from '../host.mjs'
+import { createAgnesHostServices as createAgnesHostServicesRaw } from '../host.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 import { PACKAGE_ID, VERSION, prepareChat } from '../protocol.mjs'
+
+const createAgnesHostServices = options => {
+  const adapters = options?.adapters ?? {}
+  return createAgnesHostServicesRaw({ ...options, adapters: { ...adapters, models: { normalize: normalizeModels, ...adapters.models } } })
+}
 
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'agnes', providerId: 'agnes', accountId: 'fixture' }

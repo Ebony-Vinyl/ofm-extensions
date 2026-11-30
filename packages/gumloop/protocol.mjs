@@ -85,21 +85,20 @@ function usableModel(row) {
 }
 
 /** Convert only the observed Gumloop catalog shape. Unknown capacity remains null. */
-export function parseModels(payload, accountRef) {
+export function parseModels(payload, accountRef, normalizeModels) {
   if (!record(accountRef) || accountRef.packageId !== PACKAGE_ID || typeof accountRef.providerId !== 'string' ||
       typeof accountRef.accountId !== 'string' || !Array.isArray(payload?.model_groups)) fail('GUMLOOP_MODEL_CATALOG_INVALID')
+  if (typeof normalizeModels !== 'function') fail('GUMLOOP_MODEL_NORMALIZER_REQUIRED')
   const models = []
-  const seen = new Set()
   for (const group of payload.model_groups) {
     for (const row of Array.isArray(group?.options) ? group.options : []) {
-      if (!usableModel(row) || seen.has(row.value)) continue
+      if (!usableModel(row)) continue
       const metadata = record(row.metadata) ? row.metadata : {}
       const capabilities = Array.isArray(metadata.capabilities) ? metadata.capabilities : []
       const shortContext = Number(metadata.short_context_window)
       const context = Number(metadata.context_window)
       const contextWindow = Number.isSafeInteger(shortContext) && shortContext > 0 ? shortContext
         : Number.isSafeInteger(context) && context > 0 ? context : null
-      seen.add(row.value)
       models.push({
         id: `${PACKAGE_ID}/${row.value}`,
         name: typeof row.label === 'string' && row.label.trim() ? row.label.trim().slice(0, 200) : row.value,
@@ -118,7 +117,7 @@ export function parseModels(payload, accountRef) {
     }
   }
   if (models.length === 0) fail('GUMLOOP_NO_USABLE_MODELS')
-  return models
+  return normalizeModels(models, { providerId: accountRef.providerId, accountRef, operationKinds: ['chat'], source: SOURCE })
 }
 
 function accountKey(ref) {

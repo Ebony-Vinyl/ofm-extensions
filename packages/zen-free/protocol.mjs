@@ -18,11 +18,12 @@ const bootstrap = { 'big-pickle': 'chat', 'space-bunny-free': 'chat', 'cat-jam-f
 const wireOf = npm => npm?.includes('anthropic') ? 'anthropic-messages' : npm === '@ai-sdk/openai' ? 'openai-responses' : npm?.includes('openai-compatible') ? 'openai-chat' : null
 const kinds = { 'openai-chat': 'chat', 'openai-responses': 'responses', 'anthropic-messages': 'messages' }
 
-export function modelsFromCatalog(listing, catalog, accountRef, at) {
+export function modelsFromCatalog(listing, catalog, accountRef, at, normalizeModels) {
+  if (typeof normalizeModels !== 'function') fail('ZEN_FREE_MODEL_NORMALIZER_REQUIRED')
   const provider = catalog?.opencode ?? catalog?.providers?.opencode ?? {}
   const entries = Array.isArray(listing?.data) ? listing.data : []
   const seen = new Set()
-  return entries.flatMap(entry => {
+  const candidates = entries.flatMap(entry => {
     const id = entry?.id
     if (typeof id !== 'string' || !id || id === '__proto__' || seen.has(id)) return []
     seen.add(id)
@@ -39,6 +40,15 @@ export function modelsFromCatalog(listing, catalog, accountRef, at) {
       inputModalities: model.modalities?.input ?? ['text'], outputModalities: model.modalities?.output ?? ['text'], tools: typeof model.tool_call === 'boolean' ? model.tool_call : null,
       pricing: { input: 0, output: 0 }, source: { version: VERSION, source: ENDPOINTS.catalog, verifiedAt: at },
       extensions: { free: true, reasoning: model.reasoning ?? false, reasoningOptions: model.reasoning_options ?? [] } }]
+  })
+  const models = normalizeModels(candidates, { providerId: PROVIDER_ID, accountRef, operationKinds: ['chat'], source: { version: VERSION, source: ENDPOINTS.catalog, verifiedAt: at } })
+  const originalById = new Map(candidates.map(model => [model.id, model]))
+  return models.map(model => {
+    const original = originalById.get(model.id)
+    if (original && original.contextWindow !== null && !Number.isSafeInteger(original.contextWindow)) model.contextWindow = original.contextWindow
+    if (original && original.maxOutput !== null && !Number.isSafeInteger(original.maxOutput)) model.maxOutput = original.maxOutput
+    if (original && typeof original.name === 'string' && !original.name.trim()) model.name = original.name
+    return model
   })
 }
 

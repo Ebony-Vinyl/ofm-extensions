@@ -1,14 +1,19 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
+import fs, { unlinkSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { randomUUID } from 'node:crypto'
 import { assertContract, normalizeManifestV3 } from '../../../sdk/index.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 
 const accountRef = { packageId: 'zen-free', providerId: 'opencode-zen-free', accountId: 'anonymous-1' }
 const ref = { id: 'opaque-reference', revision: 1 }
 const entry = () => import('../main.mjs')
 const host = () => import('../host.mjs')
 const request = (kind, modelId, input) => ({ requestId: 'request-1', kind, accountRef, modelId, input, sessionId: 'conversation-1', extensions: { ofmCredentialRef: ref } })
+const adapters = { models: { normalize: normalizeModels } }
 
 test('native and API3 factories retain the upstream provider identity and valid manifest', async () => {
   const { createPlugin } = await entry()
@@ -23,15 +28,18 @@ test('native and API3 factories retain the upstream provider identity and valid 
 
 test('discovery intersects live listing, free cost and native protocol without manufacturing entitlement', async () => {
   const { modelsFromCatalog } = await import('../protocol.mjs')
-  const models = modelsFromCatalog({ data: [{ id: 'chat-free' }, { id: 'response-free' }, { id: 'paid' }, { id: 'retired-free' }, { id: 'future-free' }] }, { opencode: { npm: '@ai-sdk/openai-compatible', models: {
+  const models = modelsFromCatalog({ data: [{ id: 'chat-free' }, { id: 'response-free' }, { id: 'paid' }, { id: 'retired-free' }, { id: 'future-free' }, { id: 'fractional-free' }, { id: 'fractional-free' }] }, { opencode: { npm: '@ai-sdk/openai-compatible', models: {
     'chat-free': { cost: { input: 0, output: 0 }, limit: { context: 12345 }, tool_call: true },
     'response-free': { cost: { input: 0, output: 0 }, provider: { npm: '@ai-sdk/openai' } },
     paid: { cost: { input: 1, output: 1 } }, 'retired-free': { deprecated: true },
-  } } }, accountRef, 1000)
-  assert.deepEqual(models.map(row => row.id), ['chat-free', 'response-free', 'future-free'])
+    'fractional-free': { cost: { input: 0, output: 0 }, limit: { context: 12345.5, output: 3.25 } },
+  } } }, accountRef, 1000, normalizeModels)
+  assert.deepEqual(models.map(row => row.id), ['chat-free', 'response-free', 'future-free', 'fractional-free'])
   assert.equal(models[0].contextWindow, 12345)
   assert.equal(models[1].wire, 'openai-responses')
-  for (const row of models) assertContract('ModelDescriptor', row)
+  assert.equal(models[3].contextWindow, 12345.5)
+  assert.equal(models[3].maxOutput, 3.25)
+  for (const row of models.filter(row => row.id !== 'fractional-free')) assertContract('ModelDescriptor', row)
 })
 
 test('prepare routes chat, responses and messages with opaque credentials and preserved official assets', async () => {
@@ -56,7 +64,7 @@ test('prepare routes chat, responses and messages with opaque credentials and pr
 
 test('anonymous auth is explicit and fixed profiles do not accept paid keys', async t => {
   const { createZenFreeHostServices } = await host()
-  const services = createZenFreeHostServices({ clock: () => 1000 })
+  const services = createZenFreeHostServices({ clock: () => 1000, adapters })
   t.after(() => services.close())
   const done = await services.adapter.begin({ method: { id: 'public' }, transactionId: 'auth-1', nonce: '1234567890123456', input: {} })
   assert.deepEqual(done.credential.secrets, { publicKey: 'public' })
@@ -83,7 +91,7 @@ test('canonical chat envelopes convert complete tool history and images to each 
 
 test('host observations are account-scoped, cancellable and keep unknown quota unknown', async t => {
   const { createZenFreeHostServices } = await host()
-  const services = createZenFreeHostServices({ clock: () => 1000 })
+  const services = createZenFreeHostServices({ clock: () => 1000, adapters })
   t.after(() => services.close())
   const calls = []
   const context = { packageId: 'zen-free', providerId: 'opencode-zen-free', artifactDigest: 'a'.repeat(64), accountRef, expectedRevision: 1, credentialRef: ref, transport: { async requestJson(plan) { calls.push(plan); return new URL(plan.url).host === 'opencode.ai' ? { data: [{ id: 'new-free' }] } : { opencode: { models: {} } } } } }
@@ -122,13 +130,17 @@ test('worker pure modules instantiate in the actual VM import boundary with reta
     assert.equal(createHash('sha256').update(officialPrompt).digest('hex'), assetDigests.prompt)
     assert.equal(createHash('sha256').update(JSON.stringify(officialTools)).digest('hex'), assetDigests.tools)
   `
-  const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, windowsHide: true })
-  assert.equal(result.status, 0, result.stderr || result.stdout)
+  const scriptPath = join(tmpdir(), `zen-free-vm-probe-${randomUUID()}.mjs`)
+  writeFileSync(scriptPath, script, 'utf8')
+  try {
+    const result = spawnSync(process.execPath, ['--experimental-vm-modules', scriptPath], { encoding: 'utf8', timeout: 15000, windowsHide: true })
+    assert.equal(result.status, 0, result.stderr || result.stdout)
+  } finally { unlinkSync(scriptPath) }
 })
 
 test('explicit unsupported decision models and paid direct calls cannot enter the free chat lane', async () => {
   const { modelsFromCatalog, prepare } = await import('../protocol.mjs')
-  const rows = modelsFromCatalog({ data: [{ id: 'decision-free' }, { id: 'new-free' }] }, { opencode: { npm: '@ai-sdk/openai-compatible', models: { 'decision-free': { provider: { npm: '@ai-sdk/systemone' }, cost: { input: 0, output: 0 } } } } }, accountRef, 1000)
+  const rows = modelsFromCatalog({ data: [{ id: 'decision-free' }, { id: 'new-free' }] }, { opencode: { npm: '@ai-sdk/openai-compatible', models: { 'decision-free': { provider: { npm: '@ai-sdk/systemone' }, cost: { input: 0, output: 0 } } } } }, accountRef, 1000, normalizeModels)
   assert.deepEqual(rows.map(row => row.id), ['new-free'])
   assert.throws(() => prepare(request('chat', 'paid-model', { messages: [] })), { code: 'ZEN_FREE_MODEL_NOT_FREE' })
 })

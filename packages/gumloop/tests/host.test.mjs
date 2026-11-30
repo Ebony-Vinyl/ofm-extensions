@@ -2,8 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGumloopHostServices, REQUEST_PROFILES } from '../host.mjs'
 import { createProductionAuthPorts } from '../../../../dsh-our-free-model/src/plugin-platform/production-auth.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 
 const catalog = { model_groups: [{ options: [{ value: 'glm-5.3', label: 'GLM 5.3', status: 'active', metadata: { capabilities: ['functions'], short_context_window: 65536 } }] }] }
+const adapters = { models: { normalize: normalizeModels } }
 const authContext = {
   packageId: 'gumloop', providerId: 'gumloop', method: { id: 'api-key' },
   transactionId: 'transaction-1', nonce: 'fixture-nonce-1234567890', signal: new AbortController().signal,
@@ -30,7 +32,7 @@ test('authentication validates the two secrets before returning them for vault c
   const host = createGumloopHostServices({ authPorts: { bootstrapJson: async (plan, options) => {
     observed = { plan, options }
     return { status: 200, data: catalog }
-  } }, clock: () => 100 })
+  } }, adapters, clock: () => 100 })
   const result = await host.adapter.begin(authContext)
   assert.deepEqual(observed.plan, { endpointId: 'models' })
   assert.deepEqual(observed.options.credential.secrets, { apiKey: 'fixture-api-key', userId: 'fixture-user-id', accountEmail: 'fixture@example.invalid' })
@@ -54,7 +56,7 @@ test('login uses the real production auth port with its registered models profil
     },
   })
   t.after(() => productionAuth.close())
-  service = createGumloopHostServices({ authPorts: productionAuth, clock: () => 100 })
+  service = createGumloopHostServices({ authPorts: productionAuth, adapters, clock: () => 100 })
   assert.ok(Object.hasOwn(service.requestProfiles, 'models'))
   assert.equal(Object.hasOwn(service.requestProfiles, 'gumloop.models'), false)
   await assert.rejects(service.adapter.begin(authContext), error => error.code === 'NETWORK_FAILED')
@@ -63,17 +65,17 @@ test('login uses the real production auth port with its registered models profil
 })
 
 test('invalid credentials and empty catalogs are rejected without committing secrets', async () => {
-  const rejected = createGumloopHostServices({ authPorts: { bootstrapJson: async () => ({ status: 401, data: {} }) }, clock: () => 100 })
+  const rejected = createGumloopHostServices({ authPorts: { bootstrapJson: async () => ({ status: 401, data: {} }) }, adapters, clock: () => 100 })
   await assert.rejects(rejected.adapter.begin(authContext), { code: 'GUMLOOP_CREDENTIAL_REJECTED' })
   await rejected.close()
-  const empty = createGumloopHostServices({ authPorts: { bootstrapJson: async () => ({ status: 200, data: { model_groups: [] } }) }, clock: () => 100 })
+  const empty = createGumloopHostServices({ authPorts: { bootstrapJson: async () => ({ status: 200, data: { model_groups: [] } }) }, adapters, clock: () => 100 })
   await assert.rejects(empty.adapter.begin(authContext), { code: 'GUMLOOP_NO_USABLE_MODELS' })
   await empty.close()
 })
 
 test('model service is account-scoped and refresh re-reads the live catalog', async () => {
   let calls = 0
-  const host = createGumloopHostServices({ clock: () => 500 })
+  const host = createGumloopHostServices({ adapters, clock: () => 500 })
   const context = providerContext(2)
   context.transport.requestJson = async plan => { calls++; assert.equal(plan.credentialRef.revision, 2); return catalog }
   const input = { accountRef: context.accountRef }
@@ -86,7 +88,7 @@ test('model service is account-scoped and refresh re-reads the live catalog', as
 })
 
 test('mismatched account scope and missing transport fail closed', async () => {
-  const host = createGumloopHostServices({ clock: () => 500 })
+  const host = createGumloopHostServices({ adapters, clock: () => 500 })
   const context = providerContext(2)
   await assert.rejects(host.services.read.methods['models.list']({ accountRef: { ...context.accountRef, accountId: 'other' } }, context), { code: 'GUMLOOP_HOST_SCOPE_REQUIRED' })
   context.transport = undefined
@@ -95,7 +97,7 @@ test('mismatched account scope and missing transport fail closed', async () => {
 })
 
 test('usage reports unknown rather than treating no balance endpoint as zero', async () => {
-  const host = createGumloopHostServices({ clock: () => 123456 })
+  const host = createGumloopHostServices({ adapters, clock: () => 123456 })
   const context = providerContext(2)
   const snapshot = await host.services.read.methods['usage.read']({ accountRef: context.accountRef }, context)
   assert.equal(snapshot.state, 'unknown')
@@ -106,7 +108,7 @@ test('usage reports unknown rather than treating no balance endpoint as zero', a
 })
 
 test('the trusted failure classifier preserves provider-specific 402 semantics', async () => {
-  const host = createGumloopHostServices({ clock: () => 1 })
+  const host = createGumloopHostServices({ adapters, clock: () => 1 })
   assert.deepEqual(host.onHttpFailure({ endpointId: 'chat', status: 402, diagnostic: { error: { code: 'credit_limit_exceeded' } }, signal: new AbortController().signal }), {
     code: 'GUMLOOP_CHAT_REFUSED', status: 402, retryable: false,
   })

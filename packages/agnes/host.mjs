@@ -33,7 +33,7 @@ function readScope(input, context) {
   if (!record(input) || Object.keys(input).some(key => key !== 'accountRef') || scope(input.accountRef) !== scope(context?.accountRef) || context.packageId !== PACKAGE_ID || !/^[a-f0-9]{64}$/.test(context.artifactDigest ?? '') || !Number.isSafeInteger(context.expectedRevision) || context.expectedRevision < 1 || context.credentialRef?.revision !== context.expectedRevision || typeof context.credentialRef?.id !== 'string') fail('AGNES_HOST_SCOPE_REQUIRED')
   return input.accountRef
 }
-export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
+export function createAgnesHostServices({ authPorts = {}, adapters = {}, clock = () => Date.now() } = {}) {
   let closed = false
   const check = signal => { if (closed) fail('AGNES_HOST_CLOSED'); if (signal?.aborted) fail('AGNES_CANCELLED') }
   async function bootstrap(url, method, credential, bindings, signal) {
@@ -42,8 +42,8 @@ export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now
     check(signal); return response
   }
   const validate = async (credential, signal) => {
-    const body = payload(await bootstrap(`${API}/v1/models`, 'GET', credential, apiBinding, signal))
-    const rows = parseModels(body, { packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: 'auth' })
+    const body = payload(await bootstrap(`${API}/v1/models`, 'GET', credential, apiBinding, signal), adapters)
+    const rows = parseModels(body, { packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: 'auth' }, adapters.models?.normalize)
     if (!rows.length) fail('AGNES_NO_USABLE_MODELS')
     return credential
   }
@@ -93,7 +93,7 @@ export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now
       check(context?.signal); const ref = readScope(input, context)
       if (typeof context.transport?.requestJson !== 'function') fail('AGNES_TRANSPORT_REQUIRED')
       const result = await context.transport.requestJson({ requestId: context.requestId ?? 'agnes-models', transport: 'http', url: `${API}/v1/models`, method: 'GET', headers: jsonHeaders, credentialRef: clone(context.credentialRef) }, { signal: context.signal, timeoutMs: 15000, maxJsonBytes: 2097152, retry: { maxAttempts: 1 } })
-      check(context.signal); return parseModels(payload(result), ref)
+      check(context.signal); return parseModels(payload(result, adapters), ref, adapters.models?.normalize)
     },
     async 'models.refresh'(input, context) { return methods['models.list'](input, context) },
     async 'usage.read'(input, context) {
