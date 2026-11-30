@@ -88,12 +88,17 @@ const routeProfile = value => Object.freeze({
 })
 const REQUEST_PROFILES = Object.freeze(Object.fromEntries(Object.entries(ROUTES).map(([id, value]) => [id, routeProfile(value)])))
 
-function safeError(error) {
+function safeError(error, mapAdapterError) {
   if (error?.code === 'HOST_STATE_REVISION_CONFLICT') return Object.assign(new Error('HOST_STATE_REVISION_CONFLICT'), { code: 'HOST_STATE_REVISION_CONFLICT' })
   if (error?.code === 'AUTOCLAW_CANCELLED' || error?.code === 'AUTOCLAW_AUTH_EXPIRED' || error?.code === 'AUTOCLAW_CHECKIN_TASK_UNAVAILABLE') return Object.assign(new Error(error.code), { code: error.code })
-  if (error?.code === 'CANCELLED' || error?.code === 'AUTH_CANCELLED') return Object.assign(new Error('AUTOCLAW_CANCELLED'), { code: 'AUTOCLAW_CANCELLED' })
   const status = error?.status ?? error?.details?.status
-  if (status === 401) return Object.assign(new Error('AUTOCLAW_AUTH_EXPIRED'), { code: 'AUTOCLAW_AUTH_EXPIRED' })
+  const context = {
+    ...(status === undefined ? {} : { status }),
+    ...(['CANCELLED', 'AUTH_CANCELLED'].includes(error?.code) ? { code: 'cancelled' } : {}),
+  }
+  const mapped = mapAdapterError(error, context)
+  if (mapped?.code === 'CANCELLED') return Object.assign(new Error('AUTOCLAW_CANCELLED'), { code: 'AUTOCLAW_CANCELLED' })
+  if (mapped?.code === 'AUTH_EXPIRED') return Object.assign(new Error('AUTOCLAW_AUTH_EXPIRED'), { code: 'AUTOCLAW_AUTH_EXPIRED' })
   return Object.assign(new Error('AUTOCLAW_HOST_REQUEST_FAILED'), { code: 'AUTOCLAW_HOST_REQUEST_FAILED', ...(Number.isInteger(status) ? { status } : {}) })
 }
 
@@ -144,7 +149,10 @@ function callbackUri(value, callbackPath) {
   return url.href
 }
 
-export function createAutoClawHostServices({ authPorts = {}, state, clock, hash, random } = {}) {
+export function createAutoClawHostServices(ports = {}) {
+  const { authPorts = {}, state, clock, hash, random, adapters } = ports
+  const mapAdapterError = adapters?.errors?.map
+  if (typeof mapAdapterError !== 'function') fail('AUTOCLAW_ERROR_ADAPTER_REQUIRED')
   const clockNow = typeof clock === 'function' ? clock : typeof clock?.now === 'function' ? () => clock.now() : null
   const cache = new Map()
   let closed = false
@@ -232,7 +240,7 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
       if (routeValue.binding) options.credentialBindings = [clone(routeValue.binding)]
     }
     try { const result = await authPorts.bootstrapJson(plan, options); open(context.signal); return dataOf(result) }
-    catch (error) { throw safeError(error) }
+    catch (error) { throw safeError(error, mapAdapterError) }
   }
   function scope(input, context) {
     open(context?.signal)
@@ -250,7 +258,7 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
       open(context.signal)
       if (response?.status >= 400) throw Object.assign(new Error('HTTP request failed'), { status: response.status })
       return response
-    } catch (error) { throw safeError(error) }
+    } catch (error) { throw safeError(error, mapAdapterError) }
   }
   function statePort(context) {
     const port = context?.state ?? state
@@ -289,7 +297,7 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
       const callbackPath = `/auth/callback-${vendor}`
       let loopback
       try { loopback = await authPorts.prepareLoopback({ flowId: `autoclaw-${vendor}`, transactionId: context.transactionId, callbackPorts: [...OAUTH_CALLBACK_PORTS], callbackPath, signal: context.signal }) }
-      catch (error) { throw safeError(error) }
+      catch (error) { throw safeError(error, mapAdapterError) }
       open(context.signal)
       if (!record(loopback) || Object.keys(loopback).some(key => !['navigateUri', 'captchaReceipt'].includes(key))) fail('AUTOCLAW_LOOPBACK_PREPARE_RESULT_INVALID')
       const navigateUri = callbackUri(loopback.navigateUri, callbackPath)
@@ -401,7 +409,7 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
         await saveState(port, dayKey, pending, local.signal)
         return receipt
       } catch (error) {
-        throw safeError(error)
+        throw safeError(error, mapAdapterError)
       }
     })
   }

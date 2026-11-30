@@ -4,7 +4,7 @@ const bearer = [{ target: 'header', name: 'authorization', secret: 'publicKey', 
 const apiKey = [{ target: 'header', name: 'x-api-key', secret: 'publicKey' }]
 const headers = { 'content-type': 'application/json', 'user-agent': USER_AGENT, 'x-opencode-client': 'cli' }
 
-export function createZenFreeHostServices({ clock = () => Date.now(), authPorts = {} } = {}) {
+export function createZenFreeHostServices({ clock = () => Date.now(), authPorts = {}, adapters = {} } = {}) {
   let closed = false
   const cache = new Map()
   const requestProfiles = Object.fromEntries(Object.entries(ENDPOINTS).map(([id, url]) => {
@@ -30,7 +30,7 @@ export function createZenFreeHostServices({ clock = () => Date.now(), authPorts 
       let catalog = {}
       try { catalog = await context.transport.requestJson(plan('catalog')) } catch (error) { if (context.signal?.aborted) throw error }
       check(input, context)
-      const result = modelsFromCatalog(listing, catalog, input.accountRef, clock())
+      const result = modelsFromCatalog(listing, catalog, input.accountRef, clock(), adapters.models?.normalize)
       cache.set(key, { at: clock(), models: structuredClone(result) }); return result
     } catch (error) { check(input, context); if (previous) return structuredClone(previous.models); throw error }
   }
@@ -45,7 +45,13 @@ export function createZenFreeHostServices({ clock = () => Date.now(), authPorts 
     services: { read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': async (input, context) => { check(input, context); return usage(input.accountRef, clock()) } } } },
     onHttpFailure({ status, diagnostic }) {
       const text = typeof diagnostic === 'string' ? diagnostic : JSON.stringify(diagnostic ?? {})
-      const code = /FreeUsageLimitError|GoUsageLimitError|quota|credit/i.test(text) ? 'ZEN_FREE_QUOTA' : /FreeTierError/i.test(text) ? 'ZEN_FREE_CLIENT_REQUIRED' : status === 401 ? 'ZEN_FREE_AUTH' : status === 429 ? 'ZEN_FREE_RATE_LIMIT' : 'ZEN_FREE_UPSTREAM'
+      const shared = [401, 403, 429].includes(status)
+        ? adapters.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
+        : null
+      const categoryCodes = { AUTH_EXPIRED: 'ZEN_FREE_AUTH', PERMISSION_DENIED: 'ZEN_FREE_UPSTREAM', RATE_LIMITED: 'ZEN_FREE_RATE_LIMIT' }
+      const code = /FreeUsageLimitError|GoUsageLimitError|quota|credit/i.test(text) ? 'ZEN_FREE_QUOTA'
+        : /FreeTierError/i.test(text) ? 'ZEN_FREE_CLIENT_REQUIRED'
+          : categoryCodes[shared?.code] ?? (status === 401 ? 'ZEN_FREE_AUTH' : status === 429 ? 'ZEN_FREE_RATE_LIMIT' : 'ZEN_FREE_UPSTREAM')
       return { code, message: code, stage: 'request', retryable: status >= 500, details: { status } }
     },
     close() { closed = true; cache.clear() },

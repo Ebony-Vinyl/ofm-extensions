@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { ID, VERSION, OPEN, CLOSE, DEFAULTS, fail, optionsOf, agentKey, turnsOf, memoryBlock, captureMessages, record } from './protocol.mjs'
 const hash = value => createHash('sha256').update(typeof value === 'string' ? value : JSON.stringify(value)).digest('hex')
 const ALLOWED = ['http://127.0.0.1:14242', 'http://localhost:14242', 'http://[::1]:14242', 'https://mem.nowledge.co']
-export function createNowledgeMemHostServices({ configuration = {}, settings, packageSecrets, authPorts = {}, clock = () => Date.now(), approvedOrigins = ALLOWED } = {}) {
+const MAX_RESPONSE_BYTES = 4 * 1024 * 1024
+export function createNowledgeMemHostServices({ configuration = {}, settings, packageSecrets, adapters, clock = () => Date.now(), approvedOrigins = ALLOWED } = {}) {
   let live = optionsOf(configuration, approvedOrigins), revision = 0, rebindRequired = false, saveTail = Promise.resolve()
   let endpoint = live.serverUrl
   const sessions = new Map(), backoff = new Map(), imported = new Map(), reports = new Map()
@@ -22,10 +23,39 @@ export function createNowledgeMemHostServices({ configuration = {}, settings, pa
   const credential = key => ({ secrets: key ? { apiKey: key } : { mode: 'anonymous' } })
   const call = async (name, body, query, signal, timeoutMs = live.requestTimeoutMs) => {
     if (rebindRequired) fail('NOWLEDGE_REBIND_REQUIRED')
-    if (typeof authPorts.bootstrapJson !== 'function') fail('NOWLEDGE_TRANSPORT_PORT_UNAVAILABLE')
+    if (typeof adapters?.http?.json !== 'function') fail('NOWLEDGE_TRANSPORT_PORT_UNAVAILABLE')
+    if (typeof adapters?.errors?.map !== 'function') fail('NOWLEDGE_ERROR_ADAPTER_UNAVAILABLE')
     const controller = new AbortController(), abort = () => controller.abort(); signal?.addEventListener('abort', abort, { once: true }); if (signal?.aborted) abort()
     const timer = setTimeout(abort, timeoutMs); timer.unref?.()
-    try { return await secret(key => authPorts.bootstrapJson({ endpointId: `nmem.${name}`, ...(body === undefined ? {} : { body }), ...(query ? { query } : {}) }, { credential: credential(key), signal: controller.signal })) }
+    try { return await secret(async key => {
+      const profile = requestProfiles[`nmem.${name}`]
+      if (!profile) fail('NOWLEDGE_ENDPOINT_PROFILE_UNAVAILABLE')
+      const target = new URL(profile.path, profile.origin)
+      if (query !== undefined) {
+        if (!record(query)) fail('NOWLEDGE_QUERY_INVALID')
+        for (const [key, value] of Object.entries(query)) {
+          if (!profile.queryKeys.includes(key) || typeof value !== 'string' || !value || value.length > 4096 || /[\u0000-\u001f\u007f]/.test(value)) fail('NOWLEDGE_QUERY_INVALID')
+          target.searchParams.set(key, value)
+        }
+      }
+      const draft = { method: profile.method, url: target.href, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }
+      const signed = signer(draft, { credential: credential(key) })
+      let response
+      try {
+        response = await adapters.http.json(signed.url, {
+          method: signed.method,
+          headers: signed.headers,
+          ...(signed.body === undefined ? {} : { body: signed.body }),
+          signal: controller.signal,
+          timeoutMs,
+          maxResponseBytes: MAX_RESPONSE_BYTES,
+        })
+      } catch (error) { throw adapters.errors.map(error) }
+      if (controller.signal.aborted) fail('CANCELLED')
+      if (!response || !Number.isInteger(response.status) || response.status < 200 || response.status >= 300 || !Object.hasOwn(response, 'body')) fail('NOWLEDGE_RESPONSE_INVALID')
+      if (Buffer.byteLength(JSON.stringify(response.body) ?? '') > MAX_RESPONSE_BYTES) fail('NOWLEDGE_RESPONSE_TOO_LARGE')
+      return response.body
+    }) }
     finally { clearTimeout(timer); signal?.removeEventListener('abort', abort) }
   }
   const report = (ctx, state) => { reports.set(ctx.sessionId ?? 'no-session', { state, at: clock() }); while (reports.size > 256) reports.delete(reports.keys().next().value) }
@@ -114,7 +144,13 @@ export function createNowledgeMemHostServices({ configuration = {}, settings, pa
     }
     if (method === 'connection.test') {
       const start = clock()
-      try { const health = await call('health', undefined, undefined, ctx.signal, 5000); await call('working', undefined, live.spaceId ? { space_id: live.spaceId } : undefined, ctx.signal, 5000); return { ok: true, durationMs: clock() - start, version: typeof health?.version === 'string' ? health.version.slice(0, 128) : null } }
+      try {
+        const health = await call('health', undefined, undefined, ctx.signal, 5000)
+        if (health === null || health === undefined) fail('NOWLEDGE_CONNECTION_UNAVAILABLE')
+        const working = await call('working', undefined, live.spaceId ? { space_id: live.spaceId } : undefined, ctx.signal, 5000)
+        if (working === null || working === undefined) fail('NOWLEDGE_CONNECTION_UNAVAILABLE')
+        return { ok: true, durationMs: clock() - start, version: typeof health?.version === 'string' ? health.version.slice(0, 128) : null }
+      }
       catch { if (ctx.signal?.aborted) fail('CANCELLED'); return { ok: false, code: rebindRequired ? 'NOWLEDGE_REBIND_REQUIRED' : 'NOWLEDGE_CONNECTION_UNAVAILABLE', durationMs: clock() - start } }
     }
     fail('NOWLEDGE_PAGE_METHOD_DENIED')

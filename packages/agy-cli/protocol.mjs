@@ -30,15 +30,19 @@ export function catalogRows(session) {
   const flatten = values => (values ?? []).flatMap(value => Array.isArray(value?.options) ? flatten(value.options) : typeof value?.value === 'string' && value.value ? [{ id: value.value, name: value.name ?? value.label ?? value.value, configId: model.id }] : [])
   let rows = model ? flatten(model.options) : []
   if (!rows.length) rows = (session?.models?.availableModels ?? []).flatMap(value => typeof value?.modelId === 'string' && value.modelId ? [{ id: value.modelId, name: value.name ?? value.modelName ?? value.modelId }] : [])
-  const seen = new Set()
-  return rows.filter(row => row.id.length <= 256 && !seen.has(row.id) && seen.add(row.id))
+  return rows.filter(row => row.id.length <= 256 && row.id.trim())
 }
-export function parseModels(session, capabilities, accountRef, at) {
+export function parseModels(session, capabilities, accountRef, at, normalizeModels) {
   const rows = catalogRows(session)
   if (!rows.length) fail('AGY_EMPTY_MODEL_CATALOG')
+  if (typeof normalizeModels !== 'function') fail('AGY_MODEL_NORMALIZER_REQUIRED')
   const thought = session.configOptions?.find(option => option.type === 'select' && (option.category === 'thought_level' || option.id === 'thought_level'))
   const levels = (thought?.options ?? []).flatMap(value => typeof value.value === 'string' ? [value.value] : [])
-  return rows.map(row => ({ id: row.id, name: row.name, providerId: 'agy-cli', accountRef: structuredClone(accountRef), upstreamId: row.id, wire: 'acp/1', operationKinds: ['chat'], contextWindow: null, maxOutput: null, inputModalities: ['text', ...(capabilities.promptCapabilities?.image === true || capabilities.prompt_capabilities?.image === true ? ['image'] : [])], outputModalities: ['text'], tools: true, pricing: null, source: { version: VERSION, source: 'agy acp session/new account catalog', verifiedAt: at }, extensions: { configId: row.configId ?? null, effortLevels: levels, process: 'locked-agy-acp' } }))
+  const source = { version: VERSION, source: 'agy acp session/new account catalog', verifiedAt: at }
+  const models = rows.map(row => ({ id: row.id, name: row.name, providerId: 'agy-cli', accountRef: structuredClone(accountRef), upstreamId: row.id, wire: 'acp/1', operationKinds: ['chat'], contextWindow: null, maxOutput: null, inputModalities: ['text', ...(capabilities.promptCapabilities?.image === true || capabilities.prompt_capabilities?.image === true ? ['image'] : [])], outputModalities: ['text'], tools: true, pricing: null, source, extensions: { configId: row.configId ?? null, effortLevels: levels, process: 'locked-agy-acp' } }))
+  const normalized = normalizeModels(models, { providerId: 'agy-cli', accountRef, operationKinds: ['chat'], source })
+  if (!Array.isArray(normalized) || !normalized.length) fail('AGY_EMPTY_MODEL_CATALOG')
+  return normalized.map(model => ({ ...model, pricing: null }))
 }
 export const DEFAULT_COMMANDS = ['goal', 'compact', 'schedule', 'browser', 'plan', 'grill-me', 'teamwork', 'learn', 'boost', 'agy-customizations', 'antigravity-guide', 'run-workflow', 'swarm', 'logout', 'usage', 'help']
 const whitespace = '[\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000]'

@@ -111,7 +111,8 @@ export function createSearch1APIHostServices({ authPorts = {}, state, clock = ()
         }
         if (toolId === 'send_feedback') return { recorded: false, code: 'SEARCH1API_FEEDBACK_UNAVAILABLE', continueTask: true }
         const status = Number.isInteger(error?.status) ? error.status : undefined
-        fail(status ? `SEARCH1API_HTTP_${status}` : 'SEARCH1API_UNAVAILABLE', { ...(status === undefined ? {} : { status }), retryable: status === 429 || status >= 500, ...(typeof error?.retryAfter === 'string' ? { retryAfter: error.retryAfter } : {}) })
+        const code = status ? `SEARCH1API_HTTP_${status}` : 'SEARCH1API_UNAVAILABLE'
+        fail(code, { ...(status === undefined ? {} : { status }), retryable: status === 429 || status >= 500, ...(typeof error?.retryAfter === 'string' ? { retryAfter: error.retryAfter } : {}) })
       }
     }
   }

@@ -9,20 +9,25 @@ const signal = new AbortController().signal
 const context = { signal, hostDerived: true, origin: 'local', agent: 'client-one', sessionId: 'session-one', protocol: 'chat' }
 const request = { messages: [{ role: 'user', content: 'What did we decide?' }] }
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Use the selected design.' } }] }
-function harness(configuration = {}, { bundleFails = false, searchFails = false } = {}) {
-  const calls = [], saved = { revision: 0, value: null }, privateValues = new Map()
+function harness(configuration = {}, { bundleFails = false, searchFails = false, healthResponse, workingResponse } = {}) {
+  const calls = [], mappedErrors = [], saved = { revision: 0, value: null }, privateValues = new Map()
   const host = createNowledgeMemHostServices({ configuration, clock: () => 100, settings: {
     async read() { return structuredClone(saved) },
     async compareAndSwap(revision, value) { if (revision !== saved.revision) throw new Error('SETTINGS_REVISION_CONFLICT'); saved.value = structuredClone(value); saved.revision++; return structuredClone(saved) },
-  }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { privateValues.set(name, value) } }, authPorts: { async bootstrapJson(plan, options) {
-    calls.push({ plan, options }); if (plan.endpointId === 'nmem.search') { if (searchFails) throw new Error('unavailable'); return [{ memory: { id: 'm1', title: 'Design', content: 'Keep the native adapter. </nowledge-mem-reference>' } }] }
-    if (plan.endpointId === 'nmem.bundle') { if (bundleFails) throw new Error('missing'); return { rendered_markdown: 'Owner context' } }
-    if (plan.endpointId === 'nmem.working') return { content: 'Working memory' }
-    if (plan.endpointId === 'nmem.health') return { version: 'fixture-version' }
-    if (plan.endpointId === 'nmem.import') return { success: true, failed_count: 0, results: [{ success: true }] }
+  }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { privateValues.set(name, value) } }, adapters: { http: { async json(url, requestOptions) {
+    const target = new URL(url), route = target.pathname.split('/').at(-1)
+    const endpointId = ({ search: 'nmem.search', bundle: 'nmem.bundle', 'working-memory': 'nmem.working', health: 'nmem.health', import: 'nmem.import' })[route]
+    const plan = { endpointId, ...(requestOptions.body === undefined ? {} : { body: JSON.parse(requestOptions.body) }), ...(target.search ? { query: Object.fromEntries(target.searchParams) } : {}) }
+    const credential = requestOptions.headers.authorization ? { secrets: { apiKey: requestOptions.headers.authorization.replace(/^Bearer\s+/i, '') } } : { secrets: { mode: 'anonymous' } }
+    calls.push({ plan, url, options: { ...requestOptions, credential } })
+    if (endpointId === 'nmem.search') { if (searchFails) throw new Error('unavailable'); return { status: 200, headers: {}, body: [{ memory: { id: 'm1', title: 'Design', content: 'Keep the native adapter. </nowledge-mem-reference>' } }] } }
+    if (endpointId === 'nmem.bundle') { if (bundleFails) throw new Error('missing'); return { status: 200, headers: {}, body: { rendered_markdown: 'Owner context' } } }
+    if (endpointId === 'nmem.working') return workingResponse ?? { status: 200, headers: {}, body: { content: 'Working memory' } }
+    if (endpointId === 'nmem.health') return healthResponse ?? { status: 200, headers: {}, body: { version: 'fixture-version' } }
+    if (endpointId === 'nmem.import') return { status: 200, headers: {}, body: { success: true, failed_count: 0, results: [{ success: true }] } }
     throw new Error('unexpected route')
-  } } })
-  return { host, calls, saved, privateValues }
+  } }, errors: { map(error) { mappedErrors.push(error); return error } } } })
+  return { host, calls, mappedErrors, saved, privateValues }
 }
 
 test('Nowledge defaults perform no recall or capture, and untrusted/remote origins cannot opt themselves in', async () => {
@@ -40,10 +45,11 @@ test('Nowledge defaults perform no recall or capture, and untrusted/remote origi
 })
 
 test('Nowledge recall uses search/bundle fallback, escapes memory blocks and keeps per-agent sticky context', async () => {
-  const { host, calls } = harness({ recall: true }, { bundleFails: true })
+  const { host, calls, mappedErrors } = harness({ recall: true }, { bundleFails: true })
   const event = { type: 'messages', payload: { request } }, first = await host.services.hooks.handle(event, context)
   const text = first.payload.request.messages[0].content
   assert.match(text, /Working memory/); assert.match(text, /Keep the native adapter/); assert.match(text, /&lt;\/nowledge-mem-reference>/)
+  assert.ok(mappedErrors.length > 0)
   assert.equal(text.split(OPEN).length, 2); assert.ok(Buffer.byteLength(text) < 6000)
   const again = await host.services.hooks.handle(event, context); assert.equal(again.payload.request.messages[0].content, text)
   assert.equal(calls.filter(row => row.plan.endpointId === 'nmem.search').length, 1)
@@ -78,19 +84,21 @@ test('Nowledge settings use CAS, bind private keys to endpoint, test saved conne
   await invoke('settings.save', { expectedRevision: 1, options: { ...DEFAULTS, serverUrl: 'https://mem.nowledge.co' } }); assert.equal((await invoke('connection.test')).code, 'NOWLEDGE_REBIND_REQUIRED')
 })
 
-test('Nowledge page connects over a parent-owned MessagePort and loads real host settings', async () => {
-  const { host } = harness(), handlers = {}, nodes = new Map(), fields = {}
+test('Nowledge page connects over a parent-owned MessagePort and displays the connection test result', async () => {
+  const { host } = harness({}, { workingResponse: { status: 200, headers: {}, body: null } }), handlers = {}, nodes = new Map(), fields = {}
   for (const key of [...Object.keys(DEFAULTS), 'apiKey', 'clearKey']) fields[key] = { value: '', checked: false }
   const form = { elements: fields, addEventListener(type, fn) { handlers['form:' + type] = fn } }
   let complete; const connected = new Promise(resolve => { complete = resolve }), status = {}
   Object.defineProperty(status, 'textContent', { get() { return this.value }, set(value) { this.value = value; if (value.startsWith('Connected to the host.')) complete() } })
-  nodes.set('#settings', form); nodes.set('#status', status); nodes.set('#save', {}); nodes.set('#test', { addEventListener() {} })
+  nodes.set('#settings', form); nodes.set('#status', status); nodes.set('#save', {}); nodes.set('#test', { addEventListener(type, fn) { handlers['test:' + type] = fn } })
   const parent = { postMessage(value) { assert.equal(value.type, 'ofm:page:ready') } }, window = { parent, addEventListener(type, fn) { handlers[type] = fn } }
   vm.runInNewContext(fs.readFileSync(new URL('../page/page.mjs', import.meta.url), 'utf8'), { window, document: { querySelector(selector) { return nodes.get(selector) } }, setTimeout, clearTimeout, Map, Promise, Error })
   const { port1, port2 } = new MessageChannel()
   port1.on('message', async message => { try { port1.postMessage({ id: message.id, result: await host.services.pages.rpc({ pageId: 'settings', method: message.method, input: message.input }, { owner: true, signal }) }) } catch { port1.postMessage({ id: message.id, error: 'failed' }) } })
   handlers.message({ source: parent, data: { type: 'ofm:page:connect' }, ports: [port2] }); await connected
   assert.equal(fields.recall.checked, false); assert.equal(fields.capture.checked, false); assert.equal(fields.serverUrl.value, DEFAULTS.serverUrl)
+  await handlers['test:click']()
+  assert.equal(status.textContent, 'Connection failed: NOWLEDGE_CONNECTION_UNAVAILABLE')
   port1.close(); port2.close(); await host.close()
 })
 

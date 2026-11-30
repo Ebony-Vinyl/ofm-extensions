@@ -4,6 +4,7 @@ export const BASE = 'https://agent-gw.kimi.com/coding/v1'
 export const MENU = 'https://www.kimi.com/apiv2/kimi.gateway.config.v1.ConfigService/DescribeKimiWorkConfig'
 export const USAGE = 'https://www.kimi.com/apiv2/kimi.gateway.membership.v2.MembershipService/GetSubscriptionStats'
 export const REFRESH = 'https://auth.kimi.com/api/account.gateway.v1.AuthService/RefreshToken'
+export const MODEL_SOURCE = { version: VERSION, source: 'Kimi Work gateway models and account desktop menu', verifiedAt: null }
 export const fail = code => { throw Object.assign(new Error(code), { code }) }
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 export const scope = ref => { if (ref?.packageId !== ID || ref?.providerId !== ID || typeof ref.accountId !== 'string' || !ref.accountId) fail('KIMI_WORK_SCOPE_INVALID') }
@@ -35,9 +36,9 @@ export function parseModels(gateway, menu, accountRef) {
     entries.set(row.id, { id: row.id, name: previous?.name ?? row.display_name ?? row.id, context: finite(row.context_length) ?? previous?.context ?? null, output: finite(row.max_output_tokens) ?? previous?.output ?? null, image: typeof row.supports_image_in === 'boolean' ? row.supports_image_in : previous?.image ?? false, efforts: efforts(row.reasoningEffortOptions).length ? efforts(row.reasoningEffortOptions) : previous?.efforts ?? [], fast: previous?.fast ?? false })
   }
   if (!entries.size) fail('KIMI_WORK_CATALOG_EMPTY')
-  const descriptor = row => ({ id: `${ID}/${row.id}`, name: row.name, providerId: ID, accountRef: structuredClone(accountRef), upstreamId: row.id, wire: 'openai-chat', operationKinds: ['chat'], contextWindow: row.context === null ? null : Math.min(row.context, 262144), maxOutput: row.output, inputModalities: row.image ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: VERSION, source: 'Kimi Work gateway models and account desktop menu', verifiedAt: null }, extensions: { reasoningEfforts: row.efforts, fastAvailable: row.fast, contextMode: 'standard', ...(row.fastOf ? { fastOf: row.fastOf, serviceTier: 'priority' } : {}) } })
-  const result = [...entries.values()].map(descriptor)
-  for (const row of entries.values()) if (row.fast && !entries.has(row.id + '-fast')) result.push(descriptor({ ...row, id: row.id + '-fast', name: row.name + ' Fast', fastOf: row.id }))
+  const descriptorRow = row => ({ id: row.id, name: row.name, operationKinds: ['chat'], contextWindow: row.context === null ? null : Math.min(row.context, 262144), maxOutput: row.output, inputModalities: row.image ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, wire: 'openai-chat', extensions: { reasoningEfforts: row.efforts, fastAvailable: row.fast, contextMode: 'standard', ...(row.fastOf ? { fastOf: row.fastOf, serviceTier: 'priority' } : {}) } })
+  const result = [...entries.values()].map(descriptorRow)
+  for (const row of entries.values()) if (row.fast && !entries.has(row.id + '-fast')) result.push(descriptorRow({ ...row, id: row.id + '-fast', name: row.name + ' Fast', fastOf: row.id }))
   return result
 }
 function schemaTarget(root, pointer) {

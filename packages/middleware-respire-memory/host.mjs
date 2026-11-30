@@ -7,7 +7,7 @@ const hash = value => createHash('sha256').update(JSON.stringify(value)).digest(
 const DEFAULT_ORIGINS = ['http://127.0.0.1:15169', 'http://[::1]:15169']
 const READ = new Set(['status', 'recall', 'show', 'chain', 'prompt', 'tree', 'taxonomy', 'agent-config', 'query-log', 'diary-search', 'diary-fragment'])
 const WRITE = new Set(['remember', 'update'])
-export function createRespireMemoryHostServices({ configuration = {}, settings, packageSecrets, authPorts = {}, approvedOrigins = DEFAULT_ORIGINS, clock = () => Date.now(), randomId = randomUUID } = {}) {
+export function createRespireMemoryHostServices({ configuration = {}, settings, packageSecrets, adapters, approvedOrigins = DEFAULT_ORIGINS, clock = () => Date.now(), randomId = randomUUID } = {}) {
   let live = optionsOf(configuration, approvedOrigins), revision = 0, epoch = 0, bound = [live.runtimeUrl, live.generationBaseUrl], rebindRequired = false, tail = Promise.resolve(), captureTail = Promise.resolve(), closed = false
   let journal = {}, contexts = {}, backups = {}
   const admissions = new Map(), reports = new Map(), controllers = new Set(), requestProfiles = {}, jobs = new Set()
@@ -46,14 +46,28 @@ export function createRespireMemoryHostServices({ configuration = {}, settings, 
   const network = async (endpointId, body, ctx, timeoutMs, expectedEpoch, credential = { secrets: {} }) => {
     assertEpoch(expectedEpoch)
     if (ctx.signal?.aborted) fail('CANCELLED')
-    if (typeof authPorts.bootstrapJson !== 'function') fail('RESPIRE_TRANSPORT_PORT_UNAVAILABLE')
+    if (typeof adapters?.http?.json !== 'function') fail('RESPIRE_TRANSPORT_PORT_UNAVAILABLE')
+    if (typeof adapters?.errors?.map !== 'function') fail('RESPIRE_ERROR_ADAPTER_UNAVAILABLE')
+    const profile = requestProfiles[endpointId]
+    if (!profile) fail('RESPIRE_ENDPOINT_PROFILE_UNAVAILABLE')
+    const signerName = profile.signerId === 'respire-runtime' ? 'respire.runtime' : profile.signerId === 'respire-generation' ? 'respire.generation' : fail('RESPIRE_SIGNER_SCOPE_DENIED')
+    const draft = { method: profile.method, url: `${profile.origin}${profile.path}`, body: JSON.stringify(body) }
+    const signed = signer(signerName, draft, credential)
+    const maxResponseBytes = endpointId === 'respire.runtime' ? 512 * 1024 : 1024 * 1024
     const controller = new AbortController(), abort = () => controller.abort(); controllers.add(controller); ctx.signal?.addEventListener('abort', abort, { once: true }); if (ctx.signal?.aborted) abort()
     let timer
     try {
-      const result = await Promise.race([authPorts.bootstrapJson({ endpointId, body }, { credential, signal: controller.signal, timeoutMs }), new Promise((_, reject) => { timer = setTimeout(() => { abort(); reject(new Error('RESPIRE_TIMEOUT')) }, timeoutMs); timer.unref?.() })])
+      let response
+      try {
+        response = await Promise.race([
+          adapters.http.json(signed.url, { method: signed.method, headers: signed.headers, body: signed.body, signal: controller.signal, timeoutMs, maxResponseBytes }),
+          new Promise((_, reject) => { timer = setTimeout(() => { abort(); reject(new Error('RESPIRE_TIMEOUT')) }, timeoutMs); timer.unref?.() }),
+        ])
+      } catch (error) { throw adapters.errors.map(error) }
       assertEpoch(expectedEpoch); if (controller.signal.aborted) fail('CANCELLED')
-      if (bytes(JSON.stringify(result) ?? '') > (endpointId === 'respire.runtime' ? 512 * 1024 : 1024 * 1024)) fail('RESPIRE_RESPONSE_TOO_LARGE')
-      return result
+      if (!response || !Number.isInteger(response.status) || response.status < 200 || response.status >= 300 || !Object.hasOwn(response, 'body')) fail('RESPIRE_RESPONSE_INVALID')
+      if (bytes(JSON.stringify(response.body) ?? '') > maxResponseBytes) fail('RESPIRE_RESPONSE_TOO_LARGE')
+      return response.body
     } finally { clearTimeout(timer); controllers.delete(controller); ctx.signal?.removeEventListener('abort', abort) }
   }
   async function runtime(args, ctx, expectedEpoch = epoch, timeoutMs = live.requestTimeoutMs) {

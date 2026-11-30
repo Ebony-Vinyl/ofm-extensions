@@ -17,7 +17,8 @@ function device(id) {
   return { deviceId: [...bytes].map((b, i) => String(i === 0 ? b % 9 + 1 : b % 10)).join(''), machineId: randomBytes(16).toString('hex'), devicePrivateKey: pair.privateKey, devicePublicKey: pair.publicKey }
 }
 
-export function createTraeHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
+export function createTraeHostServices(ports = {}) {
+  const { authPorts = {}, clock = () => Date.now(), adapters } = ports
   let closed = false
   const cachedModels = new Map(), flights = new Map()
   const requestProfiles = {}
@@ -173,7 +174,7 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
     return { ...draft, headers }
   }
   return { legacyImports: { mappings: legacyMappings, prepare(input, options) { if (closed) fail('TRAE_CLOSED'); return prepareLegacyImport(input, options) } }, adapter: { begin, step: async () => fail('TRAE_AUTH_RESTART_REQUIRED'), refresh: ({ credential, signal }) => renew(credential, signal) }, credentialBindings: binding, requestProfiles,
-    signers: { 'trae-ide': (draft, context) => signer(draft, context), 'trae-growth': (draft, context) => signer(draft, context, true) }, responseTransforms: { 'trae-solo': transformSoloStream }, beforeRequest,
+    signers: { 'trae-ide': (draft, context) => signer(draft, context), 'trae-growth': (draft, context) => signer(draft, context, true) }, responseTransforms: { 'trae-solo': (bytes, options) => transformSoloStream(bytes, { ...options, adapters }) }, beforeRequest,
     services: { read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } }, actions: { invoke: actions } },
     onHttpFailure({ status, diagnostic }) { const value = typeof diagnostic === 'string' ? diagnostic : JSON.stringify(diagnostic ?? {}); const quota = /4008|1005|quota|credit/i.test(value); return { code: quota ? 'TRAE_QUOTA' : status === 401 || /1001|20101/.test(value) ? 'TRAE_AUTH_EXPIRED' : 'TRAE_UPSTREAM', message: quota ? 'Trae allowance is exhausted or this model is not included in the plan.' : 'Trae rejected the request.', stage: 'request', retryable: status >= 500, details: { status } } },
     close() { closed = true; cachedModels.clear(); flights.clear() } }

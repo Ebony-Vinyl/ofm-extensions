@@ -1,23 +1,38 @@
-import { PACKAGE_ID, PROVIDER_ID, VERSION, CLIENT_ID, HEADERS, authMethods, providerDescriptor, endpoints, normalizeDomain, parseModels, parseUsage, scope, fail, clone, record } from './protocol.mjs'
+import { PACKAGE_ID, PROVIDER_ID, VERSION, CLIENT_ID, HEADERS, SOURCE, authMethods, providerDescriptor, endpoints, normalizeDomain, parseModels, parseUsage, scope, fail, clone, record } from './protocol.mjs'
 const inferenceBinding = [{ target: 'header', name: 'authorization', secret: 'copilotToken', prefix: 'Bearer ' }]
 const exchangeBinding = [{ target: 'header', name: 'authorization', secret: 'githubToken', prefix: 'Bearer ' }]
 const usageBinding = [{ target: 'header', name: 'authorization', secret: 'githubToken', prefix: 'token ' }]
 const jsonHeaders = { ...HEADERS, accept: 'application/json' }
 function token(value) { if (typeof value !== 'string' || !value || value.length > 65536 || /[\u0000-\u0020\u007f]/.test(value)) fail('COPILOT_TOKEN_INVALID'); return value }
-function payload(response) {
-  if (!record(response)) fail('COPILOT_RESPONSE_INVALID')
-  if (response.status >= 400) fail(response.status === 401 ? 'COPILOT_GITHUB_OAUTH_EXPIRED' : 'COPILOT_SEAT_OR_UPSTREAM_REFUSED')
-  return Number.isInteger(response.status) && response.data !== undefined ? response.data : response
-}
 function readScope(input, context) {
   if (!record(input) || Object.keys(input).some(k => k !== 'accountRef') || scope(input.accountRef) !== scope(context?.accountRef) || context.packageId !== PACKAGE_ID || !/^[a-f0-9]{64}$/.test(context.artifactDigest ?? '') || !Number.isSafeInteger(context.expectedRevision) || context.expectedRevision < 1 || context.credentialRef?.revision !== context.expectedRevision || typeof context.credentialRef?.id !== 'string') fail('COPILOT_HOST_SCOPE_REQUIRED')
   return input.accountRef
 }
-export function createCopilotHostServices({ configuration = {}, authPorts = {}, clock = () => Date.now() } = {}) {
+export function createCopilotHostServices(ports = {}) {
+  const { configuration = {}, authPorts = {}, clock = () => Date.now() } = ports
   const urls = endpoints(configuration.githubDomain ?? 'github.com')
   let closed = false
   const check = signal => { if (closed) fail('COPILOT_HOST_CLOSED'); if (signal?.aborted) fail('COPILOT_CANCELLED') }
   const time = () => { const value = clock(); if (!Number.isSafeInteger(value) || value < 0) fail('COPILOT_CLOCK_INVALID'); return value }
+  const classify = (error, context = {}) => {
+    const errors = ports.adapters?.errors
+    const mapper = errors?.map ?? errors?.mapAdapterError
+    return typeof mapper === 'function' ? mapper(error, context) : null
+  }
+  function authFailure(error, signal) {
+    if (signal?.aborted) fail('COPILOT_CANCELLED')
+    if (typeof error?.code === 'string' && error.code.startsWith('COPILOT_')) throw error
+    const status = error?.status ?? error?.details?.status
+    const mapped = classify(error, { status, code: error?.code, body: error?.data ?? error?.body })
+    if (status === 401 || mapped?.code === 'AUTH_EXPIRED') fail('COPILOT_GITHUB_OAUTH_EXPIRED')
+    if (Number.isInteger(status) && status >= 400 || Number.isInteger(mapped?.status) && mapped.status >= 400) fail('COPILOT_SEAT_OR_UPSTREAM_REFUSED')
+    fail('COPILOT_AUTH_TRANSPORT_FAILED')
+  }
+  function payload(response, signal) {
+    if (!record(response)) fail('COPILOT_RESPONSE_INVALID')
+    if (response.status >= 400) authFailure(Object.assign(new Error('Copilot authentication request failed'), { status: response.status, data: response.data }), signal)
+    return Number.isInteger(response.status) && response.data !== undefined ? response.data : response
+  }
   const requestProfiles = {
     device: { origin: new URL(urls.device).origin, path: new URL(urls.device).pathname, method: 'POST', staticHeaders: { ...jsonHeaders, 'content-type': 'application/json' }, credentialBindings: [] },
     oauth: { origin: new URL(urls.oauth).origin, path: new URL(urls.oauth).pathname, method: 'POST', staticHeaders: { ...jsonHeaders, 'content-type': 'application/json' }, credentialBindings: [] },
@@ -30,13 +45,9 @@ export function createCopilotHostServices({ configuration = {}, authPorts = {}, 
     check(signal); if (typeof authPorts.bootstrapJson !== 'function') fail('COPILOT_BOOTSTRAP_PORT_REQUIRED')
     try {
       const response = await authPorts.bootstrapJson({ requestId: 'copilot-auth', transport: 'http', url, method, headers: { ...jsonHeaders, ...(method === 'POST' ? { 'content-type': 'application/json' } : {}) }, ...(body ? { body: clone(body) } : {}) }, { signal, timeoutMs: 15000, redirect: 'error', ...(credential ? { credential: clone(credential), credentialBindings: clone(credentialBindings) } : {}) })
-      check(signal); return payload(response)
+      check(signal); return payload(response, signal)
     } catch (error) {
-      if (signal?.aborted) fail('COPILOT_CANCELLED')
-      if (error?.status === 401) fail('COPILOT_GITHUB_OAUTH_EXPIRED')
-      if (error?.status >= 400) fail('COPILOT_SEAT_OR_UPSTREAM_REFUSED')
-      if (typeof error?.code === 'string' && error.code.startsWith('COPILOT_')) throw error
-      fail('COPILOT_AUTH_TRANSPORT_FAILED')
+      authFailure(error, signal)
     }
   }
   async function exchange(githubToken, signal) {
@@ -86,7 +97,10 @@ export function createCopilotHostServices({ configuration = {}, authPorts = {}, 
       check(context?.signal); const ref = readScope(input, context)
       if (typeof context.transport?.requestJson !== 'function') fail('COPILOT_TRANSPORT_REQUIRED')
       const response = await context.transport.requestJson({ requestId: context.requestId ?? 'copilot-models', transport: 'http', url: `${urls.inference}/models`, method: 'GET', headers: jsonHeaders, credentialRef: clone(context.credentialRef) }, { signal: context.signal, timeoutMs: 15000, maxJsonBytes: 2097152, retry: { maxAttempts: 1 } })
-      check(context.signal); return parseModels(payload(response), ref, urls.domain)
+      check(context.signal)
+      const normalize = ports.adapters?.models?.normalize
+      if (typeof normalize !== 'function') fail('COPILOT_MODEL_ADAPTER_REQUIRED')
+      return normalize(parseModels(payload(response), ref, urls.domain), { providerId: PROVIDER_ID, accountRef: ref, operationKinds: ['chat', 'responses'], source: clone(SOURCE), idFor: (_row, id) => `${PROVIDER_ID}/${id}` })
     },
     async 'models.refresh'(input, context) { return methods['models.list'](input, context) },
     async 'usage.read'(input, context) {
@@ -97,7 +111,8 @@ export function createCopilotHostServices({ configuration = {}, authPorts = {}, 
         check(context.signal); return parseUsage(payload(response), ref, time())
       } catch (error) {
         if (context.signal?.aborted) fail('COPILOT_CANCELLED')
-        const code = error?.status === 401 || error?.code === 'COPILOT_GITHUB_OAUTH_EXPIRED' ? 'COPILOT_GITHUB_OAUTH_EXPIRED' : 'COPILOT_USAGE_READ_FAILED'
+        const mapped = classify(error, { status: error?.status ?? error?.details?.status, code: error?.code, body: error?.data ?? error?.body })
+        const code = error?.status === 401 || error?.code === 'COPILOT_GITHUB_OAUTH_EXPIRED' || mapped?.code === 'AUTH_EXPIRED' ? 'COPILOT_GITHUB_OAUTH_EXPIRED' : 'COPILOT_USAGE_READ_FAILED'
         return { ...parseUsage({}, ref, time()), state: 'error', error: { code, message: code, stage: 'usage', retryable: code !== 'COPILOT_GITHUB_OAUTH_EXPIRED' } }
       }
     },

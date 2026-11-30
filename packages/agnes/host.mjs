@@ -18,12 +18,20 @@ function text(value, required = true) {
   if (typeof value !== 'string' || (required && !value.trim()) || value.length > 65536 || /[\u0000-\u001f\u007f]/.test(value)) fail('AGNES_AUTH_INPUT_INVALID')
   return value.trim()
 }
-function payload(response) {
-  if (!record(response) || response.status >= 400) fail(response?.status === 401 || response?.status === 403 ? 'AGNES_CREDENTIAL_REJECTED' : 'AGNES_UPSTREAM_REJECTED')
+function payload(response, adapters) {
+  if (!record(response)) fail('AGNES_UPSTREAM_REJECTED')
+  if (response.status >= 400) {
+    const status = response.status
+    const shared = [401, 403, 429].includes(status)
+      ? adapters?.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
+      : null
+    const credentialFailure = ['AUTH_EXPIRED', 'PERMISSION_DENIED'].includes(shared?.code) || status === 401 || status === 403
+    fail(credentialFailure ? 'AGNES_CREDENTIAL_REJECTED' : 'AGNES_UPSTREAM_REJECTED')
+  }
   return response.data !== undefined && Number.isInteger(response.status) ? response.data : response
 }
-function platformData(response) {
-  const body = payload(response)
+function platformData(response, adapters) {
+  const body = payload(response, adapters)
   if (body?.code === 401 || body?.code === 403) fail('AGNES_CONSOLE_REJECTED')
   if (body?.code === 404) return null
   if (body?.code !== 200) fail('AGNES_PLATFORM_RESPONSE_INVALID')
@@ -33,7 +41,7 @@ function readScope(input, context) {
   if (!record(input) || Object.keys(input).some(key => key !== 'accountRef') || scope(input.accountRef) !== scope(context?.accountRef) || context.packageId !== PACKAGE_ID || !/^[a-f0-9]{64}$/.test(context.artifactDigest ?? '') || !Number.isSafeInteger(context.expectedRevision) || context.expectedRevision < 1 || context.credentialRef?.revision !== context.expectedRevision || typeof context.credentialRef?.id !== 'string') fail('AGNES_HOST_SCOPE_REQUIRED')
   return input.accountRef
 }
-export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
+export function createAgnesHostServices({ authPorts = {}, adapters = {}, clock = () => Date.now() } = {}) {
   let closed = false
   const check = signal => { if (closed) fail('AGNES_HOST_CLOSED'); if (signal?.aborted) fail('AGNES_CANCELLED') }
   async function bootstrap(url, method, credential, bindings, signal) {
@@ -42,8 +50,8 @@ export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now
     check(signal); return response
   }
   const validate = async (credential, signal) => {
-    const body = payload(await bootstrap(`${API}/v1/models`, 'GET', credential, apiBinding, signal))
-    const rows = parseModels(body, { packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: 'auth' })
+    const body = payload(await bootstrap(`${API}/v1/models`, 'GET', credential, apiBinding, signal), adapters)
+    const rows = parseModels(body, { packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: 'auth' }, adapters.models?.normalize)
     if (!rows.length) fail('AGNES_NO_USABLE_MODELS')
     return credential
   }
@@ -66,7 +74,7 @@ export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now
         const result = await authPorts.authorizeBrowser({ packageId: PACKAGE_ID, transactionId: context.transactionId, nonce: context.nonce, url: LOGIN, allowedOrigins: ['https://platform.agnes-ai.com'], isolatedProfile: true, token: { storage: 'localStorage', key: 'token' }, timeoutMs: 300000, signal: context.signal })
         check(context.signal); consoleToken = text(result?.token).replace(/^Bearer\s+/i, '')
         const credential = { secrets: { consoleToken } }
-        const platform = async (path, method = 'GET') => platformData(await bootstrap(`${PLATFORM}/api${path}`, method, credential, consoleBinding, context.signal))
+        const platform = async (path, method = 'GET') => platformData(await bootstrap(`${PLATFORM}/api${path}`, method, credential, consoleBinding, context.signal), adapters)
         await platform('/user/self')
         if (keyProfile === 'plan') {
           const subscription = await platform('/user/agentplan/subscription')
@@ -93,7 +101,7 @@ export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now
       check(context?.signal); const ref = readScope(input, context)
       if (typeof context.transport?.requestJson !== 'function') fail('AGNES_TRANSPORT_REQUIRED')
       const result = await context.transport.requestJson({ requestId: context.requestId ?? 'agnes-models', transport: 'http', url: `${API}/v1/models`, method: 'GET', headers: jsonHeaders, credentialRef: clone(context.credentialRef) }, { signal: context.signal, timeoutMs: 15000, maxJsonBytes: 2097152, retry: { maxAttempts: 1 } })
-      check(context.signal); return parseModels(payload(result), ref)
+      check(context.signal); return parseModels(payload(result, adapters), ref, adapters.models?.normalize)
     },
     async 'models.refresh'(input, context) { return methods['models.list'](input, context) },
     async 'usage.read'(input, context) {
@@ -106,8 +114,14 @@ export function createAgnesHostServices({ authPorts = {}, clock = () => Date.now
         const data = {}, failures = []
         const ids = credential.secrets.keyProfile === 'plan' ? ['legacy', 'agent'] : ['balance']
         const read = async id => {
-          try { data[id] = platformData(await context.transport.requestJson({ requestId: context.requestId ?? `agnes-${id}`, transport: 'http', url: `${PLATFORM}${consolePaths[id]}`, method: 'GET', headers: consoleHeaders, credentialRef: clone(context.credentialRef) }, { signal, timeoutMs: 15000, maxJsonBytes: 1048576, retry: { maxAttempts: 1 } })) }
-          catch (error) { if (signal?.aborted) fail('AGNES_CANCELLED'); failures.push(error?.code === 'AGNES_CONSOLE_REJECTED' || error?.status === 401 || error?.status === 403 ? 'AGNES_CONSOLE_REJECTED' : 'AGNES_USAGE_READ_FAILED') }
+          try { data[id] = platformData(await context.transport.requestJson({ requestId: context.requestId ?? `agnes-${id}`, transport: 'http', url: `${PLATFORM}${consolePaths[id]}`, method: 'GET', headers: consoleHeaders, credentialRef: clone(context.credentialRef) }, { signal, timeoutMs: 15000, maxJsonBytes: 1048576, retry: { maxAttempts: 1 } }), adapters) }
+          catch (error) {
+            if (signal?.aborted) fail('AGNES_CANCELLED')
+            const status = error?.status
+            const shared = [401, 403, 429].includes(status) ? adapters.errors?.map?.({ status }, { status }) : null
+            failures.push(error?.code === 'AGNES_CONSOLE_REJECTED' || ['AUTH_EXPIRED', 'PERMISSION_DENIED'].includes(shared?.code) || status === 401 || status === 403
+              ? 'AGNES_CONSOLE_REJECTED' : 'AGNES_USAGE_READ_FAILED')
+          }
         }
         await Promise.all(ids.map(read)); if (data.agent) await read('credits'); check(signal)
         const result = parseUsage(data, ref, clock())

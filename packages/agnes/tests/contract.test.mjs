@@ -3,8 +3,15 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { createPlugin } from '../main.mjs'
-import { createAgnesHostServices } from '../host.mjs'
+import { createAgnesHostServices as createAgnesHostServicesRaw } from '../host.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 import { PACKAGE_ID, VERSION, prepareChat } from '../protocol.mjs'
+
+const createAgnesHostServices = options => {
+  const adapters = options?.adapters ?? {}
+  return createAgnesHostServicesRaw({ ...options, adapters: { ...adapters, models: { normalize: normalizeModels, ...adapters.models } } })
+}
 
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'agnes', providerId: 'agnes', accountId: 'fixture' }
@@ -114,6 +121,27 @@ test('Agnes upstream console refusal produces a typed usage error', async t => {
   assert.equal(usage.state, 'error')
   assert.equal(usage.error.code, 'AGNES_CONSOLE_REJECTED')
   assert.equal(usage.extensions.apiCredentialKept, true)
+})
+
+test('Agnes uses status-only HTTP categories while retaining business-code semantics', async t => {
+  const mapped = []
+  const host = createAgnesHostServices({
+    clock: () => 100,
+    authPorts: { withCredential: async (_ref, operation, options) => operation({ credential: { secrets: { consoleToken: 'fixture-console' } }, signal: options.signal }) },
+    adapters: { errors: { map(error, options) { mapped.push({ status: options.status, code: error.code }); return mapAdapterError(error, options) } } },
+  })
+  t.after(() => host.close())
+  const ctx = context()
+  ctx.transport = { async requestJson() { throw Object.assign(new Error('private HTTP detail'), { status: 429, code: 'AUTH_EXPIRED' }) } }
+  const limited = await host.services.read.methods['usage.read']({ accountRef }, ctx)
+  assert.equal(limited.error.code, 'AGNES_USAGE_READ_FAILED')
+  ctx.transport = { async requestJson() { throw Object.assign(new Error('private HTTP detail'), { status: 403 }) } }
+  const denied = await host.services.read.methods['usage.read']({ accountRef }, ctx)
+  assert.equal(denied.error.code, 'AGNES_CONSOLE_REJECTED')
+  ctx.transport = { async requestJson() { return { code: 403 } } }
+  const businessRefusal = await host.services.read.methods['usage.read']({ accountRef }, ctx)
+  assert.equal(businessRefusal.error.code, 'AGNES_CONSOLE_REJECTED')
+  assert.deepEqual(mapped, [{ status: 429, code: undefined }, { status: 403, code: undefined }])
 })
 
 test('Agnes missing host ports fail explicitly when their operation is invoked', async t => {

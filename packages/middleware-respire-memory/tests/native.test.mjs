@@ -11,11 +11,10 @@ const request = { model: 'fixture', messages: [{ role: 'system', content: 'priva
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Keep the current design.' } }] }
 const memoryId = '11111111-1111-4111-8111-111111111111', runtimeOrigins = ['http://127.0.0.1:15169', 'http://[::1]:15169'], generationBase = 'https://generation.fixture.invalid/v1'
 function harness(configuration = {}, initial = {}) {
-  const calls = [], operations = [], privateValues = initial.privateValues ?? new Map(), saved = initial.saved ?? { revision: 0, value: null }, diaries = new Map(), regular = new Map([[memoryId, { id: memoryId, title: 'Design decision', content: 'Use the native host.', kind: 'decision', project: 'demo', updated_at: 'v1' }]])
+  const calls = [], mappedErrors = [], operations = [], privateValues = initial.privateValues ?? new Map(), saved = initial.saved ?? { revision: 0, value: null }, diaries = new Map(), regular = new Map([[memoryId, { id: memoryId, title: 'Design decision', content: 'Use the native host.', kind: 'decision', project: 'demo', updated_at: 'v1' }]])
   let activeAccount = 'first', badReadback = false, modeReadonly = false, invalidEnvelope = false, modelStep = 0, onGenerate, now = 100, lastDiaryId
   const tool = (command, args) => ({ role: 'assistant', content: null, tool_calls: [{ id: 'call-' + modelStep, type: 'function', function: { name: 'respire_memory', arguments: JSON.stringify({ command, args }) } }] })
-  const ports = { async bootstrapJson(plan, options) {
-    calls.push({ plan, options })
+  const respond = async (plan, options) => {
     if (plan.endpointId === 'respire.generation') {
       operations.push('generation'); modelStep++
       const custom = onGenerate ? await onGenerate({ step: modelStep, plan, options, tool, lastDiaryId, regular }) : null
@@ -37,10 +36,21 @@ function harness(configuration = {}, initial = {}) {
     if (command === 'diary-fragment') { const text = diaries.get(args[1]); doc = { status: 'ok', details: { items: badReadback ? [] : [{ source_id: args[1], text, fragment_id: 'fragment', source_version: 'v1', truncated: false, start: 0, end: [...text].length }] } } }
     if (!doc) throw new Error('Unexpected command ' + command)
     return { v: 1, id: invalidEnvelope ? 'mismatch' : plan.body.id, ok: true, exit: 0, envelope: doc }
-  } }
-  const factoryOptions = { configuration, approvedOrigins: [...runtimeOrigins, 'https://generation.fixture.invalid'], clock: () => now, settings: { async read() { return structuredClone(saved) }, async compareAndSwap(revision, value) { if (revision !== saved.revision) throw new Error('REVISION_CONFLICT'); saved.value = structuredClone(value); return { revision: ++saved.revision, value } } }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { assert.ok(value === null || value.length <= 65536); operations.push('set:' + name); if (value === null) privateValues.delete(name); else privateValues.set(name, value) } }, authPorts: ports }
+  }
+  const ports = { http: { async json(url, requestOptions) {
+    const target = new URL(url), endpointId = target.pathname === '/api/rpc' ? 'respire.runtime' : 'respire.generation'
+    const plan = { endpointId, body: JSON.parse(requestOptions.body) }
+    const credential = endpointId === 'respire.generation' && requestOptions.headers.authorization
+      ? { secrets: { generationKey: requestOptions.headers.authorization.replace(/^Bearer\s+/i, '') } }
+      : { secrets: {} }
+    const options = { credential, signal: requestOptions.signal, timeoutMs: requestOptions.timeoutMs, maxResponseBytes: requestOptions.maxResponseBytes }
+    calls.push({ plan, options, url, requestOptions })
+    const result = await respond(plan, options)
+    return { status: 200, headers: {}, body: result }
+  } }, errors: { map(error) { mappedErrors.push(error); return error } } }
+  const factoryOptions = { configuration, approvedOrigins: [...runtimeOrigins, 'https://generation.fixture.invalid'], clock: () => now, settings: { async read() { return structuredClone(saved) }, async compareAndSwap(revision, value) { if (revision !== saved.revision) throw new Error('REVISION_CONFLICT'); saved.value = structuredClone(value); return { revision: ++saved.revision, value } } }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { assert.ok(value === null || value.length <= 65536); operations.push('set:' + name); if (value === null) privateValues.delete(name); else privateValues.set(name, value) } }, adapters: ports }
   let host = createRespireMemoryHostServices(factoryOptions)
-  return { get host() { return host }, calls, operations, privateValues, saved, diaries, tool, async restart() { await host.close(); host = createRespireMemoryHostServices(factoryOptions); await host.initialize() }, rpc(method, input) { return host.services.pages.rpc({ pageId: 'settings', method, input }, owner) }, account(value) { activeAccount = value }, badReadback(value = true) { badReadback = value }, readonly(value = true) { modeReadonly = value }, invalid(value = true) { invalidEnvelope = value }, generation(fn) { onGenerate = fn }, tick() { now += 10000 }, recall(body = request, extra = {}) { return host.services.hooks.handle({ type: 'messages', payload: body }, { ...ctx, ...extra }) }, capture(body = request, reply = response, extra = {}) { return host.services.hooks.handle({ type: 'response', payload: { request: body, response: reply } }, { ...ctx, success: true, ...extra }) } }
+  return { get host() { return host }, calls, mappedErrors, operations, privateValues, saved, diaries, tool, async restart() { await host.close(); host = createRespireMemoryHostServices(factoryOptions); await host.initialize() }, rpc(method, input) { return host.services.pages.rpc({ pageId: 'settings', method, input }, owner) }, account(value) { activeAccount = value }, badReadback(value = true) { badReadback = value }, readonly(value = true) { modeReadonly = value }, invalid(value = true) { invalidEnvelope = value }, generation(fn) { onGenerate = fn }, tick() { now += 10000 }, recall(body = request, extra = {}) { return host.services.hooks.handle({ type: 'messages', payload: body }, { ...ctx, ...extra }) }, capture(body = request, reply = response, extra = {}) { return host.services.hooks.handle({ type: 'response', payload: { request: body, response: reply } }, { ...ctx, success: true, ...extra }) } }
 }
 test('Respire is opt-in, literal-loopback scoped, and cannot trust payload origin claims', async () => {
   const h = harness(); await h.recall(); await h.capture(); assert.equal(h.calls.length, 0)
@@ -81,6 +91,7 @@ test('Respire model archival performs restricted memory tools and exact source d
   h.privateValues.set('generationKey', JSON.stringify({ endpoint: generationBase, key: 'private-generation-fixture' }))
   await h.recall(); await h.capture(); const load = await h.rpc('settings.load'); assert.equal(load.receipts.at(-1).status, 'completed'); assert.equal(h.diaries.size, 1)
   const generations = h.calls.filter(row => row.plan.endpointId === 'respire.generation'); assert.equal(generations.length, 3); assert.equal(generations[0].plan.body.model, 'archive-model'); assert.equal(generations[0].options.credential.secrets.generationKey, 'private-generation-fixture')
+  assert.equal(generations[0].url, 'https://generation.fixture.invalid/v1/chat/completions'); assert.equal(generations[0].requestOptions.method, 'POST'); assert.equal(generations[0].requestOptions.headers.authorization, 'Bearer private-generation-fixture'); assert.equal(generations[0].requestOptions.maxResponseBytes, 1024 * 1024)
   assert.doesNotMatch(JSON.stringify(load), /private-generation-fixture|private system instructions/); assert.ok(generations.every(row => row.options.timeoutMs <= 120000)); assert.equal(h.host.requestProfiles['respire.generation'].path, '/v1/chat/completions')
 })
 test('Respire archival encrypts an existing record backup before update and requires verified readback plus a diary', async () => {

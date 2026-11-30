@@ -2,20 +2,25 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 const ref = { packageId: 'copilot', providerId: 'github-copilot', accountId: 'one' }
 const credentialRef = { id: 'cred', revision: 1 }
 const ctx = { packageId: 'copilot', artifactDigest: 'b'.repeat(64), accountRef: ref, credentialRef, expectedRevision: 1, signal: new AbortController().signal }
 const auth = (input = {}) => ({ transactionId: 'transaction', nonce: 'n'.repeat(24), method: { id: 'device-code' }, input, signal: ctx.signal })
 const p = () => import('../protocol.mjs')
 const h = () => import('../host.mjs')
+const catalogModels = async (payload, accountRef, domain) => {
+  const protocol = await p()
+  return normalizeModels(protocol.parseModels(payload, accountRef, domain), { providerId: protocol.PROVIDER_ID, accountRef, operationKinds: ['chat', 'responses'], source: protocol.SOURCE, idFor: (_row, id) => `${protocol.PROVIDER_ID}/${id}` })
+}
 const catalog = { data: [{ id: 'server-model', name: 'Server model', model_picker_enabled: true, capabilities: { type: 'chat', supports: { tool_calls: true, vision: true }, limits: { max_context_window_tokens: 32000, max_output_tokens: 4000 } }, supported_endpoints: ['/chat/completions', '/responses'] }, { id: 'disabled', model_picker_enabled: false }] }
 
 test('Copilot catalog maps only service-supplied capabilities and capacities', async () => {
-  const rows = (await p()).parseModels(catalog, ref)
+  const rows = await catalogModels(catalog, ref)
   assert.equal(rows.length, 1); assert.equal(rows[0].contextWindow, 32000)
   assert.deepEqual(rows[0].operationKinds, ['chat', 'responses']); assert.equal(rows[0].tools, true)
   assert.equal(validateContract('ModelDescriptor', rows[0]).ok, true)
-  const unknown = (await p()).parseModels({ data: [{ id: 'new', capabilities: { type: 'chat' } }] }, ref)[0]
+  const unknown = (await catalogModels({ data: [{ id: 'new', capabilities: { type: 'chat' } }] }, ref))[0]
   assert.equal(unknown.contextWindow, null); assert.equal(unknown.maxOutput, null); assert.equal(unknown.tools, null)
 })
 
@@ -86,6 +91,19 @@ test('Copilot deployment is strictly configured and refresh failure distinguishe
   const refused = createCopilotHostServices({ authPorts: { bootstrapJson: async () => ({ status: 401 }) } })
   await assert.rejects(refused.adapter.refresh({ credential: { secrets: { githubToken: 'github', githubDomain: 'github.com' } }, signal: ctx.signal }), { code: 'COPILOT_GITHUB_OAUTH_EXPIRED' })
   await assert.rejects(host.adapter.begin(auth({ enterpriseUrl: 'acme.ghe.com' })), /DEPLOYMENT/)
+})
+
+test('Copilot bootstrap uses the shared error mapper and preserves package auth codes', async () => {
+  const { createCopilotHostServices } = await h(), mapped = []
+  const adapters = { errors: { map(error, context) {
+    mapped.push({ status: context.status, code: error.code })
+    return { code: context.status === 401 ? 'AUTH_EXPIRED' : 'PERMISSION_DENIED', status: context.status, kind: context.status === 401 ? 'auth' : 'permission' }
+  } } }
+  const unauthorized = createCopilotHostServices({ adapters, authPorts: { bootstrapJson: async () => ({ status: 401 }) } })
+  await assert.rejects(unauthorized.adapter.refresh({ credential: { secrets: { githubToken: 'github', githubDomain: 'github.com' } }, signal: ctx.signal }), { code: 'COPILOT_GITHUB_OAUTH_EXPIRED' })
+  const refused = createCopilotHostServices({ adapters, authPorts: { bootstrapJson: async () => ({ status: 403 }) } })
+  await assert.rejects(refused.adapter.refresh({ credential: { secrets: { githubToken: 'github', githubDomain: 'github.com' } }, signal: ctx.signal }), { code: 'COPILOT_SEAT_OR_UPSTREAM_REFUSED' })
+  assert.deepEqual(mapped.map(row => row.status), [401, 403])
 })
 
 test('Copilot private beforeRequest requests single-flight host refresh near inference expiry', async () => {

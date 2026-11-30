@@ -16,7 +16,8 @@ export function decryptCallback(privateKey, ciphertext) {
   if (!plain) fail('ZED_CALLBACK_DECRYPTION_FAILED')
   try { return token(new TextDecoder('utf-8', { fatal: true }).decode(plain)) } catch { fail('ZED_CALLBACK_DECRYPTION_FAILED') }
 }
-export function createZedHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
+export function createZedHostServices(ports = {}) {
+  const { authPorts = {}, clock = () => Date.now(), adapters } = ports
   const caches = new Map(), salt = randomBytes(32).toString('hex'); let closed = false
   const requestProfiles = {
     'zed.me': { origin: CLOUD, path: '/client/users/me', method: 'GET', signerId: 'zed-account' },
@@ -130,5 +131,12 @@ export function createZedHostServices({ authPorts = {}, clock = () => Date.now()
     await authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision })
     return { retry: true }
   }
-  return { adapter, requestProfiles, credentialBindings: [], beforeRequest, onRequestFailure, signers: { 'zed-account': (draft, context) => signer('zed-account', draft, context), 'zed-model': (draft, context) => signer('zed-model', draft, context) }, responseTransforms: { 'zed-ndjson': transformZedStream }, onHttpFailure({ status }) { return { code: status === 402 ? 'ZED_QUOTA' : status === 401 ? 'ZED_MODEL_TOKEN_EXPIRED' : status === 429 ? 'ZED_RATE_LIMIT' : 'ZED_UPSTREAM', message: 'Zed rejected the request.', stage: 'request', retryable: status >= 500, details: { status } } }, services: { read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } } }, close() { closed = true; caches.clear() } }
+  const onHttpFailure = ({ status }) => {
+    const mapper = adapters?.errors?.map ?? adapters?.errors?.mapAdapterError
+    if (typeof mapper !== 'function') fail('ZED_ERROR_ADAPTER_REQUIRED')
+    const mapped = mapper(new Error('Zed upstream request failed'), { status })
+    const code = mapped.code === 'BILLING_REQUIRED' ? 'ZED_QUOTA' : mapped.code === 'AUTH_EXPIRED' ? 'ZED_MODEL_TOKEN_EXPIRED' : mapped.code === 'RATE_LIMITED' ? 'ZED_RATE_LIMIT' : 'ZED_UPSTREAM'
+    return { code, message: 'Zed rejected the request.', stage: 'request', retryable: status >= 500, details: { status } }
+  }
+  return { adapter, requestProfiles, credentialBindings: [], beforeRequest, onRequestFailure, signers: { 'zed-account': (draft, context) => signer('zed-account', draft, context), 'zed-model': (draft, context) => signer('zed-model', draft, context) }, responseTransforms: { 'zed-ndjson': (source, options) => transformZedStream(source, { ...options, adapters, strictJsonl: true }) }, onHttpFailure, services: { read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } } }, close() { closed = true; caches.clear() } }
 }

@@ -1,5 +1,5 @@
 import os from 'node:os'
-import { ID, BASE, MENU, USAGE, REFRESH, fail, record, scope, parseModels, parseUsage } from './protocol.mjs'
+import { ID, BASE, MENU, USAGE, REFRESH, MODEL_SOURCE, fail, record, scope, parseModels, parseUsage } from './protocol.mjs'
 const safe = (value, required = true) => {
   if (!required && (value === undefined || value === '')) return null
   if (typeof value !== 'string' || !value || value.length > 65536 || /[\u0000-\u001f\u007f]/.test(value)) fail('KIMI_WORK_IMPORT_INVALID')
@@ -9,7 +9,8 @@ const ascii = value => String(value).replace(/[^\x20-\x7e]/g, '').slice(0, 256) 
 const platformName = platform => platform === 'darwin' ? 'mac' : platform === 'win32' ? 'windows' : 'web'
 export function tokenClaims(value) { try { const claims = JSON.parse(Buffer.from(value.split('.')[1], 'base64url')); return record(claims) ? claims : {} } catch { return {} } }
 const expiry = token => { const value = Number(tokenClaims(token).exp) * 1000; return Number.isSafeInteger(value) && value > 0 ? value : null }
-export function createKimiWorkHostServices({ authPorts = {}, clock = () => Date.now(), configuration = {} } = {}) {
+export function createKimiWorkHostServices(ports = {}) {
+  const { authPorts = {}, clock = () => Date.now(), configuration = {}, adapters } = ports
   const platform = configuration.platform ?? process.platform, modelsCache = new Map()
   const webHeaders = { 'user-agent': 'kimi-code-cli/0.36.0', 'x-msh-platform': platformName(platform), 'x-msh-version': '3.2.20', 'r-timezone': configuration.timezone ?? 'Asia/Shanghai' }
   const workHeaders = { 'user-agent': 'kimi-code-cli/0.36.0', 'x-msh-platform': 'kimi-code-cli', 'x-msh-version': '0.36.0', 'x-msh-daimon-version': '0.6.10', 'x-msh-device-model': ascii(`${os.type()} ${os.release()} ${os.arch()}`), 'x-msh-device-name': ascii(os.hostname()), 'x-msh-os-version': ascii(os.release()) }
@@ -55,7 +56,10 @@ export function createKimiWorkHostServices({ authPorts = {}, clock = () => Date.
     const [gateway, menu] = await Promise.allSettled([gatewayPromise, menuPromise])
     if (signal?.aborted) fail('CANCELLED')
     if (gateway.status === 'rejected' && menu.status === 'rejected') throw gateway.reason
-    const rows = parseModels(gateway.status === 'fulfilled' ? gateway.value : null, menu.status === 'fulfilled' ? menu.value : null, accountRef)
+    const mapped = parseModels(gateway.status === 'fulfilled' ? gateway.value : null, menu.status === 'fulfilled' ? menu.value : null, accountRef)
+    const normalize = adapters?.models?.normalize
+    if (typeof normalize !== 'function') fail('KIMI_WORK_MODEL_ADAPTER_REQUIRED')
+    const rows = normalize(mapped, { providerId: ID, accountRef, operationKinds: ['chat'], source: MODEL_SOURCE, idFor: (_row, id) => `${ID}/${id}` }).map(row => ({ ...row, pricing: null }))
     modelsCache.set(JSON.stringify(accountRef), rows); return rows
   }
   async function refreshCredential({ credential, accountRef, signal }) {
