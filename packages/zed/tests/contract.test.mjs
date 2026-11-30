@@ -189,6 +189,36 @@ test('strict Zed JSONL rejects nonempty colon, hash and double-slash comment lin
   }
 })
 
+test('strict Zed JSONL rejects non-JSON NBSP prefixes without losing earlier records', async () => {
+  const prefix = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'valid-before-nbsp' } } }) + '\n'
+  const bad = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'invalid-after-nbsp' } } }) + '\n' + JSON.stringify({ status: 'stream_ended' }) + '\n'
+  const outcomes = [
+    await streamParts([prefix + '\u00a0' + bad]),
+    await streamParts([prefix, Buffer.from([0xc2]), Buffer.concat([Buffer.from([0xa0]), Buffer.from(bad)])]),
+  ]
+  for (const outcome of outcomes) {
+    assert.match(outcome.text, /valid-before-nbsp/)
+    assert.doesNotMatch(outcome.text, /invalid-after-nbsp/)
+    assert.equal(outcome.error?.code, 'ZED_INVALID_STREAM_FRAME')
+    assert.equal(outcome.error?.status, 502)
+  }
+})
+
+test('strict Zed JSONL accepts a BOM only at the start of the stream', async () => {
+  const prefix = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'valid-before-bom' } } }) + '\n'
+  const bad = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'invalid-after-bom' } } }) + '\n' + JSON.stringify({ status: 'stream_ended' }) + '\n'
+  const outcomes = [
+    await streamParts([prefix + '\uFEFF' + bad]),
+    await streamParts([prefix, Buffer.from([0xef]), Buffer.from([0xbb]), Buffer.from([0xbf]), bad]),
+  ]
+  for (const outcome of outcomes) {
+    assert.match(outcome.text, /valid-before-bom/)
+    assert.doesNotMatch(outcome.text, /invalid-after-bom/)
+    assert.equal(outcome.error?.code, 'ZED_INVALID_STREAM_FRAME')
+    assert.equal(outcome.error?.status, 502)
+  }
+})
+
 test('a same-chunk bad line is reported after earlier complete text records', async () => {
   const row = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'visible-before-bad-line' } } }) + '\n'
   for (const outcome of [await streamParts([row, '# bad\n']), await streamParts([row + '# bad\n'])]) {
@@ -231,6 +261,23 @@ test('strict Zed JSONL still rejects a row one byte above 4MiB', async () => {
   const outcome = await streamParts([withEndStatus(exactLimitTextRecord(jsonlLimit + 1))])
   assert.equal(outcome.error?.code, 'ZED_FRAME_TOO_LARGE')
   assert.equal(outcome.error?.status, 502)
+})
+
+test('an unframed oversized JSONL row is rejected before reading another upstream chunk', async () => {
+  let reads = 0
+  const source = {
+    [Symbol.asyncIterator]() {
+      return {
+        async next() {
+          reads++
+          return reads === 1 ? { done: false, value: Buffer.alloc(jsonlLimit + 1, 0x20) } : { done: true }
+        },
+      }
+    },
+  }
+  const output = streamHost.responseTransforms['zed-ndjson'](source, { responseProtocol: 'anthropic-messages', signal })
+  await assert.rejects(output[Symbol.asyncIterator]().next(), { code: 'ZED_FRAME_TOO_LARGE', status: 502 })
+  assert.equal(reads, 1)
 })
 
 test('Zed maps shared HTTP categories back to stable package error codes', () => {

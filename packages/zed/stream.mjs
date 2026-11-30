@@ -44,10 +44,7 @@ async function* sourceChunks(source, signal) {
 }
 async function* strictJsonlSource(source, signal) {
   const maxLineBytes = 4 * 1024 * 1024
-  // Allow the stream-leading UTF-8 BOM through this raw-byte precheck. The
-  // shared JSONL decoder strips that BOM and enforces the effective 4 MiB cap.
-  const maxRawLineBytes = maxLineBytes + 3
-  let lineParts = [], lineLength = 0
+  let lineParts = [], lineLength = 0, firstLine = true
   const joinLine = (parts, length) => {
     if (!parts.length) return new Uint8Array(0)
     if (parts.length === 1) return parts[0]
@@ -55,17 +52,35 @@ async function* strictJsonlSource(source, signal) {
     for (const part of parts) { joined.set(part, offset); offset += part.byteLength }
     return joined
   }
+  const leadingBomBytes = parts => {
+    if (!firstLine) return 0
+    const signature = [0xef, 0xbb, 0xbf]
+    let matched = 0
+    for (const part of parts) {
+      for (const byte of part) {
+        if (byte !== signature[matched]) return 0
+        if (++matched === signature.length) return signature.length
+      }
+    }
+    return 0
+  }
+  const assertLineLimit = (parts, length) => {
+    if (length > maxLineBytes + leadingBomBytes(parts)) fail('ZED_FRAME_TOO_LARGE', 502)
+  }
   const appendLinePart = part => {
     if (!part.byteLength) return
     lineLength += part.byteLength
-    if (lineLength > maxRawLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
     lineParts.push(new Uint8Array(part))
     if (lineParts.length > 64) lineParts = [joinLine(lineParts, lineLength)]
+    assertLineLimit(lineParts, lineLength)
   }
-  const inspectLine = bytes => {
+  const inspectLine = (bytes, isFirstLine) => {
     let text
-    try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
+    try { text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
+    if (isFirstLine && text.startsWith('\uFEFF')) text = text.slice(1)
+    const jsonTrimmed = text.replace(/^[\t ]+|[\t ]+$/g, '')
     const trimmed = text.trim()
+    if (trimmed !== jsonTrimmed) fail('ZED_INVALID_STREAM_FRAME', 502)
     if (trimmed.startsWith(':') || trimmed.startsWith('#') || trimmed.startsWith('//')) fail('ZED_INVALID_STREAM_FRAME', 502)
   }
   for await (const chunk of sourceChunks(source, signal)) {
@@ -76,9 +91,10 @@ async function* strictJsonlSource(source, signal) {
     for (let index = 0; index < bytes.length; index++) {
       if (bytes[index] !== 10 && bytes[index] !== 13) continue
       const current = bytes.subarray(start, index), lineLengthNow = lineLength + current.byteLength
-      if (lineLengthNow > maxRawLineBytes) fail('ZED_FRAME_TOO_LARGE', 502)
       const parts = current.byteLength ? [...lineParts, current] : lineParts
-      inspectLine(joinLine(parts, lineLengthNow))
+      assertLineLimit(parts, lineLengthNow)
+      inspectLine(joinLine(parts, lineLengthNow), firstLine)
+      firstLine = false
       for (const part of lineParts) yield part
       lineParts = []; lineLength = 0
       if (current.byteLength) yield current
