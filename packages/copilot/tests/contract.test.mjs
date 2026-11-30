@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 import { createPlugin } from '../main.mjs'
 import { createCopilotHostServices } from '../host.mjs'
 import { PACKAGE_ID, PROVIDER_ID, VERSION, HEADERS, prepareRequest } from '../protocol.mjs'
@@ -73,7 +74,7 @@ test('Copilot rejects invalid model identifiers', () => {
 })
 
 test('Copilot models.list exposes service-supplied models compatible with manifest operations', async t => {
-  const host = createCopilotHostServices()
+  const host = createCopilotHostServices({ adapters: { models: { normalize: normalizeModels } } })
   t.after(() => host.close())
   const ctx = context(), calls = []
   ctx.transport = { async requestJson(plan, options) { calls.push({ plan, options }); return { status: 200, data: { data: [{ id: 'live-model', supported_endpoints: ['/chat/completions', '/responses'], capabilities: { supports: { tool_calls: true }, limits: { max_context_window_tokens: 32000, max_output_tokens: 4000 } } }, { id: 'hidden', model_picker_enabled: false }] } } } }

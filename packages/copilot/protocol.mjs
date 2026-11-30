@@ -28,18 +28,17 @@ const capacity = n => Number.isSafeInteger(n) && n > 0 ? n : null
 export function parseModels(payload, accountRef, domain = 'github.com') {
   scope(accountRef); domain = normalizeDomain(domain)
   if (!Array.isArray(payload?.data)) fail('COPILOT_MODEL_CATALOG_INVALID')
-  const rows = [], seen = new Set()
+  const rows = []
   for (const row of payload.data) {
     if (typeof row?.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._/:+-]{0,255}$/.test(row.id)) fail('COPILOT_MODEL_CATALOG_INVALID')
-    if (row.model_picker_enabled === false || seen.has(row.id)) continue
+    if (row.model_picker_enabled === false) continue
     const caps = record(row.capabilities) ? row.capabilities : {}, supports = record(caps.supports) ? caps.supports : {}
     const endpoints = Array.isArray(row.supported_endpoints) ? row.supported_endpoints : []
     const operationKinds = []
     if (endpoints.includes('/chat/completions') || (!endpoints.length && caps.type === 'chat')) operationKinds.push('chat')
     if (endpoints.includes('/responses')) operationKinds.push('responses')
     if (!operationKinds.length) continue
-    seen.add(row.id)
-    rows.push({ id: `${PROVIDER_ID}/${row.id}`, upstreamId: row.id, name: typeof row.name === 'string' ? row.name.slice(0, 200) : row.id, providerId: PROVIDER_ID, accountRef: clone(accountRef), operationKinds, contextWindow: capacity(caps.limits?.max_context_window_tokens), maxOutput: capacity(caps.limits?.max_output_tokens), inputModalities: supports.vision === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: typeof supports.tool_calls === 'boolean' ? supports.tool_calls : null, source: clone(SOURCE), extensions: { copilotDomain: domain, ...(typeof row.policy?.state === 'string' ? { policyState: row.policy.state } : {}) } })
+    rows.push({ id: row.id, name: typeof row.name === 'string' ? row.name : row.id, operationKinds, contextWindow: capacity(caps.limits?.max_context_window_tokens), maxOutput: capacity(caps.limits?.max_output_tokens), inputModalities: supports.vision === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: typeof supports.tool_calls === 'boolean' ? supports.tool_calls : null, extensions: { copilotDomain: domain, ...(typeof row.policy?.state === 'string' ? { policyState: row.policy.state } : {}) } })
   }
   return rows
 }
