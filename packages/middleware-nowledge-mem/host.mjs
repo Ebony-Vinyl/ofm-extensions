@@ -144,7 +144,12 @@ export function createNowledgeMemHostServices({ configuration = {}, settings, pa
     }
     if (method === 'connection.test') {
       const start = clock()
-      try { const health = await call('health', undefined, undefined, ctx.signal, 5000); await call('working', undefined, live.spaceId ? { space_id: live.spaceId } : undefined, ctx.signal, 5000); return { ok: true, durationMs: clock() - start, version: typeof health?.version === 'string' ? health.version.slice(0, 128) : null } }
+      try {
+        const health = await call('health', undefined, undefined, ctx.signal, 5000)
+        const working = await call('working', undefined, live.spaceId ? { space_id: live.spaceId } : undefined, ctx.signal, 5000)
+        if (health === null || health === undefined || working === null || working === undefined) fail('NOWLEDGE_CONNECTION_UNAVAILABLE')
+        return { ok: true, durationMs: clock() - start, version: typeof health?.version === 'string' ? health.version.slice(0, 128) : null }
+      }
       catch { if (ctx.signal?.aborted) fail('CANCELLED'); return { ok: false, code: rebindRequired ? 'NOWLEDGE_REBIND_REQUIRED' : 'NOWLEDGE_CONNECTION_UNAVAILABLE', durationMs: clock() - start } }
     }
     fail('NOWLEDGE_PAGE_METHOD_DENIED')

@@ -18,7 +18,7 @@ const scope = { contract: 'ofm-native-mechanism/1', packageId: ID, version: VERS
 const ctx = { hostDerived: true, origin: 'local', agent: 'fixture', sessionId: 'turn', protocol: 'chat' }
 const request = { messages: [{ role: 'user', content: 'Recall the design.' }] }
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Use the native host.' } }] }
-function harness(configuration = {}, broken = false) {
+function harness(configuration = {}, broken = false, responseOverrides = {}) {
   const calls = [], mappedErrors = []
   const host = createNowledgeMemHostServices({ configuration, clock: () => 100,
     packageSecrets: { async withValue(_name, operation) { return operation(null) } },
@@ -31,6 +31,8 @@ function harness(configuration = {}, broken = false) {
       if (broken) throw new Error('fixture upstream failure')
       if (endpointId === 'nmem.search') return { status: 200, headers: {}, body: [{ memory: { title: 'Design', content: 'Keep the native host.' } }] }
       if (endpointId === 'nmem.bundle') return { status: 200, headers: {}, body: { rendered_markdown: 'Owner context' } }
+      if (endpointId === 'nmem.health') return responseOverrides.health ?? { status: 200, headers: {}, body: { version: 'fixture-version' } }
+      if (endpointId === 'nmem.working') return responseOverrides.working ?? { status: 200, headers: {}, body: { content: 'Working memory' } }
       if (endpointId === 'nmem.import') return { status: 200, headers: {}, body: { success: true, failed_count: 0 } }
       throw new Error('Unexpected endpoint')
     } }, errors: { map(error) { mappedErrors.push(error); return error } } },
@@ -102,6 +104,30 @@ test('capture returns the payload while importing only the complete stripped con
   assert.deepEqual(imports[0].plan.body.messages, [{ role: 'user', content: 'Recall the design.' }, { role: 'assistant', content: 'Use the native host.' }])
   assert.equal(imports[0].plan.body.source, 'ofm')
   assert.match(imports[0].plan.body.thread_id, /^ofm-[a-f0-9]{32}$/)
+})
+
+test('connection.test rejects empty JSON responses from either GET and accepts valid JSON from both', async t => {
+  const emptyResponses = [
+    { health: { status: 200, headers: {}, body: null } },
+    { health: { status: 204, headers: {}, body: null } },
+    { working: { status: 200, headers: {}, body: null } },
+    { working: { status: 204, headers: {}, body: null } },
+  ]
+  for (const responses of emptyResponses) {
+    const h = harness({}, false, responses); t.after(() => h.host.close())
+    const result = await h.host.services.pages.rpc({ pageId: 'settings', method: 'connection.test' }, { owner: true })
+    assert.equal(result.ok, false)
+    assert.equal(result.code, 'NOWLEDGE_CONNECTION_UNAVAILABLE')
+  }
+
+  const h = harness({}, false, {
+    health: { status: 200, headers: {}, body: { version: 'health-json' } },
+    working: { status: 200, headers: {}, body: { content: 'working-json' } },
+  }); t.after(() => h.host.close())
+  const result = await h.host.services.pages.rpc({ pageId: 'settings', method: 'connection.test' }, { owner: true })
+  assert.equal(result.ok, true)
+  assert.equal(result.version, 'health-json')
+  assert.deepEqual(h.calls.map(row => row.plan.endpointId), ['nmem.health', 'nmem.working'])
 })
 
 test('untrusted callers, incomplete replies and upstream errors do not disclose or mutate input', async t => {
