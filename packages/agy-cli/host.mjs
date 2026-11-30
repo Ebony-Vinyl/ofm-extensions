@@ -23,7 +23,7 @@ function resultContent(message) {
   return { content: content.length ? content : [{ type: 'text', text: '(no output)' }], isError: message.is_error === true }
 }
 /** All executable selection, private home access, and child I/O are supplied by the trusted host. */
-export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, clock = () => Date.now() } = {}) {
+export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, adapters = {}, clock = () => Date.now() } = {}) {
   let closed = false
   const logins = new Map(), sessions = new Map(), active = new Set(), catalogs = new Map(), modelFlights = new Map(), accountLocks = new Map(), executing = new Set()
   function open(signal) { if (closed || signal?.aborted) fail(signal?.aborted ? 'AGY_CANCELLED' : 'AGY_CLOSED') }
@@ -89,7 +89,7 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
       if (!session?.sessionId) fail('AGY_NO_SESSION_ID')
       record.session = session
       // No static fallback: account eligibility and the actual offered catalog must both succeed.
-      parseModels(session, record.initial.agentCapabilities ?? {}, context.accountRef, clock())
+      parseModels(session, record.initial.agentCapabilities ?? {}, context.accountRef, clock(), adapters.models?.normalize)
       return record
     } catch (cause) { await dropSession(record); throw cause }
     finally { context.signal?.removeEventListener('abort', abort) }
@@ -171,7 +171,7 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
     if (modelFlights.has(key)) return clone(await modelFlights.get(key))
     const task = withAccountLock(input.accountRef, context.signal, () => privateAccount(context, async credential => {
       const record = await createSession(credential, context)
-      try { const rows = parseModels(record.session, record.initial.agentCapabilities ?? {}, input.accountRef, clock()); scope(input, context); catalogs.set(key, { rows: clone(rows), at: clock() }); return rows } finally { await dropSession(record) }
+      try { const rows = parseModels(record.session, record.initial.agentCapabilities ?? {}, input.accountRef, clock(), adapters.models?.normalize); scope(input, context); catalogs.set(key, { rows: clone(rows), at: clock() }); return rows } finally { await dropSession(record) }
     }))
     modelFlights.set(key, task); try { return clone(await task) } finally { modelFlights.delete(key) }
   }
