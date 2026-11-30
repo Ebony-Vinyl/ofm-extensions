@@ -19,9 +19,10 @@ const ctx = { hostDerived: true, origin: 'local', agent: 'fixture', sessionId: '
 const request = { model: 'fixture', messages: [{ role: 'user', content: 'Recall the design.' }] }
 const response = { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: 'Use the native host.' } }] }
 const diaryId = '22222222-2222-4222-8222-222222222222'
-function harness(configuration = {}, invalid = false, transportFails = false) {
+const generationBase = 'https://generation.fixture.invalid/v1'
+function harness(configuration = {}, invalid = false, transportFails = false, approvedOrigins = ['http://127.0.0.1:15169', 'http://[::1]:15169']) {
   const calls = [], mappedErrors = [], slots = new Map(), diaries = []
-  const host = createRespireMemoryHostServices({ configuration, clock: () => 100, randomId: () => 'fixture-rpc',
+  const host = createRespireMemoryHostServices({ configuration, approvedOrigins, clock: () => 100, randomId: () => 'fixture-rpc',
     packageSecrets: { async withValue(name, operation) { return operation(slots.get(name) ?? null) }, async set(name, value) { slots.set(name, value) } },
     adapters: { http: { async json(url, requestOptions) {
       const target = new URL(url), endpointId = target.pathname.endsWith('/api/rpc') ? 'respire.runtime' : 'respire.generation'
@@ -116,6 +117,20 @@ test('archive response hook captures an admitted complete turn and verifies its 
   const receipt = Object.values(JSON.parse(h.slots.get('journal')))[0]
   assert.deepEqual(receipt, { status: 'completed', at: 100, writeAttempted: true, records: [diaryId] })
   assert.deepEqual(h.calls.filter(row => row.plan.body.args[1].startsWith('diary-')).map(row => row.plan.body.args[1]), ['diary-search', 'diary-fragment'])
+})
+
+test('Runtime requests omit Authorization while generation uses its endpoint-bound key', async t => {
+  const approvedOrigins = ['http://127.0.0.1:15169', 'http://[::1]:15169', new URL(generationBase).origin]
+  const h = harness({ recall: true, archive: true, readOnly: false, generationBaseUrl: generationBase, generationModel: 'archive-model' }, false, false, approvedOrigins); t.after(() => h.host.close())
+  h.slots.set('generationKey', JSON.stringify({ endpoint: generationBase, key: 'private-generation-fixture' }))
+  await h.handle('messages', request)
+  await h.handle('response', { request, response }, { success: true })
+  const runtimeRequests = h.calls.filter(row => row.plan.endpointId === 'respire.runtime')
+  const generationRequests = h.calls.filter(row => row.plan.endpointId === 'respire.generation')
+  assert.ok(runtimeRequests.length > 0)
+  assert.ok(generationRequests.length > 0)
+  assert.ok(runtimeRequests.every(row => (row.requestOptions.headers.authorization ?? '') === ''))
+  assert.ok(generationRequests.every(row => row.requestOptions.headers.authorization === 'Bearer private-generation-fixture'))
 })
 
 test('untrusted input, malformed runtime replies and incomplete responses leave payloads unchanged', async t => {
