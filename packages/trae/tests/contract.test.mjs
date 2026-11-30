@@ -25,6 +25,10 @@ async function outputWhole(text, signal = new AbortController().signal) {
   const source = async function* () { yield new TextEncoder().encode(text) }
   let result = ''; for await (const chunk of streamHost.responseTransforms['trae-solo'](source(), { requestId: 'request-1', signal })) result += new TextDecoder().decode(chunk); return result
 }
+async function outputParts(parts, signal = new AbortController().signal) {
+  const source = async function* () { for (const part of parts) yield part instanceof Uint8Array ? part : new Uint8Array(part) }
+  let result = ''; for await (const chunk of streamHost.responseTransforms['trae-solo'](source(), { requestId: 'request-1', signal })) result += new TextDecoder().decode(chunk); return result
+}
 
 async function assertFirstOutputBeforeNextRead(text, expected) {
   const paused = pausedAfterFirst(text), controller = new AbortController()
@@ -107,6 +111,16 @@ test('empty data heartbeat frames are skipped', async () => {
 
 test('leading whitespace before the DONE marker is accepted', async () => {
   const done = await outputWhole('data:  [DONE]\n\n')
+  assert.match(done, /\[DONE\]/)
+})
+
+test('a complete first frame after an in-chunk UTF-8 BOM is accepted', async () => {
+  const done = await outputWhole('\uFEFFdata: [DONE]\n\n')
+  assert.match(done, /\[DONE\]/)
+})
+
+test('a UTF-8 BOM split across the first three chunks is accepted', async () => {
+  const done = await outputParts([[0xef], [0xbb], [0xbf], new TextEncoder().encode('data: [DONE]\r\n\r\n')])
   assert.match(done, /\[DONE\]/)
 })
 

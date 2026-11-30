@@ -5,6 +5,7 @@ async function* frames(bytes, signal, adapters) {
   const decode = adapters?.sse?.decodeAnthropic
   if (typeof decode !== 'function') fail('TRAE_SSE_ADAPTER_REQUIRED')
   let lineLength = 0, linePrefix = '', hasData = false, previousCr = false, completeFrames = 0
+  let checkingBom = true, bomBytes = []
   const endLine = () => {
     if (lineLength === 0) {
       if (hasData) completeFrames++
@@ -12,22 +13,35 @@ async function* frames(bytes, signal, adapters) {
     } else if ((lineLength === 4 && linePrefix === 'data') || linePrefix.startsWith('data:')) hasData = true
     lineLength = 0; linePrefix = ''
   }
+  const scanByte = byte => {
+    if (previousCr) {
+      previousCr = false
+      if (byte === 10) return
+    }
+    if (byte === 10 || byte === 13) {
+      endLine()
+      if (byte === 13) previousCr = true
+    } else {
+      if (linePrefix.length < 5) linePrefix += String.fromCharCode(byte)
+      lineLength++
+    }
+  }
+  const consumeByte = byte => {
+    if (!checkingBom) { scanByte(byte); return }
+    bomBytes.push(byte)
+    if (bomBytes[0] !== 0xef || (bomBytes.length === 2 && bomBytes[1] !== 0xbb) || (bomBytes.length === 3 && bomBytes[2] !== 0xbf)) {
+      checkingBom = false
+      for (const pending of bomBytes) scanByte(pending)
+      bomBytes = []
+    } else if (bomBytes.length === 3) {
+      checkingBom = false
+      bomBytes = []
+    }
+  }
   const tracked = async function* () {
     for await (const chunk of bytes) {
       const value = chunk instanceof Uint8Array ? chunk : chunk instanceof ArrayBuffer ? new Uint8Array(chunk) : null
-      for (const byte of value ?? []) {
-        if (previousCr) {
-          previousCr = false
-          if (byte === 10) continue
-        }
-        if (byte === 10 || byte === 13) {
-          endLine()
-          if (byte === 13) previousCr = true
-        } else {
-          if (linePrefix.length < 5) linePrefix += String.fromCharCode(byte)
-          lineLength++
-        }
-      }
+      for (const byte of value ?? []) consumeByte(byte)
       yield chunk
     }
   }
