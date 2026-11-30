@@ -118,6 +118,7 @@ test('connection.test rejects empty JSON responses from either GET and accepts v
     const result = await h.host.services.pages.rpc({ pageId: 'settings', method: 'connection.test' }, { owner: true })
     assert.equal(result.ok, false)
     assert.equal(result.code, 'NOWLEDGE_CONNECTION_UNAVAILABLE')
+    assert.deepEqual(h.calls.map(row => row.plan.endpointId), responses.health ? ['nmem.health'] : ['nmem.health', 'nmem.working'])
   }
 
   const h = harness({}, false, {
