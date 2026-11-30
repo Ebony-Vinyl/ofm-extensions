@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { assertContract } from '../../../sdk/index.mjs'
 import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
@@ -82,9 +83,25 @@ test('declaration and VM-only worker validate without any host/process imports',
 test('only supplied compatible tokens import; arbitrary refresh strings and paths cannot sign in', async () => {
   assert.equal(decodeTokenFile(JSON.stringify(tokenFile)).token.refresh_token, 'fixture-refresh')
   assert.throws(() => decodeTokenFile({ refreshToken: 'unrelated-client' }), { code: 'AGY_REQUIRES_OWN_OAUTH_TOKEN' })
+  const requirements = JSON.parse(fs.readFileSync(new URL('../helper-requirements.json', import.meta.url), 'utf8'))
+  assert.equal(requirements.state, 'NOT_READY')
   const host = createAgyCliHostServices()
   await assert.rejects(host.adapter.begin({ method: { id: 'session-json' }, transactionId: 'tx', input: { session: JSON.stringify(tokenFile) } }), { code: 'NATIVE_PROCESS_PROFILE_NOT_READY' })
   await assert.rejects(host.adapter.begin({ method: { id: 'selected-import' }, input: { selection: 'C:/Users/private-token' } }), { code: 'AGY_EXPLICIT_IMPORT_SELECTION_REQUIRED' })
+  await host.close()
+})
+test('an explicit host refusal keeps the AGY helper NOT_READY without accepting executable paths', async () => {
+  const attempted = []
+  const host = createAgyCliHostServices({ processPorts: { async open(input) {
+    attempted.push(input)
+    throw Object.assign(new Error('NATIVE_PROCESS_PROFILE_NOT_READY'), { code: 'NATIVE_PROCESS_PROFILE_NOT_READY' })
+  } } })
+  await assert.rejects(host.adapter.begin({ method: { id: 'session-json' }, transactionId: 'refused-import', input: { session: JSON.stringify(tokenFile) } }), { code: 'NATIVE_PROCESS_PROFILE_NOT_READY' })
+  assert.equal(attempted.length, 1)
+  assert.equal(attempted[0].helperId, 'agy')
+  assert.equal(attempted[0].profileId, 'acp')
+  assert.equal(Object.hasOwn(attempted[0], 'command'), false)
+  assert.equal(Object.hasOwn(attempted[0], 'executable'), false)
   await host.close()
 })
 test('catalog uses actual ACP options and no static fallback; modalities and effort are explicit', () => {
