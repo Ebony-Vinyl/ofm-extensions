@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 import { createPlugin } from '../main.mjs'
 import { createKimiWorkHostServices } from '../host.mjs'
 import { ID, VERSION, prepareRequest } from '../protocol.mjs'
@@ -79,7 +80,9 @@ test('Kimi Work rejects invalid models and adapts tool schemas without mutating 
 })
 
 test('Kimi Work models.list derives account Fast eligibility and manifest-compatible models', async t => {
-  const calls = [], host = createKimiWorkHostServices({ authPorts: {
+  let normalizeCalls = 0
+  const adapters = { models: { normalize(...args) { normalizeCalls++; return normalizeModels(...args) } } }
+  const calls = [], host = createKimiWorkHostServices({ adapters, authPorts: {
     async withCredential(ref, operation, options) {
       assert.deepEqual(ref, accountRef)
       assert.equal(options.expectedRevision, 1)
@@ -89,6 +92,7 @@ test('Kimi Work models.list derives account Fast eligibility and manifest-compat
   } })
   t.after(() => host.close())
   const rows = await host.services.read.methods['models.list']({}, context())
+  assert.equal(normalizeCalls, 1)
   assert.deepEqual(calls.map(plan => plan.endpointId).sort(), ['kimi.menu', 'kimi.models'])
   assert.deepEqual(rows.map(row => row.id), ['kimi-work/work-live', 'kimi-work/work-live-fast'])
   for (const row of rows) {

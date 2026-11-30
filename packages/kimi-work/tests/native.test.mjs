@@ -2,13 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPlugin } from '../main.mjs'
 import { createKimiWorkHostServices } from '../host.mjs'
-import { BASE, MENU, REFRESH, parseModels, parseUsage, prepareRequest, normalizeToolSchema } from '../protocol.mjs'
+import { BASE, MENU, MODEL_SOURCE, REFRESH, VERSION, parseModels, parseUsage, prepareRequest, normalizeToolSchema } from '../protocol.mjs'
+import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { validateCredential } from '../../../../dsh-our-free-model/src/plugin-platform/auth/vault.mjs'
 const ref = { packageId: 'kimi-work', providerId: 'kimi-work', accountId: 'one' }, signal = new AbortController().signal
 const jwt = (sub, exp) => 'x.' + Buffer.from(JSON.stringify({ sub, exp })).toString('base64url') + '.fixture'
 const gateway = { data: [{ id: 'work-live', context_length: 1000000, supports_image_in: true, reasoningEffortOptions: [{ effort: 'REASONING_EFFORT_STANDARD' }, { unknown: 'shape' }] }] }
 const menu = { models: [{ requestParams: { modelId: 'work-live', maxTokens: 8192, reasoningEffortOptions: [{ reasoningEffort: 'MAX' }] }, display: { displayName: 'Live Work' }, daimonModelConfig: { maxContextSize: 1000000 }, speedOptions: [{ speedValue: 'fast', available: true }] }], moreModels: [{ requestParams: { modelId: 'menu-only' }, display: { displayName: 'Menu only' }, daimonModelConfig: { capabilities: ['image_in'] } }] }
+const normalizeCatalog = (gatewayValue, menuValue, accountRef) => normalizeModels(parseModels(gatewayValue, menuValue, accountRef), { providerId: 'kimi-work', accountRef, operationKinds: ['chat'], source: MODEL_SOURCE, idFor: (_row, id) => `kimi-work/${id}` }).map(row => ({ ...row, pricing: null }))
 const bundle = () => ({ config: { credentials: { kimiCode: { baseUrl: BASE, apiKey: 'work-one' }, kimiWeb: { userId: 'user-one', accessToken: jwt('user-one', 5), refreshToken: 'member-refresh' } } }, deviceId: 'device-one' })
 const makeHost = ({ source = bundle(), renewalFails = false } = {}) => {
   const calls = [], state = { source, refreshes: 0, credential: null }
@@ -18,12 +20,12 @@ const makeHost = ({ source = bundle(), renewalFails = false } = {}) => {
     async withCredential(_ref, operation) { return operation({ credential: state.credential, signal }) },
     async refreshAccount(accountRef) { state.refreshes++; state.credential = await host.adapter.refresh({ accountRef, credential: state.credential, signal }) },
   }
-  const host = createKimiWorkHostServices({ authPorts: ports, clock: () => 10000, configuration: { platform: 'win32', timezone: 'Asia/Shanghai' } })
+  const host = createKimiWorkHostServices({ adapters: { models: { normalize: normalizeModels } }, authPorts: ports, clock: () => 10000, configuration: { platform: 'win32', timezone: 'Asia/Shanghai' } })
   return { host, calls, state }
 }
 
 test('Kimi Work live gateway/menu catalog preserves account Fast eligibility and unknown values', () => {
-  const models = parseModels(gateway, menu, ref)
+  const models = normalizeCatalog(gateway, menu, ref)
   assert.deepEqual(models.map(row => row.upstreamId), ['work-live', 'menu-only', 'work-live-fast'])
   assert.equal(models[0].contextWindow, 262144); assert.equal(models[0].maxOutput, 8192); assert.deepEqual(models[0].extensions.reasoningEfforts, ['standard'])
   assert.equal(models[1].maxOutput, null); assert.equal(models[1].contextWindow, null); assert.equal(models[2].extensions.fastOf, 'work-live')
@@ -41,7 +43,7 @@ test('Kimi Work requests preserve tools, images and tool results while adapting 
   const plan = prepareRequest(request, context); assert.deepEqual(validateContract('PreparedRequest', plan).issues, []); assert.deepEqual(plan.body.messages, input.messages); assert.equal(plan.body.model, 'work-live'); assert.equal(plan.headers.authorization, undefined)
   assert.throws(() => prepareRequest({ ...request, input: { ...input, baseURL: 'https://evil.invalid' } }, context), /PARAMETER/)
   assert.throws(() => prepareRequest({ ...request, accountRef: { ...ref, accountId: 'two' } }, context), /SCOPE/)
-  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'kimi-work' }); assert.equal(typeof plugin.providers['kimi-work']['request.prepare'], 'function')
+  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'kimi-work', version: VERSION }); assert.equal(typeof plugin.providers['kimi-work']['request.prepare'], 'function')
 })
 
 test('Kimi Work quota has one shared monthly window and never relabels expiry as reset or Code share as quota', () => {
