@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { VERSION, OPEN, fail, record, optionsOf, protocolOf, identitiesOf, modelMatches, requestOf, patchOf, slimReply, hasSecret, lastUserText, humanTurn, serverState, isMemoryReview, appendPatch, spoken, completed } from './protocol.mjs'
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-export function createAeliosHostServices({ configuration = {}, settings, packageSecrets, authPorts = {}, approvedOrigins = [], clock = () => Date.now() } = {}) {
+export function createAeliosHostServices({ configuration = {}, settings, packageSecrets, adapters, approvedOrigins = [], clock = () => Date.now() } = {}) {
   let live = optionsOf(configuration, approvedOrigins), endpoint = live.serverUrl, revision = 0, epoch = 0, rebindRequired = false, saveTail = Promise.resolve()
   const admissions = new Map(), identities = new Map(), backoff = new Map(), reports = new Map(), attempts = new Set(), controllers = new Set(), requestProfiles = {}
   const report = (ctx, state) => { reports.set(hash([ctx.agent, ctx.origin, ctx.sessionId]), { state, at: clock() }); while (reports.size > 64) reports.delete(reports.keys().next().value) }
@@ -25,17 +25,32 @@ export function createAeliosHostServices({ configuration = {}, settings, package
   const call = async (name, body, key, signal, timeoutMs = live.requestTimeoutMs, expectedEpoch = epoch) => {
     if (expectedEpoch !== epoch || rebindRequired || !endpoint) fail('AELIOS_REBIND_REQUIRED')
     if (!key) fail('AELIOS_UNAUTHORIZED')
-    if (typeof authPorts.bootstrapJson !== 'function') fail('AELIOS_TRANSPORT_PORT_UNAVAILABLE')
+    if (typeof adapters?.http?.json !== 'function') fail('AELIOS_TRANSPORT_PORT_UNAVAILABLE')
+    if (typeof adapters?.errors?.map !== 'function') fail('AELIOS_ERROR_ADAPTER_UNAVAILABLE')
     if (body && Buffer.byteLength(JSON.stringify(body)) > 2 * 1024 * 1024) fail('AELIOS_REQUEST_TOO_LARGE')
     const controller = new AbortController(), abort = () => controller.abort(); controllers.add(controller)
     signal?.addEventListener('abort', abort, { once: true }); if (signal?.aborted) abort()
-    let timer
     try {
-      const result = await Promise.race([authPorts.bootstrapJson({ endpointId: `aelios.${name}`, ...(body === undefined ? {} : { body }) }, { credential: { secrets: { apiKey: key } }, signal: controller.signal, timeoutMs }), new Promise((_, reject) => { timer = setTimeout(() => { abort(); reject(new Error('AELIOS_TIMEOUT')) }, timeoutMs); timer.unref?.() })])
+      const profile = requestProfiles[`aelios.${name}`]
+      if (!profile) fail('AELIOS_ENDPOINT_PROFILE_UNAVAILABLE')
+      const draft = { method: profile.method, url: `${profile.origin}${profile.path}`, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }
+      const signed = signer(draft, { credential: { secrets: { apiKey: key } } })
+      let response
+      try {
+        response = await adapters.http.json(signed.url, {
+          method: signed.method,
+          headers: signed.headers,
+          ...(signed.body === undefined ? {} : { body: signed.body }),
+          signal: controller.signal,
+          timeoutMs,
+          maxResponseBytes: 256 * 1024,
+        })
+      } catch (error) { throw adapters.errors.map(error) }
       if (controller.signal.aborted || epoch !== expectedEpoch) fail('CANCELLED')
-      if (Buffer.byteLength(JSON.stringify(result) ?? '') > 256 * 1024) fail('AELIOS_RESPONSE_TOO_LARGE')
-      return result
-    } finally { clearTimeout(timer); controllers.delete(controller); signal?.removeEventListener('abort', abort) }
+      if (!response || !Number.isInteger(response.status) || response.status < 200 || response.status >= 300 || !Object.hasOwn(response, 'body')) fail('AELIOS_RESPONSE_INVALID')
+      if (Buffer.byteLength(JSON.stringify(response.body) ?? '') > 256 * 1024) fail('AELIOS_RESPONSE_TOO_LARGE')
+      return response.body
+    } finally { controllers.delete(controller); signal?.removeEventListener('abort', abort) }
   }
   const allowed = ctx => ctx.hostDerived === true && (['local', 'ofm-key'].includes(ctx.origin) || live.allowRemote && ['remote', 'gateway-key'].includes(ctx.origin)) && (!live.agents.length || live.agents.includes(ctx.agent))
   const identityList = async (key, ctx, currentEpoch, fresh = false) => {

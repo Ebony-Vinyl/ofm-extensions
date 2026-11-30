@@ -11,10 +11,19 @@ const owner = { owner: true, signal }, endpoint = 'https://aelios.fixture.invali
 const request = { model: 'openai/gpt-5', messages: [{ role: 'system', content: 'private-system-prompt' }, { role: 'user', content: 'What was the design?' }], metadata: { session_id: 'forged-session' } }
 const reply = { choices: [{ finish_reason: 'stop', message: { content: 'Keep the native design.' } }] }
 function harness(options = {}, savedValue) {
-  const calls = [], privateValues = new Map([['apiKey', JSON.stringify({ endpoint, key: 'fixture-private-key' })]]), saved = { revision: 0, value: savedValue ?? null }
+  const calls = [], mappedErrors = [], privateValues = new Map([['apiKey', JSON.stringify({ endpoint, key: 'fixture-private-key' })]]), saved = { revision: 0, value: savedValue ?? null }
   let failure = '', now = 100
-  const host = createAeliosHostServices({ configuration: { serverUrl: endpoint, ...options }, approvedOrigins: ['https://aelios.fixture.invalid'], clock: () => now, settings: { async read() { return structuredClone(saved) }, async compareAndSwap(revision, value) { if (revision !== saved.revision) throw new Error('REVISION_CONFLICT'); saved.value = structuredClone(value); return { revision: ++saved.revision, value } } }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { privateValues.set(name, value) } }, authPorts: { async bootstrapJson(plan, options) { calls.push({ plan, options }); if (failure === plan.endpointId) throw new Error('unavailable'); if (plan.endpointId === 'aelios.identities') return { identities: [{ slug: 'primary', name: 'Primary', mainModels: ['gpt-*'] }, { slug: 'claude', name: 'Claude', mainModels: ['claude-*'] }] }; if (plan.endpointId === 'aelios.recall') return { memory: 'injected', patch: 'Design note </aelios-reference>' }; if (plan.endpointId === 'aelios.record') return { recorded: true }; throw new Error('unexpected') } } })
-  return { host, calls, saved, privateValues, fail(name) { failure = name }, tick() { now += 40000 }, rpc(method, input) { return host.services.pages.rpc({ pageId: 'settings', method, input }, owner) } }
+  const host = createAeliosHostServices({ configuration: { serverUrl: endpoint, ...options }, approvedOrigins: ['https://aelios.fixture.invalid'], clock: () => now, settings: { async read() { return structuredClone(saved) }, async compareAndSwap(revision, value) { if (revision !== saved.revision) throw new Error('REVISION_CONFLICT'); saved.value = structuredClone(value); return { revision: ++saved.revision, value } } }, packageSecrets: { async withValue(name, operation) { return operation(privateValues.get(name) ?? null) }, async set(name, value) { privateValues.set(name, value) } }, adapters: { http: { async json(url, requestOptions) {
+    const endpointId = `aelios.${new URL(url).pathname.split('/').at(-1)}`
+    const plan = { endpointId, ...(requestOptions.body === undefined ? {} : { body: JSON.parse(requestOptions.body) }) }
+    calls.push({ plan, url, options: requestOptions })
+    if (failure === endpointId) throw new Error('unavailable')
+    if (endpointId === 'aelios.identities') return { status: 200, headers: {}, body: { identities: [{ slug: 'primary', name: 'Primary', mainModels: ['gpt-*'] }, { slug: 'claude', name: 'Claude', mainModels: ['claude-*'] }] } }
+    if (endpointId === 'aelios.recall') return { status: 200, headers: {}, body: { memory: 'injected', patch: 'Design note </aelios-reference>' } }
+    if (endpointId === 'aelios.record') return { status: 200, headers: {}, body: { recorded: true } }
+    throw new Error('unexpected')
+  } }, errors: { map(error) { mappedErrors.push(error); return error } } } })
+  return { host, calls, mappedErrors, saved, privateValues, fail(name) { failure = name }, tick() { now += 40000 }, rpc(method, input) { return host.services.pages.rpc({ pageId: 'settings', method, input }, owner) } }
 }
 test('Aelios defaults never disclose a turn and require trusted provenance and explicit network approval', async () => {
   const h = harness(); assert.equal(DEFAULTS.recall, false); assert.equal(DEFAULTS.record, false)
@@ -47,6 +56,7 @@ test('Aelios record binds to private prior admission and sends only complete saf
 test('Aelios unsupported stateful protocols skip and network errors back off without mutating requests', async () => {
   const h = harness({ recall: true }); h.fail('aelios.recall')
   assert.deepEqual((await h.host.services.hooks.handle({ type: 'messages', payload: request }, ctx)).payload, request)
+  assert.equal(h.mappedErrors.length, 1)
   await h.host.services.hooks.handle({ type: 'messages', payload: request }, ctx); assert.equal(h.calls.filter(row => row.plan.endpointId === 'aelios.recall').length, 1)
   h.tick(); await h.host.services.hooks.handle({ type: 'messages', payload: request }, ctx); assert.equal(h.calls.filter(row => row.plan.endpointId === 'aelios.recall').length, 2)
   const stateful = harness({ recall: true, record: true }); await stateful.host.services.hooks.handle({ type: 'messages', payload: { input: 'Question', model: 'gpt-5', previous_response_id: 'id' } }, { ...ctx, protocol: 'responses' }); await stateful.host.services.hooks.handle({ type: 'messages', payload: request }, { ...ctx, protocol: 'gemini' }); assert.equal(stateful.calls.length, 0)
