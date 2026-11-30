@@ -2,10 +2,11 @@ import test, { after } from 'node:test'
 import strictAssert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { decodeJsonl } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/sse.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 import { createPlugin } from '../main.mjs'
 import { createZedHostServices } from '../host.mjs'
 import { ID, VERSION, modelsOf, prepareRequest } from '../protocol.mjs'
-import { transformZedStream } from '../stream.mjs'
 
 let assertionCalls = 0
 const assert = new Proxy(strictAssert, { get(target, key) {
@@ -20,6 +21,14 @@ const accountRef = { packageId: ID, providerId: ID, accountId: 'fixture' }
 const credentialRef = { id: 'fixture-credential', revision: 1 }
 const signal = new AbortController().signal
 const callContext = { accountRef, credentialRef, expectedRevision: 1, signal }
+let sharedDecodeCalls = 0
+const sharedErrorStatuses = []
+const adapters = {
+  sse: { decodeJsonl(...args) { sharedDecodeCalls++; return decodeJsonl(...args) } },
+  errors: { map(error, context) { sharedErrorStatuses.push(context.status); return mapAdapterError(error, context) } },
+}
+const streamHost = createZedHostServices({ adapters })
+after(() => streamHost.close())
 const me = { user: { legacy_user_id: 42 }, organizations: [{ id: 'paid' }], default_organization_id: 'paid', plans_by_organization: { paid: 'zed_business' }, plan: { subscription_period: { ended_at: '2026-12-01T00:00:00Z' }, has_overdue_invoices: true } }
 const catalog = { models: [
   { id: 'claude-fixture', provider: 'anthropic', max_token_count: 200000 },
@@ -35,7 +44,7 @@ const request = (provider = 'x_ai', input = { messages: [{ role: 'user', content
 })
 function harness(t) {
   const calls = [], credential = { secrets: { accessToken: 'fixture-access', userId: '42', organizationId: 'paid', plan: 'zed_business', modelToken: 'fixture-model' }, expiresAt: 9999999999999 }
-  const host = createZedHostServices({ clock: () => 1000, authPorts: {
+  const host = createZedHostServices({ adapters, clock: () => 1000, authPorts: {
     async withCredential(ref, operation, options) {
       assert.deepEqual(ref, accountRef); assert.equal(options.expectedRevision, 1)
       return operation({ credential, signal: options.signal })
@@ -56,7 +65,7 @@ async function* chunks(rows) {
 }
 async function stream(rows, options = {}) {
   let text = ''
-  for await (const chunk of transformZedStream(chunks(rows), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
+  for await (const chunk of streamHost.responseTransforms['zed-ndjson'](chunks(rows), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
   return text
 }
 
@@ -139,6 +148,16 @@ test('fragmented NDJSON normal response becomes native SSE without losing UTF-8'
 test('response failures and truncated streams preserve explicit error codes', async () => {
   await assert.rejects(stream([{ status: { failed: { code: 'upstream_http_429', message: 'private detail' } } }]), { code: 'ZED_RATE_LIMIT', status: 429 })
   await assert.rejects(stream([{ event: { type: 'content_block_delta', delta: { text: 'partial' } } }]), { code: 'ZED_STREAM_TRUNCATED' })
+  assert.ok(sharedDecodeCalls >= 2)
+})
+
+test('Zed maps shared HTTP categories back to stable package error codes', () => {
+  const start = sharedErrorStatuses.length
+  assert.equal(streamHost.onHttpFailure({ status: 401 }).code, 'ZED_MODEL_TOKEN_EXPIRED')
+  assert.equal(streamHost.onHttpFailure({ status: 402 }).code, 'ZED_QUOTA')
+  assert.equal(streamHost.onHttpFailure({ status: 429 }).code, 'ZED_RATE_LIMIT')
+  assert.equal(streamHost.onHttpFailure({ status: 502 }).code, 'ZED_UPSTREAM')
+  assert.deepEqual(sharedErrorStatuses.slice(start), [401, 402, 429, 502])
 })
 test('AbortSignal cancels preparation and response parsing', async () => {
   const controller = new AbortController(); controller.abort()

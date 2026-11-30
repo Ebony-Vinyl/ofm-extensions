@@ -2,9 +2,10 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { constants, createPublicKey, publicEncrypt } from 'node:crypto'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { decodeJsonl } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/sse.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 import { createZedHostServices } from '../host.mjs'
 import { organizationOf, planOf, modelsOf, prepareRequest } from '../protocol.mjs'
-import { transformZedStream } from '../stream.mjs'
 const signal = new AbortController().signal, accountRef = { packageId: 'zed', providerId: 'zed', accountId: 'account' }
 const me = { user: { legacy_user_id: 42, github_login: 'fixture' }, organizations: [{ id: 'free', is_personal: true }, { id: 'paid' }], default_organization_id: 'free', plans_by_organization: { free: 'zed_free', paid: 'zed_business' }, plan: { plan_v3: 'zed_pro', subscription_period: { ended_at: '2026-12-01T00:00:00Z' } } }
 const catalog = { models: [{ id: 'claude-fixture', provider: 'anthropic', display_name: 'Claude fixture', max_token_count: 200000, max_output_tokens: 8192, supports_images: true, supported_effort_levels: [{ value: 'HIGH' }] }, { id: 'gpt-fixture', provider: 'open_ai' }, { id: 'grok-fixture', provider: 'x_ai' }, { id: 'gemini-fixture', provider: 'google', supported_effort_levels: [{ value: 'LOW' }] }, { id: 'disabled', provider: 'open_ai', is_disabled: true }] }
@@ -53,13 +54,18 @@ test('Zed signer scopes credentials and hashes session/thread/prompt identifiers
   assert.throws(() => h.host.signers['zed-model']({ url: 'https://other.invalid/completions', method: 'POST' }, { credential: h.credential }), /SCOPE/)
 })
 test('Zed NDJSON conversion preserves native events, failure status, truncation, cancellation and safe xAI cut-short behavior', async () => {
-  const bytes = async function* (rows) { const value = Buffer.from(rows.map(row => JSON.stringify(row)).join('\n')); for (let index = 0; index < value.length; index += 7) yield value.subarray(index, index + 7) }, read = async (rows, wire) => { let text = ''; for await (const chunk of transformZedStream(bytes(rows), { responseProtocol: wire, signal })) text += Buffer.from(chunk); return text }
+  let decodeCalls = 0
+  const adapters = { sse: { decodeJsonl(...args) { decodeCalls++; return decodeJsonl(...args) } }, errors: { map: mapAdapterError } }
+  const streamHost = createZedHostServices({ adapters })
+  const bytes = async function* (rows) { const value = Buffer.from(rows.map(row => JSON.stringify(row)).join('\n')); for (let index = 0; index < value.length; index += 7) yield value.subarray(index, index + 7) }, read = async (rows, wire, streamSignal = signal) => { let text = ''; for await (const chunk of streamHost.responseTransforms['zed-ndjson'](bytes(rows), { responseProtocol: wire, signal: streamSignal })) text += Buffer.from(chunk); return text }
   const result = await read([{ status: 'started' }, { event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '答案' } } }, { status: 'stream_ended' }], 'anthropic-messages'); assert.match(result, /event: content_block_delta/); assert.match(result, /答案/)
   await assert.rejects(read([{ status: { failed: { code: 'upstream_http_429', message: 'private error' } } }], 'openai-chat'), error => error.code === 'ZED_RATE_LIMIT' && error.status === 429)
   await assert.rejects(read([{ event: { type: 'content_block_delta', delta: { text: 'partial' } } }], 'anthropic-messages'), /TRUNCATED/)
   assert.match(await read([{ event: { choices: [{ index: 0, delta: { content: 'partial' } }] } }], 'openai-chat'), /reply was cut short/)
   await assert.rejects(read([{ event: { choices: [{ delta: { tool_calls: [{ index: 0 }] } }] } }], 'openai-chat'), /TRUNCATED/)
-  const controller = new AbortController(); controller.abort(); await assert.rejects(async () => { for await (const _ of transformZedStream(bytes([{ status: 'started' }]), { signal: controller.signal })) {} }, /CANCELLED/)
+  const controller = new AbortController(); controller.abort(); await assert.rejects(read([{ status: 'started' }], 'openai-chat', controller.signal), /CANCELLED/)
+  assert.ok(decodeCalls >= 5)
+  await streamHost.close()
 })
 test('Zed usage exposes actual plan/period/overdue status with unknown allowance rather than invented quotas', async () => {
   const h = harness(); await h.login(); h.changeMe({ ...me, plan: { ...me.plan, has_overdue_invoices: true } }); const usage = await h.host.services.read.methods['usage.read']({}, h.context)
