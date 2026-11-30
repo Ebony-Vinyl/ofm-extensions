@@ -140,3 +140,18 @@ test('Gumloop maps bootstrap HTTP failures without treating rate limits as crede
   await assert.rejects(host.adapter.begin({ packageId: 'gumloop', providerId: 'gumloop', method: { id: 'api-key' }, transactionId: 'transaction-429', nonce: 'fixture-nonce-1234567890', input, signal: new AbortController().signal }), { code: 'GUMLOOP_UPSTREAM_REJECTED' })
   assert.deepEqual(mapped, [429])
 })
+
+test('Gumloop models.list and login classify numeric HTTP status through the shared mapper', async t => {
+  const mapped = []
+  const host = createGumloopHostServices({
+    authPorts: { bootstrapJson: async () => ({ status: 403, data: {} }) },
+    adapters: { models: { normalize: rows => rows }, errors: { map(error, context) { mapped.push([error.status, context.status]); return mapAdapterError(error, context) } } },
+    clock: () => 100,
+  })
+  t.after(() => host.close())
+  const context = providerContext(1)
+  context.transport.requestJson = async () => { throw Object.assign(new Error('private HTTP detail'), { status: 403 }) }
+  await assert.rejects(host.services.read.methods['models.list']({ accountRef: context.accountRef }, context), { code: 'GUMLOOP_CREDENTIAL_REJECTED' })
+  await assert.rejects(host.adapter.begin({ ...authContext, transactionId: 'transaction-http-403' }), { code: 'GUMLOOP_CREDENTIAL_REJECTED' })
+  assert.deepEqual(mapped, [[403, 403], [403, 403]])
+})

@@ -123,16 +123,16 @@ test('Agnes upstream console refusal produces a typed usage error', async t => {
   assert.equal(usage.extensions.apiCredentialKept, true)
 })
 
-test('Agnes uses shared HTTP categories while retaining business-code semantics', async t => {
+test('Agnes uses status-only HTTP categories while retaining business-code semantics', async t => {
   const mapped = []
   const host = createAgnesHostServices({
     clock: () => 100,
     authPorts: { withCredential: async (_ref, operation, options) => operation({ credential: { secrets: { consoleToken: 'fixture-console' } }, signal: options.signal }) },
-    adapters: { errors: { map(error, options) { mapped.push(options.status); return mapAdapterError(error, options) } } },
+    adapters: { errors: { map(error, options) { mapped.push({ status: options.status, code: error.code }); return mapAdapterError(error, options) } } },
   })
   t.after(() => host.close())
   const ctx = context()
-  ctx.transport = { async requestJson() { throw Object.assign(new Error('private HTTP detail'), { status: 429 }) } }
+  ctx.transport = { async requestJson() { throw Object.assign(new Error('private HTTP detail'), { status: 429, code: 'AUTH_EXPIRED' }) } }
   const limited = await host.services.read.methods['usage.read']({ accountRef }, ctx)
   assert.equal(limited.error.code, 'AGNES_USAGE_READ_FAILED')
   ctx.transport = { async requestJson() { throw Object.assign(new Error('private HTTP detail'), { status: 403 }) } }
@@ -141,7 +141,7 @@ test('Agnes uses shared HTTP categories while retaining business-code semantics'
   ctx.transport = { async requestJson() { return { code: 403 } } }
   const businessRefusal = await host.services.read.methods['usage.read']({ accountRef }, ctx)
   assert.equal(businessRefusal.error.code, 'AGNES_CONSOLE_REJECTED')
-  assert.deepEqual(mapped, [429, 403])
+  assert.deepEqual(mapped, [{ status: 429, code: undefined }, { status: 403, code: undefined }])
 })
 
 test('Agnes missing host ports fail explicitly when their operation is invoked', async t => {
