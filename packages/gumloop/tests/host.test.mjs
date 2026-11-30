@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { createGumloopHostServices, REQUEST_PROFILES } from '../host.mjs'
 import { createProductionAuthPorts } from '../../../../dsh-our-free-model/src/plugin-platform/production-auth.mjs'
 import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 
 const catalog = { model_groups: [{ options: [{ value: 'glm-5.3', label: 'GLM 5.3', status: 'active', metadata: { capabilities: ['functions'], short_context_window: 65536 } }] }] }
 const adapters = { models: { normalize: normalizeModels } }
@@ -114,4 +115,28 @@ test('the trusted failure classifier preserves provider-specific 402 semantics',
   })
   assert.equal(host.onHttpFailure({ endpointId: 'chat', status: 403, diagnostic: { error: { code: 'credit_limit_exceeded' } }, signal: new AbortController().signal }).code, 'GUMLOOP_CREDITS_EXHAUSTED')
   await host.close()
+})
+
+test('Gumloop maps public HTTP categories and keeps credit and retry semantics', async t => {
+  const mapped = []
+  const host = createGumloopHostServices({ adapters: { errors: { map(error, context) { mapped.push(context.status); return mapAdapterError(error, context) } } } })
+  t.after(() => host.close())
+  const failure = (status, diagnostic = {}) => host.onHttpFailure({ endpointId: 'chat', status, diagnostic, signal: new AbortController().signal })
+  assert.deepEqual(failure(402, { error: { code: 'credit_limit_exceeded' } }), { code: 'GUMLOOP_CHAT_REFUSED', status: 402, retryable: false })
+  assert.equal(failure(403, { error: { code: 'credit_limit_exceeded' } }).code, 'GUMLOOP_CREDITS_EXHAUSTED')
+  assert.equal(failure(403).code, 'GUMLOOP_CHAT_REFUSED')
+  assert.equal(failure(401).code, 'GUMLOOP_CHAT_FAILED')
+  assert.equal(failure(429).code, 'GUMLOOP_CHAT_FAILED')
+  assert.deepEqual(mapped, [403, 403, 401, 429])
+})
+
+test('Gumloop maps bootstrap HTTP failures without treating rate limits as credential failures', async t => {
+  const mapped = []
+  const host = createGumloopHostServices({ authPorts: { bootstrapJson: async () => ({ status: 429, data: {} }) }, adapters: {
+    models: { normalize: rows => rows }, errors: { map(error, context) { mapped.push(context.status); return mapAdapterError(error, context) } },
+  } })
+  t.after(() => host.close())
+  const input = { apiKey: 'fixture-api-key', userId: 'fixture-user-id' }
+  await assert.rejects(host.adapter.begin({ packageId: 'gumloop', providerId: 'gumloop', method: { id: 'api-key' }, transactionId: 'transaction-429', nonce: 'fixture-nonce-1234567890', input, signal: new AbortController().signal }), { code: 'GUMLOOP_UPSTREAM_REJECTED' })
+  assert.deepEqual(mapped, [429])
 })

@@ -51,11 +51,15 @@ function readContext(input, context) {
   return ref
 }
 
-function payloadOf(response) {
+function payloadOf(response, adapters) {
   if (!record(response)) fail('GUMLOOP_INVALID_RESPONSE')
   const status = response.status
   if (Number.isInteger(status) && status >= 400) {
-    fail(status === 401 || status === 403 ? 'GUMLOOP_CREDENTIAL_REJECTED' : 'GUMLOOP_UPSTREAM_REJECTED')
+    const shared = [401, 403, 429].includes(status)
+      ? adapters?.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
+      : null
+    const credentialFailure = ['AUTH_EXPIRED', 'PERMISSION_DENIED'].includes(shared?.code) || status === 401 || status === 403
+    fail(credentialFailure ? 'GUMLOOP_CREDENTIAL_REJECTED' : 'GUMLOOP_UPSTREAM_REJECTED')
   }
   const payload = response.data ?? response.body ?? response
   if (!record(payload)) fail('GUMLOOP_MODEL_CATALOG_INVALID')
@@ -116,7 +120,7 @@ export function createGumloopHostServices({ authPorts = {}, adapters = {}, clock
       const credential = { secrets: { apiKey, userId, ...(email ? { accountEmail: email } : {}) } }
       const response = await bootstrapPort(authPorts, { endpointId: 'models' }, context, credential)
       open(context.signal)
-      const payload = payloadOf(response)
+      const payload = payloadOf(response, adapters)
       // Do not save credentials when the service rejects the key or presents an
       // empty/unsupported catalog. This is the source package's login check.
       parseModels(payload, accountForAuth(context), adapters.models?.normalize)
@@ -170,7 +174,18 @@ export function createGumloopHostServices({ authPorts = {}, adapters = {}, clock
     onHttpFailure({ endpointId, status, diagnostic, signal } = {}) {
       open(signal)
       if (endpointId !== 'chat' || !Number.isInteger(status) || status < 400 || status > 599) fail('GUMLOOP_HTTP_DIAGNOSTIC_INVALID')
-      const code = classifyChatFailure(status, diagnostic)
+      const shared = [401, 403, 429].includes(status)
+        ? adapters.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
+        : null
+      const categoryCodes = {
+        AUTH_EXPIRED: 'GUMLOOP_CHAT_FAILED',
+        PERMISSION_DENIED: classifyChatFailure(status, diagnostic),
+        RATE_LIMITED: 'GUMLOOP_CHAT_FAILED',
+      }
+      const providerCode = classifyChatFailure(status, diagnostic)
+      const code = status === 402 || status === 403 && providerCode === 'GUMLOOP_CREDITS_EXHAUSTED'
+        ? providerCode
+        : categoryCodes[shared?.code] ?? providerCode
       return { code, status, retryable: false }
     },
     integrationStatus: Object.freeze({ authValidation: 'HOST_BOOTSTRAP_PORT_REQUIRED', liveAuth: 'NOT_RUN', usage: 'UNKNOWN_NO_GUMLOOP_BALANCE_ENDPOINT' }),

@@ -5,6 +5,7 @@ import { BASE, ISSUER, TOOLS, VERSION, toolPlan, publicResult } from '../protoco
 import { createPlugin } from '../main.mjs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { validateCredential } from '../../../../dsh-our-free-model/src/plugin-platform/auth/vault.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 const ref = { packageId: 'tools-search1api', providerId: 'search1api', accountId: 'one' }, signal = new AbortController().signal
 const metadata = { issuer: ISSUER, authorization_endpoint: ISSUER + '/oauth/authorize', token_endpoint: ISSUER + '/oauth/token', registration_endpoint: ISSUER + '/oauth/register', code_challenge_methods_supported: ['S256'] }
 function harness({ oauth = false, due = false, refuseFirst = false, failureStatus = null, wrongState = false } = {}) {
@@ -26,7 +27,7 @@ function harness({ oauth = false, due = false, refuseFirst = false, failureStatu
     async prepareLoopback(input) { state.callbackSignal = input.signal; return { navigateUri: 'http://127.0.0.1:43111/callback' } },
     async authorizeLoopback(input) { const url = new URL(input.authorizationUrl); assert.equal(url.origin, ISSUER); assert.equal(url.searchParams.get('state'), input.expectedState); assert.equal(url.searchParams.get('code_challenge_method'), 'S256'); assert.equal(url.searchParams.get('utm_source'), 'ofm'); return { code: 'private-auth-code', state: wrongState ? 'wrong' : input.expectedState } },
   }
-  const host = createSearch1APIHostServices({ authPorts: ports, clock: () => 10000, state: { async read() { return structuredClone(store) }, async compareAndSwap(_key, revision, value) { assert.equal(revision, store.revision); store.revision++; store.value = value; return structuredClone(store) } } })
+  const host = createSearch1APIHostServices({ authPorts: ports, adapters: { errors: { map: mapAdapterError } }, clock: () => 10000, state: { async read() { return structuredClone(store) }, async compareAndSwap(_key, revision, value) { assert.equal(revision, store.revision); store.revision++; store.value = value; return structuredClone(store) } } })
   return { host, state, calls, store }
 }
 const contextOf = state => ({ accountRef: ref, expectedRevision: state.revision, signal })

@@ -5,6 +5,7 @@ import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-s
 import { createPlugin } from '../main.mjs'
 import { createSearch1APIHostServices } from '../host.mjs'
 import { ID, PROVIDER, VERSION, BASE, ISSUER, TOOLS, toolPlan } from '../protocol.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 
 let assertionCalls = 0
 const assert = new Proxy(strictAssert, { get(target, key) {
@@ -22,8 +23,9 @@ function harness({ oauth = false, due = false, refuseFirst = false, status = nul
   const calls = [], signed = [], store = { revision: 0, value: null }
   let credential = { secrets: oauth ? { mode: 'oauth', accessToken: 'fixture-access-private', refreshToken: 'fixture-refresh-private', clientId: 'fixture-client', issuer: ISSUER, tokenEndpoint: ISSUER + '/oauth/token', accessExpiresAt: due ? '1001' : '99999999' } : { mode: 'api-key', apiKey: 'fixture-api-private' } }
   let revision = 1, invocations = 0, refreshes = 0, callbackSignal, host
+  const mappedStatuses = []
   const localSignal = controller?.signal ?? signal
-  host = createSearch1APIHostServices({ clock: () => 1000, state: {
+  host = createSearch1APIHostServices({ clock: () => 1000, adapters: { errors: { map(error, context) { mappedStatuses.push(context.status); return mapAdapterError(error, context) } } }, state: {
     async read() { return structuredClone(store) },
     async compareAndSwap(_key, expected, value) { assert.equal(expected, store.revision); store.value = structuredClone(value); store.revision++; return structuredClone(store) },
   }, authPorts: {
@@ -51,7 +53,7 @@ function harness({ oauth = false, due = false, refuseFirst = false, status = nul
       return { code: 'fixture-authorization-code', state: wrongState ? 'incorrect-state' : input.expectedState }
     },
   } })
-  return { host, calls, signed, store, get credential() { return credential }, get refreshes() { return refreshes }, get invocations() { return invocations }, get callbackSignal() { return callbackSignal }, context: () => ({ accountRef, expectedRevision: revision, signal: localSignal }) }
+  return { host, calls, signed, store, mappedStatuses, get credential() { return credential }, get refreshes() { return refreshes }, get invocations() { return invocations }, get callbackSignal() { return callbackSignal }, context: () => ({ accountRef, expectedRevision: revision, signal: localSignal }) }
 }
 
 test('manifest satisfies ManifestV3 and retains kind tool with both contribution families', () => {
@@ -173,8 +175,15 @@ test('OAuth expiry and a first 401 each trigger exactly one authority refresh', 
   assert.equal(retry.refreshes, 1); assert.equal(retry.invocations, 2)
 })
 test('tool failures preserve retry metadata and optional feedback never blocks the main task', async () => {
+  const denied = harness({ status: 401 })
+  await assert.rejects(denied.host.services.tools.call({ toolId: 'news', input: inputs.news }, denied.context()), { code: 'SEARCH1API_HTTP_401', status: 401, retryable: false })
+  assert.deepEqual(denied.mappedStatuses, [401])
+  const forbidden = harness({ status: 403 })
+  await assert.rejects(forbidden.host.services.tools.call({ toolId: 'news', input: inputs.news }, forbidden.context()), { code: 'SEARCH1API_HTTP_403', status: 403, retryable: false })
+  assert.deepEqual(forbidden.mappedStatuses, [403])
   const h = harness({ status: 429 })
   await assert.rejects(h.host.services.tools.call({ toolId: 'news', input: inputs.news }, h.context()), { code: 'SEARCH1API_HTTP_429', status: 429, retryAfter: '10', retryable: true })
+  assert.deepEqual(h.mappedStatuses, [429])
   assert.deepEqual(await h.host.services.tools.call({ toolId: 'send_feedback', input: inputs.send_feedback }, h.context()), { recorded: false, code: 'SEARCH1API_FEEDBACK_UNAVAILABLE', continueTask: true })
   assert.equal(h.refreshes, 0)
 })

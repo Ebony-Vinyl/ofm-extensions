@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { assertContract, normalizeManifestV3 } from '../../../sdk/index.mjs'
 import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
+import { mapAdapterError } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/errors.mjs'
 
 const accountRef = { packageId: 'zen-free', providerId: 'opencode-zen-free', accountId: 'anonymous-1' }
 const ref = { id: 'opaque-reference', revision: 1 }
@@ -105,6 +106,21 @@ test('host observations are account-scoped, cancellable and keep unknown quota u
   const controller = new AbortController(); controller.abort()
   await assert.rejects(services.services.read.methods['models.refresh']({ accountRef }, { ...context, signal: controller.signal }), { code: 'ZEN_FREE_CANCELLED' })
   await assert.rejects(services.services.read.methods['models.list']({ accountRef: { ...accountRef, accountId: 'other' } }, context))
+})
+
+test('Zen Free keeps diagnostic priority and non-retryable 429 while using shared categories', async t => {
+  const { createZenFreeHostServices } = await host()
+  const mapped = []
+  const services = createZenFreeHostServices({ adapters: { errors: { map(error, context) { mapped.push(context.status); return mapAdapterError(error, context) } } } })
+  t.after(() => services.close())
+  assert.equal(services.onHttpFailure({ status: 401, diagnostic: 'FreeUsageLimitError: quota' }).code, 'ZEN_FREE_QUOTA')
+  assert.equal(services.onHttpFailure({ status: 429, diagnostic: 'FreeTierError' }).code, 'ZEN_FREE_CLIENT_REQUIRED')
+  assert.equal(services.onHttpFailure({ status: 401, diagnostic: {} }).code, 'ZEN_FREE_AUTH')
+  assert.equal(services.onHttpFailure({ status: 403, diagnostic: {} }).code, 'ZEN_FREE_UPSTREAM')
+  const limited = services.onHttpFailure({ status: 429, diagnostic: {} })
+  assert.equal(limited.code, 'ZEN_FREE_RATE_LIMIT')
+  assert.equal(limited.retryable, false)
+  assert.deepEqual(mapped, [401, 429, 401, 403, 429])
 })
 
 test('worker pure modules instantiate in the actual VM import boundary with retained asset bytes', () => {
