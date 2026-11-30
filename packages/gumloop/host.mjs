@@ -7,6 +7,11 @@ const HOST_CONTRACT = 'ofm-gumloop-host/1'
 const clone = value => structuredClone(value)
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 const fail = code => { throw Object.assign(new Error(code), { code }) }
+function mapSharedStatus(status, adapters) {
+  return [401, 403, 429].includes(status)
+    ? adapters?.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
+    : null
+}
 const CREDENTIAL_BINDINGS = Object.freeze([
   Object.freeze({ target: 'header', name: 'authorization', secret: 'apiKey', prefix: 'Bearer ' }),
   Object.freeze({ target: 'header', name: 'x-auth-key', secret: 'userId' }),
@@ -55,9 +60,7 @@ function payloadOf(response, adapters) {
   if (!record(response)) fail('GUMLOOP_INVALID_RESPONSE')
   const status = response.status
   if (Number.isInteger(status) && status >= 400) {
-    const shared = [401, 403, 429].includes(status)
-      ? adapters?.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
-      : null
+    const shared = mapSharedStatus(status, adapters)
     const credentialFailure = ['AUTH_EXPIRED', 'PERMISSION_DENIED'].includes(shared?.code) || status === 401 || status === 403
     fail(credentialFailure ? 'GUMLOOP_CREDENTIAL_REJECTED' : 'GUMLOOP_UPSTREAM_REJECTED')
   }
@@ -145,8 +148,11 @@ export function createGumloopHostServices({ authPorts = {}, adapters = {}, clock
         return parseModels(payload, accountRef, adapters.models?.normalize)
       } catch (error) {
         if (context.signal?.aborted || error?.code === 'CANCELLED') fail('GUMLOOP_CANCELLED')
+        const status = error?.status
+        const shared = mapSharedStatus(status, adapters)
         if (error?.code === 'GUMLOOP_MODEL_CATALOG_INVALID' || error?.code === 'GUMLOOP_NO_USABLE_MODELS') throw error
-        fail(error?.status === 401 || error?.status === 403 ? 'GUMLOOP_CREDENTIAL_REJECTED' : 'GUMLOOP_MODEL_LIST_FAILED')
+        fail(['AUTH_EXPIRED', 'PERMISSION_DENIED'].includes(shared?.code) || status === 401 || status === 403
+          ? 'GUMLOOP_CREDENTIAL_REJECTED' : 'GUMLOOP_MODEL_LIST_FAILED')
       }
     },
     async 'models.refresh'(input, context) { return readMethods['models.list'](input, context) },
@@ -174,9 +180,7 @@ export function createGumloopHostServices({ authPorts = {}, adapters = {}, clock
     onHttpFailure({ endpointId, status, diagnostic, signal } = {}) {
       open(signal)
       if (endpointId !== 'chat' || !Number.isInteger(status) || status < 400 || status > 599) fail('GUMLOOP_HTTP_DIAGNOSTIC_INVALID')
-      const shared = [401, 403, 429].includes(status)
-        ? adapters.errors?.map?.(Object.assign(new Error('HTTP status'), { status }), { status })
-        : null
+      const shared = mapSharedStatus(status, adapters)
       const categoryCodes = {
         AUTH_EXPIRED: 'GUMLOOP_CHAT_FAILED',
         PERMISSION_DENIED: classifyChatFailure(status, diagnostic),

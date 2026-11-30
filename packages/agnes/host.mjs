@@ -118,7 +118,7 @@ export function createAgnesHostServices({ authPorts = {}, adapters = {}, clock =
           catch (error) {
             if (signal?.aborted) fail('AGNES_CANCELLED')
             const status = error?.status
-            const shared = [401, 403, 429].includes(status) ? adapters.errors?.map?.(error, { status }) : null
+            const shared = [401, 403, 429].includes(status) ? adapters.errors?.map?.({ status }, { status }) : null
             failures.push(error?.code === 'AGNES_CONSOLE_REJECTED' || ['AUTH_EXPIRED', 'PERMISSION_DENIED'].includes(shared?.code) || status === 401 || status === 403
               ? 'AGNES_CONSOLE_REJECTED' : 'AGNES_USAGE_READ_FAILED')
           }

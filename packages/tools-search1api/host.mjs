@@ -8,7 +8,7 @@ const tokenCredential = (result, metadata, clientId, clock, priorRefresh) => {
   if (result?.token_type && result.token_type.toLowerCase() !== 'bearer' || result?.expires_in !== undefined && (!Number.isFinite(result.expires_in) || result.expires_in <= 0)) fail('SEARCH1API_TOKEN_INVALID')
   return { secrets: { mode: 'oauth', accessToken, ...(refreshToken ? { refreshToken } : {}), clientId: text(clientId), issuer: metadata.issuer, tokenEndpoint: metadata.token_endpoint, accessExpiresAt: String(result.expires_in ? clock() + Math.floor(result.expires_in * 1000) : 0) } }
 }
-export function createSearch1APIHostServices({ authPorts = {}, state, clock = () => Date.now(), adapters = {} } = {}) {
+export function createSearch1APIHostServices({ authPorts = {}, state, clock = () => Date.now() } = {}) {
   const bootstrap = (endpointId, body, options = {}) => {
     if (typeof authPorts.bootstrapJson !== 'function') fail('SEARCH1API_AUTH_PORT_UNAVAILABLE')
     return authPorts.bootstrapJson({ endpointId, ...(body === undefined ? {} : { body }) }, options)
@@ -111,9 +111,7 @@ export function createSearch1APIHostServices({ authPorts = {}, state, clock = ()
         }
         if (toolId === 'send_feedback') return { recorded: false, code: 'SEARCH1API_FEEDBACK_UNAVAILABLE', continueTask: true }
         const status = Number.isInteger(error?.status) ? error.status : undefined
-        const shared = [401, 403, 429].includes(status) ? adapters.errors?.map?.(error, { status }) : null
-        const categoryCodes = { AUTH_EXPIRED: `SEARCH1API_HTTP_${status}`, PERMISSION_DENIED: `SEARCH1API_HTTP_${status}`, RATE_LIMITED: `SEARCH1API_HTTP_${status}` }
-        const code = categoryCodes[shared?.code] ?? (status ? `SEARCH1API_HTTP_${status}` : 'SEARCH1API_UNAVAILABLE')
+        const code = status ? `SEARCH1API_HTTP_${status}` : 'SEARCH1API_UNAVAILABLE'
         fail(code, { ...(status === undefined ? {} : { status }), retryable: status === 429 || status >= 500, ...(typeof error?.retryAfter === 'string' ? { retryAfter: error.retryAfter } : {}) })
       }
     }
