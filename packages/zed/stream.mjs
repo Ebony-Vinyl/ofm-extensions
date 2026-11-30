@@ -6,7 +6,74 @@ const mapError = (adapters, error, context) => {
   return mapper(error, context)
 }
 const packageFailure = mapped => mapped.code === 'RATE_LIMITED' ? 'ZED_RATE_LIMIT' : mapped.code === 'BILLING_REQUIRED' ? 'ZED_QUOTA' : 'ZED_UPSTREAM_STREAM_FAILED'
-export async function* transformZedStream(source, { signal, responseProtocol, adapters } = {}) {
+async function nextWithSignal(next, signal, cancel) {
+  if (!signal) return next()
+  if (signal.aborted) { try { Promise.resolve(cancel?.()).catch(() => {}) } catch {}; fail('CANCELLED') }
+  let onAbort
+  const aborted = new Promise((_, reject) => { onAbort = () => { try { Promise.resolve(cancel?.()).catch(() => {}) } catch {}; reject(Object.assign(new Error('CANCELLED'), { code: 'CANCELLED' })) }; signal.addEventListener('abort', onAbort, { once: true }) })
+  try { return await Promise.race([next(), aborted]) }
+  finally { signal.removeEventListener('abort', onAbort) }
+}
+async function* sourceChunks(source, signal) {
+  if (typeof source?.getReader === 'function') {
+    const reader = source.getReader(); let ended = false
+    try {
+      while (true) {
+        const part = await nextWithSignal(() => reader.read(), signal, () => reader.cancel())
+        if (part.done) { ended = true; return }
+        yield part.value
+      }
+    } finally {
+      if (!ended) { try { Promise.resolve(reader.cancel()).catch(() => {}) } catch {} }
+      try { reader.releaseLock() } catch {}
+    }
+    return
+  }
+  const iterator = source?.[Symbol.asyncIterator]?.()
+  if (!iterator || typeof iterator.next !== 'function') fail('ZED_INVALID_STREAM_FRAME', 502)
+  let ended = false
+  try {
+    while (true) {
+      const part = await nextWithSignal(() => iterator.next(), signal, () => iterator.return?.())
+      if (part.done) { ended = true; return }
+      yield part.value
+    }
+  } finally {
+    if (!ended) { try { Promise.resolve(iterator.return?.()).catch(() => {}) } catch {} }
+  }
+}
+async function* strictJsonlSource(source, signal) {
+  const decoder = new TextDecoder('utf-8', { fatal: true })
+  let lineState = 0, previousCr = false
+  const inspect = text => {
+    for (const character of text) {
+      if (previousCr) { previousCr = false; if (character === '\n') continue }
+      if (character === '\r' || character === '\n') {
+        lineState = 0
+        if (character === '\r') previousCr = true
+      } else if (lineState === 0) {
+        if (character.trim() === '') continue
+        if (character === ':' || character === '#') fail('ZED_INVALID_STREAM_FRAME', 502)
+        lineState = character === '/' ? 1 : 2
+      } else if (lineState === 1) {
+        if (character === '/') fail('ZED_INVALID_STREAM_FRAME', 502)
+        lineState = 2
+      }
+    }
+  }
+  for await (const chunk of sourceChunks(source, signal)) {
+    if (signal?.aborted) fail('CANCELLED')
+    const bytes = chunk instanceof Uint8Array ? chunk : chunk instanceof ArrayBuffer ? new Uint8Array(chunk) : null
+    if (bytes) {
+      let text
+      try { text = decoder.decode(bytes, { stream: true }) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
+      inspect(text)
+    }
+    yield chunk
+  }
+  try { inspect(decoder.decode()) } catch { fail('ZED_INVALID_STREAM_FRAME', 502) }
+}
+export async function* transformZedStream(source, { signal, responseProtocol, adapters, strictJsonl = true } = {}) {
   const decode = adapters?.sse?.decodeJsonl
   if (typeof decode !== 'function') fail('ZED_JSONL_ADAPTER_REQUIRED', 502)
   let wrapped = false, ended = false, count = 0, meta; const wrote = new Set(), open = new Set(), tools = new Set(), done = new Set(), encode = text => new TextEncoder().encode(text)
@@ -18,7 +85,7 @@ export async function* transformZedStream(source, { signal, responseProtocol, ad
       if (value.status === 'stream_ended') ended = true
       else if (value.status?.failed) {
         const status = statusOf(value.status.failed.code)
-        const mapped = mapError(adapters, new Error('Zed stream status failed'), { status, code: value.status.failed.code })
+        const mapped = mapError(adapters, new Error('Zed stream status failed'), { status })
         fail(packageFailure(mapped), status)
       }
       return null
@@ -34,7 +101,8 @@ export async function* transformZedStream(source, { signal, responseProtocol, ad
     return (['anthropic-messages', 'openai-responses'].includes(responseProtocol) && typeof event.type === 'string' ? `event: ${event.type}\n` : '') + 'data: ' + JSON.stringify(event) + '\n\n'
   }
   try {
-    for await (const value of decode(source, { signal, maxBufferBytes: 4 * 1024 * 1024 })) {
+    const input = strictJsonl ? strictJsonlSource(source, signal) : source
+    for await (const value of decode(input, { signal, maxBufferBytes: 4 * 1024 * 1024 })) {
       if (signal?.aborted) fail('CANCELLED')
       const frame = process(value)
       if (frame) yield encode(frame)

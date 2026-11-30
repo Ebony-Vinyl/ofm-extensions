@@ -23,9 +23,10 @@ const signal = new AbortController().signal
 const callContext = { accountRef, credentialRef, expectedRevision: 1, signal }
 let sharedDecodeCalls = 0
 const sharedErrorStatuses = []
+const sharedErrorContexts = []
 const adapters = {
   sse: { decodeJsonl(...args) { sharedDecodeCalls++; return decodeJsonl(...args) } },
-  errors: { map(error, context) { sharedErrorStatuses.push(context.status); return mapAdapterError(error, context) } },
+  errors: { map(error, context) { sharedErrorStatuses.push(context.status); sharedErrorContexts.push(context); return mapAdapterError(error, context) } },
 }
 const streamHost = createZedHostServices({ adapters })
 after(() => streamHost.close())
@@ -66,6 +67,12 @@ async function* chunks(rows) {
 async function stream(rows, options = {}) {
   let text = ''
   for await (const chunk of streamHost.responseTransforms['zed-ndjson'](chunks(rows), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
+  return text
+}
+async function streamText(input, options = {}) {
+  const source = async function* () { const bytes = Buffer.from(input); for (let i = 0; i < bytes.length; i++) yield bytes.subarray(i, i + 1) }
+  let text = ''
+  for await (const chunk of streamHost.responseTransforms['zed-ndjson'](source(), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
   return text
 }
 
@@ -149,6 +156,20 @@ test('response failures and truncated streams preserve explicit error codes', as
   await assert.rejects(stream([{ status: { failed: { code: 'upstream_http_429', message: 'private detail' } } }]), { code: 'ZED_RATE_LIMIT', status: 429 })
   await assert.rejects(stream([{ event: { type: 'content_block_delta', delta: { text: 'partial' } } }]), { code: 'ZED_STREAM_TRUNCATED' })
   assert.ok(sharedDecodeCalls >= 2)
+})
+
+test('stream error mapping uses the package-derived status as the sole shared classification input', async () => {
+  const start = sharedErrorContexts.length
+  await assert.rejects(stream([{ status: { failed: { code: 'RATE_LIMIT', message: 'private detail' } } }]), { code: 'ZED_UPSTREAM_STREAM_FAILED', status: 502 })
+  assert.deepEqual(sharedErrorContexts.slice(start), [{ status: 502 }])
+})
+
+test('strict Zed JSONL rejects nonempty colon, hash and double-slash comment lines', async () => {
+  const validPrefix = JSON.stringify({ status: 'started' }) + '\n'
+  const validSuffix = JSON.stringify({ event: { type: 'content_block_delta', delta: { text: 'partial' } } }) + '\n' + JSON.stringify({ status: 'stream_ended' }) + '\n'
+  for (const badLine of [': comment', '# comment', '// comment']) {
+    await assert.rejects(streamText(validPrefix + badLine + '\n' + validSuffix), { code: 'ZED_INVALID_STREAM_FRAME', status: 502 })
+  }
 })
 
 test('Zed maps shared HTTP categories back to stable package error codes', () => {
