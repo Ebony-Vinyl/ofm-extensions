@@ -3,7 +3,6 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { assertContract } from '../../../sdk/index.mjs'
-import { normalizeModels } from '../../../../dsh-our-free-model/src/plugin-platform/adapters/models.mjs'
 import { AGENT_FILE, TOKEN_FILE, decodeTokenFile, defuseCommands, parseModels, parseUsageReport, promptParts, promptUsage, restoreCommands, tokenCredential } from '../protocol.mjs'
 import { AcpConnection } from '../acp.mjs'
 import { createAgyCliHostServices } from '../host.mjs'
@@ -14,6 +13,10 @@ const tokenFile = { token: { access_token: 'fixture-access', refresh_token: 'fix
 const initial = tokenCredential(tokenFile, 'fixture-login')
 const context = () => ({ accountRef, providerId: 'agy-cli', credentialRef, expectedRevision: 1, artifactDigest: 'a'.repeat(64) })
 const offered = () => [{ id: 'model', category: 'model', type: 'select', currentValue: 'model-a', options: [{ value: 'model-a', name: 'Model A' }, { value: 'model-a', name: 'Duplicate model A' }, { value: 'model-b', name: 'Model B' }] }, { id: 'thought_level', type: 'select', currentValue: 'low', options: [{ value: 'low', name: 'Low' }, { value: 'high', name: 'High' }] }]
+// Contract tests inject a local port double so an archived extension can run
+// without a neighboring host checkout. Real adapter wiring is covered by the
+// explicit production-host integration probe.
+function normalizeTestModels(rows) { const seen = new Set(); return rows.filter(row => !seen.has(row.id) && seen.add(row.id)) }
 function byteQueue() { const values = []; let resolve, done = false; return { push(value) { values.push(Buffer.from(value)); resolve?.(); resolve = null }, end() { done = true; resolve?.(); resolve = null }, async *[Symbol.asyncIterator]() { while (!done || values.length) { if (!values.length) { await new Promise(next => { resolve = next }); continue }; yield values.shift() } } } }
 function ports({ onPrompt, empty = false, version = '1.5.18' } = {}) {
   const calls = [], commands = [], handles = [], homes = new Map()
@@ -57,7 +60,7 @@ function ports({ onPrompt, empty = false, version = '1.5.18' } = {}) {
   } }
   return { processPorts, calls, commands, handles, homes }
 }
-async function hostFixture(t, options) { const fixture = ports(options), host = createAgyCliHostServices({ processPorts: fixture.processPorts, authPorts: { async withCredential(_ref, operation) { return operation({ credential: initial }) } }, adapters: { models: { normalize: normalizeModels } } }); t.after(() => host.close()); return { ...fixture, host } }
+async function hostFixture(t, options) { const fixture = ports(options), host = createAgyCliHostServices({ processPorts: fixture.processPorts, authPorts: { async withCredential(_ref, operation) { return operation({ credential: initial }) } }, adapters: { models: { normalize: normalizeTestModels } } }); t.after(() => host.close()); return { ...fixture, host } }
 const request = (id, input, sessionId = 'fixture-conversation') => ({ requestId: id, kind: 'chat', accountRef, modelId: 'model-a', sessionId, input })
 const collect = async stream => { const events = []; for await (const event of stream) { assertContract('ExecuteEvent', event); events.push(event) }; return events }
 
@@ -105,7 +108,7 @@ test('an explicit host refusal keeps the AGY helper NOT_READY without accepting 
   await host.close()
 })
 test('catalog uses actual ACP options and no static fallback; modalities and effort are explicit', () => {
-  const models = parseModels({ configOptions: offered() }, { promptCapabilities: { image: true } }, accountRef, 1000, normalizeModels)
+  const models = parseModels({ configOptions: offered() }, { promptCapabilities: { image: true } }, accountRef, 1000, normalizeTestModels)
   assert.equal(models.length, 2); assert.equal(models[0].name, 'Model A'); assert.deepEqual(models[0].extensions.effortLevels, ['low', 'high']); assert.equal(models[0].contextWindow, null); assert.ok(models[0].inputModalities.includes('image')); models.forEach(model => assertContract('ModelDescriptor', model))
   assert.throws(() => parseModels({ configOptions: offered() }, {}, accountRef, 1000), { code: 'AGY_MODEL_NORMALIZER_REQUIRED' })
   assert.throws(() => parseModels({}, {}, accountRef, 1000), { code: 'AGY_EMPTY_MODEL_CATALOG' })
