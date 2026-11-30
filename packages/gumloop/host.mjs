@@ -114,7 +114,7 @@ export function createGumloopHostServices({ authPorts = {}, clock = () => Date.n
       const userId = safeField(input.userId, 256, true)
       const email = safeField(input.email, 320)
       const credential = { secrets: { apiKey, userId, ...(email ? { accountEmail: email } : {}) } }
-      const response = await bootstrapPort(authPorts, { endpointId: 'gumloop.models' }, context, credential)
+      const response = await bootstrapPort(authPorts, { endpointId: 'models' }, context, credential)
       open(context.signal)
       const payload = payloadOf(response)
       // Do not save credentials when the service rejects the key or presents an

@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGumloopHostServices, REQUEST_PROFILES } from '../host.mjs'
+import { createProductionAuthPorts } from '../../../../dsh-our-free-model/src/plugin-platform/production-auth.mjs'
 
 const catalog = { model_groups: [{ options: [{ value: 'glm-5.3', label: 'GLM 5.3', status: 'active', metadata: { capabilities: ['functions'], short_context_window: 65536 } }] }] }
 const authContext = {
@@ -31,12 +32,34 @@ test('authentication validates the two secrets before returning them for vault c
     return { status: 200, data: catalog }
   } }, clock: () => 100 })
   const result = await host.adapter.begin(authContext)
-  assert.deepEqual(observed.plan, { endpointId: 'gumloop.models' })
+  assert.deepEqual(observed.plan, { endpointId: 'models' })
   assert.deepEqual(observed.options.credential.secrets, { apiKey: 'fixture-api-key', userId: 'fixture-user-id', accountEmail: 'fixture@example.invalid' })
   assert.equal(result.state, 'completed')
   assert.deepEqual(result.credential.secrets, observed.options.credential.secrets)
   assert.deepEqual(REQUEST_PROFILES.chat.credentialBindings.map(row => row.name), ['authorization', 'x-auth-key'])
   await host.close()
+})
+
+test('login uses the real production auth port with its registered models profile key', async t => {
+  const manifest = {
+    permissions: { network: ['https://api.gumloop.com'] },
+    contributes: { providers: [{ id: 'gumloop' }] },
+  }
+  let service, networkCalls = 0
+  const productionAuth = createProductionAuthPorts({
+    packageId: 'gumloop', manifest, host: () => service, environment: {},
+    resolveNetwork: async () => {
+      networkCalls++
+      throw Object.assign(new Error('offline production-port fixture'), { code: 'GUMLOOP_TEST_OFFLINE' })
+    },
+  })
+  t.after(() => productionAuth.close())
+  service = createGumloopHostServices({ authPorts: productionAuth, clock: () => 100 })
+  assert.ok(Object.hasOwn(service.requestProfiles, 'models'))
+  assert.equal(Object.hasOwn(service.requestProfiles, 'gumloop.models'), false)
+  await assert.rejects(service.adapter.begin(authContext), error => error.code === 'NETWORK_FAILED')
+  assert.equal(networkCalls, 1)
+  await service.close()
 })
 
 test('invalid credentials and empty catalogs are rejected without committing secrets', async () => {
