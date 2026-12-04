@@ -1,0 +1,245 @@
+{
+  "id": "page-agent-console",
+  "taskId": "X063",
+  "pageId": "agent-console",
+  "prefix": "AGENT_CONSOLE",
+  "factory": "createAgentConsoleHostServices",
+  "port": "agentConsole",
+  "method": "sessions.list",
+  "input": {},
+  "raw": {
+    "asOf": 1000,
+    "agents": [
+      {
+        "id": "agent-a",
+        "name": "Agent A",
+        "available": true
+      }
+    ],
+    "projects": [
+      {
+        "id": "project-a",
+        "name": "Owner selected project"
+      }
+    ],
+    "sessions": [
+      {
+        "id": "session-a",
+        "agentId": "agent-a",
+        "projectId": "project-a",
+        "modelId": "model-a",
+        "title": "Conversation",
+        "state": "idle"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "name": "opaque project and session catalogue",
+      "raw": {
+        "asOf": 1000,
+        "agents": [
+          {
+            "id": "agent-a",
+            "name": "Agent A",
+            "available": true
+          }
+        ],
+        "projects": [
+          {
+            "id": "project-a",
+            "name": "Owner selected project"
+          }
+        ],
+        "sessions": [
+          {
+            "id": "session-a",
+            "agentId": "agent-a",
+            "projectId": "project-a",
+            "modelId": "model-a",
+            "title": "Conversation",
+            "state": "idle"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "sessions",
+            0,
+            "id"
+          ],
+          "value": "session-a"
+        },
+        {
+          "path": [
+            "agents",
+            0,
+            "available"
+          ],
+          "value": true
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "name": "read structured timeline without auto approval",
+      "method": "sessions.read",
+      "portMethod": "read",
+      "input": {
+        "sessionId": "session-a"
+      },
+      "planned": {
+        "sessionId": "session-a"
+      },
+      "raw": {
+        "id": "session-a",
+        "agentId": "agent-a",
+        "projectId": "project-a",
+        "modelId": "model-a",
+        "title": "Conversation",
+        "state": "waiting",
+        "events": [
+          {
+            "id": "event-a",
+            "kind": "permission",
+            "text": "Explicit approval required",
+            "state": "pending"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "events",
+            0,
+            "kind"
+          ],
+          "value": "permission"
+        }
+      ]
+    },
+    {
+      "name": "start always asks permission",
+      "method": "sessions.start",
+      "portMethod": "start",
+      "input": {
+        "agentId": "agent-a",
+        "projectId": "project-a",
+        "modelId": "model-a"
+      },
+      "planned": {
+        "agentId": "agent-a",
+        "projectId": "project-a",
+        "modelId": "model-a",
+        "permissionMode": "ask"
+      },
+      "raw": {
+        "id": "session-a",
+        "agentId": "agent-a",
+        "projectId": "project-a",
+        "modelId": "model-a",
+        "title": "Conversation",
+        "state": "waiting",
+        "events": [
+          {
+            "id": "event-a",
+            "kind": "permission",
+            "text": "Explicit approval required",
+            "state": "pending"
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "id"
+          ],
+          "value": "session-a"
+        }
+      ]
+    },
+    {
+      "name": "send uses caller idempotency identity",
+      "method": "sessions.send",
+      "portMethod": "send",
+      "input": {
+        "sessionId": "session-a",
+        "clientMessageId": "message-a",
+        "text": "hi"
+      },
+      "planned": {
+        "sessionId": "session-a",
+        "clientMessageId": "message-a",
+        "text": "hi"
+      },
+      "raw": {
+        "sessionId": "session-a",
+        "clientMessageId": "message-a",
+        "state": "queued"
+      },
+      "checks": [
+        {
+          "path": [
+            "state"
+          ],
+          "value": "queued"
+        }
+      ]
+    },
+    {
+      "name": "cancel returns actual session state",
+      "method": "sessions.cancel",
+      "portMethod": "cancel",
+      "input": {
+        "sessionId": "session-a"
+      },
+      "planned": {
+        "sessionId": "session-a"
+      },
+      "raw": {
+        "sessionId": "session-a",
+        "state": "cancelled"
+      },
+      "checks": [
+        {
+          "path": [
+            "state"
+          ],
+          "value": "cancelled"
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "name": "approval escalation rejected",
+      "method": "sessions.start",
+      "input": {
+        "agentId": "agent-a",
+        "projectId": "project-a",
+        "modelId": "model-a",
+        "permissionMode": "bypass"
+      }
+    },
+    {
+      "name": "filesystem path rejected",
+      "method": "sessions.start",
+      "input": {
+        "agentId": "agent-a",
+        "projectId": "../../vault",
+        "modelId": "model-a"
+      }
+    },
+    {
+      "name": "empty prompt rejected",
+      "method": "sessions.send",
+      "input": {
+        "sessionId": "session-a",
+        "clientMessageId": "message-a",
+        "text": ""
+      }
+    }
+  ]
+}

@@ -1,0 +1,188 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "providers-hub",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "Providers Hub",
+  "description": "Independent OFM adapters for eleven distinct upstream providers from magpie-providers-hub.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "bytes.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://astronstudio-api-volces-prod.xf-yun.com",
+      "https://agent.xfyun.cn",
+      "https://maas-api.cn-huabei-1.xf-yun.com",
+      "https://phoenix-gw.alibaba.com",
+      "https://lobsterai-server.youdao.com",
+      "https://i-magic-service.letsmagic.cn",
+      "https://magic-service.magicrew.ai",
+      "https://autoglm-api.autoglm.ai",
+      "https://autoglm-acceleration-api.zhipuai.cn",
+      "https://loomyad.xunfei.cn",
+      "https://proxy.monkeycode-ai.com",
+      "https://monkeycode-ai.com",
+      "https://proxy.monkeycode-ai.net",
+      "https://monkeycode-ai.net",
+      "https://api.qnaigc.com",
+      "https://api.qiniu.com"
+    ],
+    "secrets": [
+      "apiKey",
+      "accessToken",
+      "refreshToken",
+      "sessionCookie",
+      "token",
+      "organizationCode",
+      "signingSecret",
+      "accessKey",
+      "secretKey",
+      "region"
+    ],
+    "storage": false
+  },
+  "requires": ["private-provider-services"],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "hub-astudio",
+        "name": "AStudio (讯飞)",
+        "regions": ["cn"],
+        "plans": [],
+        "operationKinds": ["chat"],
+        "authMethods": [{
+          "id": "api-key",
+          "label": "hub-astudio access credentials",
+          "kind": "api-key",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "apiKey": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"},
+              "sessionCookie": {"type": "string", "maxLength": 65536, "format": "password"},
+              "accessToken": {"type": "string", "maxLength": 65536, "format": "password"}
+            },
+            "required": ["apiKey"],
+            "additionalProperties": false
+          },
+          "resumable": false
+        }],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "model-config-row:POST {row.base_url}/chat/completions", "models": "https://astronstudio-api-volces-prod.xf-yun.com/api/v1/model-manager/models", "usage": "https://agent.xfyun.cn/xingchen-studio/points/balance"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-accio",
+        "name": "Accio (阿里)",
+        "regions": ["cn", "global"],
+        "plans": [],
+        "operationKinds": ["chat"],
+        "authMethods": [{
+          "id": "api-key", "label": "hub-accio access credentials", "kind": "api-key",
+          "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "region": {"type": "string", "enum": ["cn", "global"]}}, "required": ["accessToken"], "additionalProperties": false},
+          "resumable": false
+        }],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://phoenix-gw.alibaba.com/api/adk/llm/generateContent?sg_k={md5(requestId)}", "models": "https://phoenix-gw.alibaba.com/api/llm/config/v2", "usage": "https://phoenix-gw.alibaba.com/api/entitlement/currentSubscription?accessToken={credential}"}, "responseProtocol": "accio-gemini-sse/1", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-lobsterai",
+        "name": "LobsterAI (有道龙虾)",
+        "regions": ["global"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-lobsterai access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "refreshToken": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://lobsterai-server.youdao.com/api/proxy/v1/chat/completions", "models": "https://lobsterai-server.youdao.com/api/models/available", "usage": "https://lobsterai-server.youdao.com/api/user/profile-summary"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-magicrew",
+        "name": "MagiCrew 国内版", "regions": ["cn"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-magicrew access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "organizationCode": {"type": "string", "maxLength": 65536, "format": "password"}, "apiKey": {"type": "string", "maxLength": 65536, "format": "password"}, "refreshToken": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["token"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://i-magic-service.letsmagic.cn/v1/chat/completions", "models": "https://i-magic-service.letsmagic.cn/api/v1/flows/models", "usage": "https://i-magic-service.letsmagic.cn/api/v1/quota/points/total"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-magicrew-intl",
+        "name": "MagiCrew 国际版", "regions": ["global"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-magicrew-intl access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "organizationCode": {"type": "string", "maxLength": 65536, "format": "password"}, "apiKey": {"type": "string", "maxLength": 65536, "format": "password"}, "refreshToken": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["token"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://magic-service.magicrew.ai/v1/chat/completions", "models": "https://magic-service.magicrew.ai/api/v1/flows/models", "usage": "https://magic-service.magicrew.ai/api/v1/quota/points/total"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-autoclaw",
+        "name": "AutoClaw 国际版", "regions": ["global"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-autoclaw access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "refreshToken": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://autoglm-api.autoglm.ai/autoclaw-proxy/proxy/autoclaw/chat/completions", "models": "https://autoglm-api.autoglm.ai/autoclaw-proxy/proxy/autoclaw-model-config", "usage": "https://autoglm-api.autoglm.ai/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-autoclaw-cn",
+        "name": "AutoClaw 国内版", "regions": ["cn"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-autoclaw-cn access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "refreshToken": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://autoglm-acceleration-api.zhipuai.cn/autoclaw-proxy/proxy/autoclaw/chat/completions", "models": "https://autoglm-acceleration-api.zhipuai.cn/autoclaw-proxy/proxy/autoclaw-model-config", "usage": "https://autoglm-acceleration-api.zhipuai.cn/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-loomy",
+        "name": "Loomy (讯飞)", "regions": ["cn"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-loomy access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://loomyad.xunfei.cn/api/v1/chat/completions", "models": "https://loomyad.xunfei.cn/api/v1/models", "usage": "https://loomyad.xunfei.cn/api/v1/points/records?pageNo=1&pageSize=1&recordType=all"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-monkeycode",
+        "name": "MonkeyCode", "regions": ["cn"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-monkeycode access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "signingSecret": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "sessionCookie": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["apiKey", "signingSecret"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://proxy.monkeycode-ai.com/v1/messages", "models": "static: upstream reports GET /v1/models as HTTP 405", "usage": "https://monkeycode-ai.com/api/v1/users/wallet"}, "responseProtocol": "monkeycode-anthropic-sse/1", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-monkeycode-intl",
+        "name": "MonkeyCode 国际版", "regions": ["global"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-monkeycode-intl access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "signingSecret": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "sessionCookie": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["apiKey", "signingSecret"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://proxy.monkeycode-ai.net/v1/messages", "models": "static: upstream reports GET /v1/models as HTTP 405", "usage": "https://monkeycode-ai.net/api/v1/users/wallet"}, "responseProtocol": "monkeycode-anthropic-sse/1", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      },
+      {
+        "id": "hub-qiniu",
+        "name": "七牛云 MaaS", "regions": ["cn"], "plans": [], "operationKinds": ["chat"],
+        "authMethods": [{"id": "api-key", "label": "hub-qiniu access credentials", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1, "maxLength": 65536, "format": "password"}, "accessKey": {"type": "string", "maxLength": 65536, "format": "password"}, "secretKey": {"type": "string", "maxLength": 65536, "format": "password"}}, "required": ["apiKey"], "additionalProperties": false}, "resumable": false}],
+        "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [],
+        "evidence": {"version": "0.13.6", "source": "Static protocol review of magpie-providers-hub@0.13.6; live behavior NOT_RUN", "verifiedAt": null, "evidenceRef": "source.json"},
+        "extensions": {"upstreamEndpoints": {"chat": "https://api.qnaigc.com/v1/chat/completions", "models": "https://api.qnaigc.com/v1/models", "usage": "https://api.qiniu.com/ai/inapi/v3/stat/new?start={RFC3339}&end={RFC3339}&g=day"}, "responseProtocol": "openai-chat", "catalog": "account-scoped where upstream provides a catalog; static fallbacks are bounded", "usage": "provider-specific usage parser; amounts remain unknown unless the upstream states them", "liveBehavior": "NOT_RUN"}
+      }
+    ]
+  },
+  "summary": "Eleven separately routed providerIds with provider-specific endpoints, credentials, request preparation, catalogs, usage parsing and stream decoding. Real provider behavior remains unverified.",
+  "tags": ["provider", "multi-provider", "astudio", "accio", "lobsterai", "magicrew", "autoclaw", "loomy", "monkeycode", "qiniu"],
+  "changelog": ["0.1.0 Adds independent OFM Provider API 3 registrations for the eleven locked providers-hub IDs; live upstream behavior remains NOT_RUN."]
+}

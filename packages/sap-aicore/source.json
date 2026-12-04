@@ -1,0 +1,83 @@
+{
+  "taskId": "C039",
+  "packageId": "sap-aicore",
+  "kind": "provider",
+  "distribution": "market",
+  "implementation": "independent-ofm-native-protocol",
+  "upstream": {
+    "package": "@magpie-community/opencode-sap-aicore-auth",
+    "version": "0.3.3",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/sap-aicore"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "localFileSha256": {
+      "docs/api-reference.md": "eadcc83b15832139c9057705e24b92ec6b1e09c8cb6022f44bb49d301c238f89",
+      "docs/credentials.md": "1b2ebc79df246da534086429b3ad490d5ca5197855d4c066171f35323b4a834c",
+      "docs/troubleshooting.md": "bd9004162ea69810551c1d30c3938b5d2a82b0d1e58a6f1c329ce3af76060977",
+      "LICENSE": "9bd907bcf3187b87f785d8123ed71a27d4ece78ebd5ba89ba5f83e29b20d9be6",
+      "opencode.mjs": "6af22df1dca6901bb697ad073d087ed657657c953209e6e82ae9d994a4fb4e21",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129",
+      "package.json": "81cd18891cd97102fc34a96f51b630c5b528952afefdc7b11e0726d28fdffe99",
+      "README.md": "25c952809d3db209e85843de41939ffe6b3950cdd51d6f38889fb3f18656db01",
+      "src/discovery.js": "b7907906f1bef11119c4ff3a5569a487b02059a9c3cc27191205afaaaf1335bf",
+      "src/identity.js": "a012293a6d16d4748f49adc8f480e7bb69ca6cb8123bdf957eda93fd2647d222",
+      "src/index.js": "f4d41fa0cef7a466f7771526f33150e845258692e0271aef9ce47792bcf35e42",
+      "src/messages.js": "e0f98fb04b71d15b7f76d934add7820edbbefea5d49a87c950e47c39fd516f2d",
+      "src/responses.js": "c26cd6188ab0ad1d411cbbb71fa58273fe97b471cb5e07364a0f1de8138954ec",
+      "src/revision.js": "504a509d915bfeaf150d1224c3e484dbea044f9a77b677e5886405a7fa025f70",
+      "src/transport.js": "1c6ec762f75697342601e12db1447563d5923a05687917956cd745264f18cd9f",
+      "test/accounts.test.js": "e3ae60d62eecbcc17b9d1645f9e8f19817d9c8908acc44f9cae3586ec7c9315d",
+      "test/auth-regression.test.js": "4f0d691745efc3c5d441b5b8d5e93d3cc33e13cec728cac574e466cb7f41ec76",
+      "test/claude-discovery.test.js": "193c74841a130480b5783effd035755ca883ea175202e2a98ed6b6e04376d3ff",
+      "test/detail.test.js": "5d669590be18c5aa16e3f9a6fcbfbcef68b514944fd8230e5c01a15ffbd015cd",
+      "test/discovery.test.js": "496a214846fb23ee3859b7b7483c9cc1f2ba56285c7a6b9170cb59ca83c43d1b",
+      "test/eligibility.test.js": "90b6e1dbc49ee39d48e8d3de86040ac36296bdde082cd8d6275ed492f6969546",
+      "test/enrichment.test.js": "4dac555765224a93bba63a61f4cfc296a3d618f91dedd2d3f2375b73262af7f7",
+      "test/fetch-discovery.test.js": "bbf3920773a620eefec14c427cdc123820719aa8390eeeb9f4591a7e8cb0da35",
+      "test/messages-continuation.test.js": "3ba7e841f0437e4154b68b4c08536482208034212e437a99c3fceba2532a5088",
+      "test/messages-stream.test.js": "eab58dafa0f3d649057c069b8b594fbb3e9f71d23359f5bc8226377c893c4b69",
+      "test/messages.test.js": "03087b0c2399660edbe91a807f9e2a6a14462ec0653fce470ac8224741b6ca9c",
+      "test/model-discovery.test.js": "cb9c3ddbffa9abbfe4f675c6da5c6f2170d6966145edd7bb0bbe67ec245671a2",
+      "test/opencode2.test.js": "c05cf5750040adb5a62fec902eb9d172a391928d18a75afde46a9c0b190113d4",
+      "test/plugin.test.js": "950ec19f6c40ba036cc9620ef371ba225cf16c7e28807839a962532e2b9fb476",
+      "test/projection.test.js": "5e38194424384a17f3c98234a8497b9df7478c0c8e5eaae090cc1395a9531049",
+      "test/responses.test.js": "ec8691539c89bdc0f545ce1d1a52102e3c076fec3c7d028b84cce59c41d5b05d",
+      "test/revision.test.js": "e54efe276128f1c3af4ed956f46229d776e6e6d38263aee7fd3f75dba9defb62"
+    }
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "snapshot": "USER_SUPPLIED_LOCAL_CHECKOUT",
+    "licenseSource": "package.json",
+    "localFilesHashed": true,
+    "networkAccess": "NOT_USED"
+  },
+  "review": {
+    "providerApi": "ofm-provider-api/3",
+    "factoryCompatibility": [
+      "ofm-provider-api/3",
+      "ofm-native-mechanism/1"
+    ],
+    "implementation": "Independently authored package; upstream implementation modules are not imported or shipped.",
+    "referenceTemplate": "packages/atomcode/source.json was absent; source-review.json reviewed and requested provenance fields supplied."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_CONNECTED",
+    "fixtures": "tests/contract.test.mjs"
+  },
+  "gaps": [
+    "src/index.js:96-160,179-205,234-290: credential-file reads and direct Basic/form OAuth become explicit service-key input and a mandatory ofm-sap-aicore/1 host port; no arbitrary file reads, tenant wildcard grants or plugin-owned HTTP.",
+    "src/discovery.js:158-216,464-674: deployment/configuration/catalog pagination and transport budgets are delegated to the reviewed SAP discovery port with explicit maxPages/maxRows/maxRequests/maxBytes. Package validation reconciles RUNNING deployments, same-origin routes, active/configured versions, executable/scenario eligibility and catalog metadata. Actual dynamic-tenant permission grants and this custom port are NOT_CONNECTED.",
+    "src/discovery.js:397-441,641-670: Claude active-version-1 baselines and canonical labels are retained. Conflicting duplicate raw SAP identities fail closed, including authoritative-metadata equivalences the upstream can merge; automatic ambiguity resolution is intentionally narrower.",
+    "src/messages.js:293-340; src/responses.js:357-381: Responses deployment suffix and Bedrock invoke routes preserve native envelopes. Package request validation is bounded and fail-closed for unsupported top-level fields; advanced upstream image/tool/signed-thinking validation still requires corresponding host policy and authorized live validation. No deployment provisioning or quota endpoint is invented.",
+    "No authorized account or real service was used. Source-derived behavior is not a successful real-upstream run; production factory registration, reviewed custom host ports, locked-bundle synchronization and market publication are outside this package-only task."
+  ]
+}

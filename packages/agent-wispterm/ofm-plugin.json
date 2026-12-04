@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-wispterm",
+  "version": "0.1.0",
+  "name": "WispTerm",
+  "description": "Independent WispTerm configuration planner. Applying or restoring managed settings requires an authorized native configuration port that is not connected to production.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs", "tests/sandbox-runner.mjs"],
+  "permissions": { "network": [], "secrets": ["gatewayKey"], "storage": false },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [{
+      "id": "wispterm",
+      "name": "WispTerm",
+      "description": "Preview WispTerm gateway configuration and terminal model defaults. Native authorized configuration writes and restart are required; no terminal tools are declared upstream.",
+      "tools": [],
+      "hooks": [],
+      "permissions": ["wispterm.configure"],
+      "sessionEvents": true,
+      "inputSchema": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "properties": {
+              "action": { "enum": ["connect", "disconnect"] },
+              "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "accountRef": { "type": "object", "properties": { "packageId": { "type": "string" }, "providerId": { "type": "string" }, "accountId": { "type": "string" } }, "required": ["packageId", "providerId", "accountId"], "additionalProperties": false },
+              "model": { "type": "object", "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 512 }, "context": {}, "output": {}, "efforts": { "type": "array", "maxItems": 128 } }, "required": ["id"], "additionalProperties": false }
+            },
+            "required": ["action", "requestId"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }]
+  },
+  "summary": "Preview WispTerm gateway and known model settings without performing network requests or editing local files. Native configuration port and live WispTerm validation are not connected.",
+  "tags": ["agent", "wispterm", "configuration", "gateway"],
+  "changelog": ["0.1.0 Independently implements WispTerm-specific managed-key planning, matching model snapshots, terminal preferences and restart-aware native receipts."]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-wisp-science",
+  "version": "0.1.0",
+  "name": "Wisp Science",
+  "description": "Independent Wisp Science configuration planner with conversation-level reasoning projection. Managed configuration application and restart require an authorized native port not connected to production.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs", "tests/sandbox-runner.mjs"],
+  "permissions": { "network": [], "secrets": ["gatewayKey"], "storage": false },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [{
+      "id": "wisp-science",
+      "name": "Wisp Science",
+      "description": "Preview Wisp Science gateway configuration and conversation-scoped reasoning options. Matching application builds and an authorized native configuration port are required; restart after connection changes.",
+      "tools": [],
+      "hooks": [],
+      "permissions": ["wisp-science.configure"],
+      "sessionEvents": true,
+      "inputSchema": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "properties": {
+              "action": { "enum": ["connect", "disconnect"] },
+              "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "accountRef": { "type": "object", "properties": { "packageId": { "type": "string" }, "providerId": { "type": "string" }, "accountId": { "type": "string" } }, "required": ["packageId", "providerId", "accountId"], "additionalProperties": false },
+              "model": { "type": "object", "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 512 }, "context": {}, "output": {}, "efforts": { "type": "array", "maxItems": 128 } }, "required": ["id"], "additionalProperties": false }
+            },
+            "required": ["action", "requestId"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }]
+  },
+  "summary": "Preview Wisp Science gateway and known model settings while keeping conversation effort local to the application. No HTTP, model execution or filesystem writes are claimed; native integration and real upstream validation are pending.",
+  "tags": ["agent", "wisp-science", "configuration", "gateway"],
+  "changelog": ["0.1.0 Independently implements Wisp Science managed-key patch plans, conversation-scoped effort selection and restart-aware native receipts."]
+}

@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-citebox",
+  "version": "0.1.0",
+  "name": "CiteBox",
+  "description": "Independent CiteBox configuration planner. The application reads managed configuration before its next operation; the native configuration port is not connected to production.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs", "tests/sandbox-runner.mjs"],
+  "permissions": { "network": [], "secrets": ["gatewayKey"], "storage": false },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [{
+      "id": "citebox",
+      "name": "CiteBox",
+      "description": "Plan CiteBox gateway configuration and application-level reasoning preferences. Matching CiteBox builds read changes before the next operation; native file integration is required.",
+      "tools": [],
+      "hooks": [],
+      "permissions": ["citebox.configure"],
+      "sessionEvents": true,
+      "inputSchema": {
+        "anyOf": [
+          { "type": "null" },
+          {
+            "type": "object",
+            "properties": {
+              "action": { "enum": ["connect", "disconnect"] },
+              "requestId": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "accountRef": { "type": "object", "properties": { "packageId": { "type": "string" }, "providerId": { "type": "string" }, "accountId": { "type": "string" } }, "required": ["packageId", "providerId", "accountId"], "additionalProperties": false },
+              "model": { "type": "object", "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 512 }, "context": {}, "output": {}, "efforts": { "type": "array", "maxItems": 128 } }, "required": ["id"], "additionalProperties": false }
+            },
+            "required": ["action", "requestId"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }]
+  },
+  "summary": "Preview CiteBox gateway and model snapshots without network access or local file writes. Independent app reasoning preferences remain separate; its authorized native port and live validation are pending.",
+  "tags": ["agent", "citebox", "configuration", "gateway"],
+  "changelog": ["0.1.0 Independently implements CiteBox managed-key reconciliation planning, next-operation activation and app-owned reasoning preference projection."]
+}

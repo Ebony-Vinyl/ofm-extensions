@@ -1,0 +1,342 @@
+{
+  "id": "page-window-warmup",
+  "taskId": "X064",
+  "pageId": "window-warmup",
+  "prefix": "WARMUP",
+  "factory": "createWindowWarmupHostServices",
+  "port": "warmup",
+  "method": "tasks.query",
+  "input": {},
+  "raw": {
+    "asOf": 1000,
+    "revision": 0,
+    "targets": [
+      {
+        "id": "target-a",
+        "label": "Provider / Account A",
+        "models": [
+          "model-a"
+        ],
+        "windows": [
+          "five-hour"
+        ]
+      }
+    ],
+    "tasks": [
+      {
+        "id": "task-a",
+        "name": "Morning",
+        "enabled": false,
+        "targetId": "target-a",
+        "modelId": "model-a",
+        "trigger": {
+          "kind": "every",
+          "hours": 2,
+          "anchor": 0
+        }
+      }
+    ],
+    "runs": []
+  },
+  "samples": [
+    {
+      "name": "disabled schedule and explicit account target",
+      "raw": {
+        "asOf": 1000,
+        "revision": 0,
+        "targets": [
+          {
+            "id": "target-a",
+            "label": "Provider / Account A",
+            "models": [
+              "model-a"
+            ],
+            "windows": [
+              "five-hour"
+            ]
+          }
+        ],
+        "tasks": [
+          {
+            "id": "task-a",
+            "name": "Morning",
+            "enabled": false,
+            "targetId": "target-a",
+            "modelId": "model-a",
+            "trigger": {
+              "kind": "every",
+              "hours": 2,
+              "anchor": 0
+            }
+          }
+        ],
+        "runs": []
+      },
+      "checks": [
+        {
+          "path": [
+            "tasks",
+            0,
+            "enabled"
+          ],
+          "value": false
+        },
+        {
+          "path": [
+            "tasks",
+            0,
+            "message"
+          ],
+          "value": "hi"
+        },
+        {
+          "path": [
+            "tasks",
+            0,
+            "maxOutputTokens"
+          ],
+          "value": 16
+        }
+      ]
+    }
+  ],
+  "actions": [
+    {
+      "name": "save requires consent and fixed budget",
+      "method": "tasks.save",
+      "portMethod": "save",
+      "input": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "every",
+            "hours": 2,
+            "anchor": 0
+          }
+        },
+        "consent": true
+      },
+      "planned": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "every",
+            "hours": 2,
+            "anchor": 0
+          },
+          "message": "hi",
+          "maxOutputTokens": 16
+        }
+      },
+      "raw": {
+        "revision": 1,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "every",
+            "hours": 2,
+            "anchor": 0
+          },
+          "message": "hi",
+          "maxOutputTokens": 16
+        }
+      },
+      "checks": [
+        {
+          "path": [
+            "revision"
+          ],
+          "value": 1
+        },
+        {
+          "path": [
+            "task",
+            "maxOutputTokens"
+          ],
+          "value": 16
+        }
+      ]
+    },
+    {
+      "name": "uncertain warmup is not marked sent",
+      "method": "tasks.run",
+      "portMethod": "run",
+      "input": {
+        "taskId": "task-a",
+        "requestId": "run-a",
+        "consent": true
+      },
+      "planned": {
+        "taskId": "task-a",
+        "requestId": "run-a",
+        "message": "hi",
+        "maxOutputTokens": 16
+      },
+      "raw": {
+        "taskId": "task-a",
+        "requestId": "run-a",
+        "state": "unknown",
+        "at": 1000,
+        "modelId": "model-a"
+      },
+      "checks": [
+        {
+          "path": [
+            "state"
+          ],
+          "value": "unknown"
+        }
+      ]
+    },
+    {
+      "name": "remove uses optimistic revision",
+      "method": "tasks.remove",
+      "portMethod": "remove",
+      "input": {
+        "expectedRevision": 0,
+        "taskId": "task-a"
+      },
+      "planned": {
+        "expectedRevision": 0,
+        "taskId": "task-a"
+      },
+      "raw": {
+        "revision": 1,
+        "removed": "task-a"
+      },
+      "checks": [
+        {
+          "path": [
+            "removed"
+          ],
+          "value": "task-a"
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "name": "invalid trigger {\"kind\":\"every\",\"hours\":0,\"anchor\":0}",
+      "method": "tasks.save",
+      "input": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "every",
+            "hours": 0,
+            "anchor": 0
+          }
+        },
+        "consent": true
+      }
+    },
+    {
+      "name": "invalid trigger {\"kind\":\"daily\",\"time\":\"25:00\",\"timeZone\":\"UTC\"}",
+      "method": "tasks.save",
+      "input": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "daily",
+            "time": "25:00",
+            "timeZone": "UTC"
+          }
+        },
+        "consent": true
+      }
+    },
+    {
+      "name": "invalid trigger {\"kind\":\"daily\",\"time\":\"09:00\",\"timeZone\":\"not/a-zone\"}",
+      "method": "tasks.save",
+      "input": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "daily",
+            "time": "09:00",
+            "timeZone": "not/a-zone"
+          }
+        },
+        "consent": true
+      }
+    },
+    {
+      "name": "invalid trigger {\"kind\":\"window\",\"windowId\":\"\"}",
+      "method": "tasks.save",
+      "input": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "window",
+            "windowId": ""
+          }
+        },
+        "consent": true
+      }
+    },
+    {
+      "name": "quota use needs consent",
+      "method": "tasks.run",
+      "input": {
+        "taskId": "task-a",
+        "requestId": "run-a",
+        "consent": false
+      }
+    },
+    {
+      "name": "custom prompt rejected",
+      "method": "tasks.save",
+      "input": {
+        "expectedRevision": 0,
+        "task": {
+          "id": "task-a",
+          "name": "Morning",
+          "enabled": false,
+          "targetId": "target-a",
+          "modelId": "model-a",
+          "trigger": {
+            "kind": "every",
+            "hours": 2,
+            "anchor": 0
+          },
+          "message": "custom"
+        },
+        "consent": true
+      }
+    }
+  ]
+}

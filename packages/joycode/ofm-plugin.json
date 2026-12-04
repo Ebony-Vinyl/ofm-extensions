@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "joycode",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "JoyCode",
+  "description": "JoyCode account tickets, live account models and credits through the independent JD gateway adapter.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "host.mjs",
+    "main.mjs",
+    "protocol.mjs",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://api-ai.jd.com",
+      "https://joycode.jd.com"
+    ],
+    "secrets": [
+      "ptKey",
+      "loginType",
+      "tenant",
+      "userId",
+      "orgFullName"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "joycode",
+        "name": "JoyCode",
+        "operationKinds": [
+          "chat",
+          "responses",
+          "messages"
+        ],
+        "authMethods": [
+          {
+            "id": "manual-ticket",
+            "label": "Import your JoyCode ptKey",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "ptKey": {
+                  "type": "string",
+                  "format": "password"
+                },
+                "tenant": {
+                  "type": "string"
+                },
+                "loginType": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ptKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.0",
+          "source": "JoyCode gateway protocol and retained MIT reference",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "verification": "fixture-only; real upstream NOT_RUN",
+    "sourcePackage": "@magpie-community/opencode-joycode-auth"
+  }
+}

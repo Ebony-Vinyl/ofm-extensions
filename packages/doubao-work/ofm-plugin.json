@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "doubao-work",
+  "version": "0.1.0",
+  "name": "豆包工作",
+  "description": "Independent desktop cloud-task provider: isolated Doubao Work sign-in, account model menus, text/tool-call conversion, allowance and daily check-in through reviewed host ports.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://www.doubao.com"
+    ],
+    "secrets": [
+      "desktopProfile",
+      "desktopApp",
+      "displayName"
+    ],
+    "storage": true,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [
+    "sse",
+    "tools",
+    "reasoning"
+  ],
+  "provides": [
+    "doubao-work"
+  ],
+  "platforms": [
+    "win32",
+    "darwin"
+  ],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "pollMs",
+      "type": "number",
+      "default": 150
+    },
+    {
+      "key": "idleMs",
+      "type": "number",
+      "default": 180000
+    },
+    {
+      "key": "totalMs",
+      "type": "number",
+      "default": 900000
+    },
+    {
+      "key": "catalogueTtlMs",
+      "type": "number",
+      "default": 21600000
+    }
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "doubao-work",
+        "name": "豆包工作",
+        "regions": [
+          "cn"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "desktop-login",
+            "label": "在独立豆包工作窗口登录",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": true,
+            "expiresInMs": 300000
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "每日签到",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "Claims the upstream daily reward only from an already-open isolated desktop window."
+            ],
+            "requiredCapabilities": []
+          }
+        ],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [
+          "sse",
+          "tools",
+          "reasoning"
+        ],
+        "evidence": {
+          "version": "0.1.17",
+          "source": "@magpie-community/opencode-doubao-work-auth at d065859462647722214164d5112279815d70d0c5; static review only",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "distribution": "builtin-20",
+          "hostContract": "ofm-doubao-desktop/1",
+          "maxConcurrency": 1,
+          "realUpstream": "NOT_RUN",
+          "textOnly": true
+        }
+      }
+    ]
+  },
+  "summary": "内置20候选；独立桌面驱动端口待接线，真实上游未验。",
+  "tags": [
+    "builtin-20",
+    "doubao",
+    "desktop",
+    "cloud-agent"
+  ],
+  "changelog": [
+    "Independent API3 cloud-task protocol and explicit desktop capability boundary."
+  ],
+  "extensions": {
+    "distribution": "builtin-20",
+    "taskId": "C007",
+    "production": "NOT_CONNECTED",
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "upstream": {
+    "package": "@magpie-community/middleware-antigravity-cloak",
+    "version": "0.1.9",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/antigravity-cloak",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 6057,
+        "gitBlobSha": "dd569a4e623a09e6ab1d25c2998518111149ac5e",
+        "sha256": "a0ff52eb5934ec11f05e94bc90e775296b309808ee8d13b4960706967db1abb1"
+      },
+      {
+        "path": "antigravity-cloak.middleware.js",
+        "bytes": 9885,
+        "gitBlobSha": "d8befcfd7a6e1a7b97c63cdd0deafc77f5aa098e",
+        "sha256": "228b94d0a9525fa0e15dc015178f26de7a7f574e85832a47fe7626655564d8db"
+      },
+      {
+        "path": "antigravity-cloak.test.mjs",
+        "bytes": 139,
+        "gitBlobSha": "f2a37e2cb868e68f52a5e06d98eb18dcfae70723",
+        "sha256": "caba7869f8c5624e5c524eb686bafdce12cce9ed3b297f01108bc7a7f5252f74"
+      },
+      {
+        "path": "cases.json",
+        "bytes": 16802,
+        "gitBlobSha": "05a904390546862cba83bf88e1bc4ddedb756a75",
+        "sha256": "6783c47e14b03881a215c883821ede2c8c591dc5de731852e65fd72219b76577"
+      },
+      {
+        "path": "package.json",
+        "bytes": 706,
+        "gitBlobSha": "a39f0bc5be32d35513d91bf5fe44c426610d7386",
+        "sha256": "e0120e2aaca76dd4a8b0cb8a5f909b500d4aa006761865183146c3c18016dd43"
+      }
+    ]
+  },
+  "verification": {
+    "method": "provided GitHub Contents API downloader; locally recomputed Git blob SHA-1 and SHA-256",
+    "gitBlobs": true,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "No npm archive exists for this task; integrity/shasum are null, not fabricated.",
+    "Current chat entry is request phase and does not expose final provider.account to this hook. Integration must dispatch trusted messages at each provider attempt, not infer routing from user JSON.",
+    "No live Antigravity account tested; no claim that rewriting bypasses current refusals or changes quota.",
+    "Upstream directory has no standalone LICENSE file; package.json declares MIT. README attributes hexiaolv/magpie-antigravity-cloak (MIT).",
+    "Provider model capabilities and quota are not this enhancement's responsibility; models are empty and usage remains unknown."
+  ]
+}

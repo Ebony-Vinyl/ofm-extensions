@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "gumloop",
+  "version": "0.1.0",
+  "name": "Gumloop",
+  "description": "Gumloop API-key provider with per-account model discovery and OpenAI-compatible chat.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/host.test.mjs",
+    "tests/protocol.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.gumloop.com",
+      "https://ws.gumloop.com"
+    ],
+    "secrets": [
+      "apiKey",
+      "userId",
+      "accountEmail"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "gumloop",
+        "name": "Gumloop",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "Gumloop API key and user ID",
+            "kind": "api-key",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "userId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256
+                },
+                "email": {
+                  "type": "string",
+                  "maxLength": 320
+                }
+              },
+              "required": [
+                "apiKey",
+                "userId"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "scopes": [
+              "network"
+            ]
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [
+          "private-provider-services"
+        ],
+        "optionalCapabilities": [],
+        "evidence": {
+          "version": "0.1.2",
+          "source": "Pinned source review of @magpie-community/opencode-gumloop-auth at magpie-community/plugins@d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source-review.json"
+        },
+        "extensions": {
+          "dynamicModelCatalog": "GET https://api.gumloop.com/api/v1/models; per-account entitlement",
+          "chatEndpoint": "POST https://ws.gumloop.com/api/v1/chat/completions",
+          "credentialHeaders": [
+            "Authorization: Bearer <apiKey>",
+            "x-auth-key: <userId>"
+          ],
+          "usage": "unknown; no upstream balance endpoint; local completion estimate not yet integrated",
+          "migration": "none; no OFM Gumloop account schema exists; import from another host is not automatic",
+          "realBehavior": "NOT_RUN"
+        }
+      }
+    ]
+  },
+  "summary": "Per-account Gumloop model discovery and chat. Balance, plan and calls remain unknown because Gumloop has no documented balance endpoint.",
+  "tags": [
+    "gumloop",
+    "provider",
+    "chat",
+    "dynamic-models"
+  ],
+  "changelog": [
+    "0.1.0 Adds an OFM-native mechanism candidate; trusted host auth wiring and live behavior remain unverified."
+  ]
+}

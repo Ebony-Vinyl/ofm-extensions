@@ -1,0 +1,65 @@
+{
+  "taskId": "X052",
+  "upstream": {
+    "package": "@magpie-community/gateway-notify",
+    "version": "0.1.5",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/notify",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "notify.hooks.mjs",
+        "bytes": 16530,
+        "gitBlobSha": "3798c37461df7cbde23f14280d025dee26eee59f",
+        "sha256": "3dbb9d480b1b0baed8260886a85322f19e35334adb0a685ea607ae3cca330697"
+      },
+      {
+        "path": "channels.mjs",
+        "bytes": 4646,
+        "gitBlobSha": "b31e8e66ae08b4045f3b79414fb3700dd1ee5318",
+        "sha256": "4cd97660d2652fe4604133fc99459d2e257e7dc285d1dc0b61844ee121ae3797"
+      },
+      {
+        "path": "package.json",
+        "bytes": 1216,
+        "gitBlobSha": "56a411ed6c95aff1e45d7c3f82bc68ab918e76dc",
+        "sha256": "ec8494aba996cfee4d882517c4e99f6632e5a8a4ccacc97f7084a84858a1c9dd"
+      }
+    ]
+  },
+  "verification": {
+    "method": "Offline review of supplied local source; SHA-256 and Git-blob SHA-1 locally computed, not compared to remote Git objects",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Pure bounded transforms and per-instance state behind standard API3 hook descriptors; optional trusted delivery injection is not a worker capability."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "DELIVERY_NOT_READY: upstream channels.mjs:4-20 uses unrestricted HTTP and HMAC for push channels. SDK spec.mjs:163-176 supplies no notification contribution/port, and loader.mjs:60-62,93,134 supplies no network or delivery service. OFM only delivers through an explicitly injected trusted notificationPort.send on the host factory; no production port is registered by this task. Without it, an eligible alert throws NOTIFY_NOTIFICATION_PORT_REQUIRED, never claims sent.",
+    "No sign-in event exists in SDK spec.mjs:131-134: upstream notify.hooks.mjs:262-293 account signed-out/ending pushes cannot be subscribed to. No invented onSignIn contribution is emitted.",
+    "Turn tracking uses trusted API3 turn-start/turn-end and optional response observation. Gateway prompt parsing, compaction matching, nested/background-agent heuristics, retry failure-hold timers and localization from upstream notify.hooks.mjs:153-258 are not equivalent host inputs. No heuristic lifecycle parity is claimed; nested/origin filtering needs trusted host context.",
+    "No push channel secrets/URLs are accepted in plugin config and no settings page is shipped. Host-provided delivery chooses its own reviewed target and authorization. Reply text is opt-in only; default messages contain agent/project/model/duration, not reply content.",
+    "The worker factory receives neither config nor host-derived phase metadata from loader.mjs:93,134. Production factory registration and turn event delivery remain NOT_CONNECTED; local injected-port fixtures are not live push acceptance.",
+    "No npm archive is used; integrity/shasum are null, not fabricated. npmRegistry records the task-supplied HTTP_404_NOT_PUBLISHED status, not a network request performed in this offline implementation task.",
+    "Local source hashes are recomputed; commit and anonymous sparse-checkout retrieval facts are supplied by the task. No remote Git object comparison or network access was performed.",
+    "Current loader.mjs:93 calls createPlugin without configuration and loader.mjs:134 passes only signal/accountRef/requestId to worker methods. Operational hooks require the trusted host service registration carrying config, hostDerived, phase and scope; package worker load success alone is not production integration.",
+    "The package accepts bounded plain JSON (4 MiB, depth 64, 100000 nodes). loader.mjs:11,65-72 applies a stricter 1 MiB RPC envelope limit. Transport keys at selected envelope roots, recursive pollution keys, accessors, cycles and non-JSON objects are rejected. Limits do not turn this worker into an OS security sandbox (loader.mjs:58-62).",
+    "SDK spec.mjs:131-134 contains only the declared legal lifecycle events. No custom gateway contribution was fabricated. Production registration, locked bundle and registry changes are outside this six-package-only task; realUpstream remains NOT_RUN."
+  ]
+}

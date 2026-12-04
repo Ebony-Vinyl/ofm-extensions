@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "agnes",
+  "version": "0.1.0",
+  "name": "Agnes",
+  "description": "Agnes API and browser sign-in, account catalog, chat and profile-aware quota.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.txt",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/provider.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://apihub.agnes-ai.com",
+      "https://platform-backend.agnes-ai.com",
+      "https://platform.agnes-ai.com"
+    ],
+    "secrets": [
+      "apiKey",
+      "consoleToken",
+      "keyProfile"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "agnes",
+        "name": "Agnes",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "browser-plan",
+            "label": "Agnes browser sign-in (plan key)",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 300000
+          },
+          {
+            "id": "browser-default",
+            "label": "Agnes browser sign-in (default key)",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 300000
+          },
+          {
+            "id": "browser-enterprise",
+            "label": "Agnes browser sign-in (enterprise key)",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 300000
+          },
+          {
+            "id": "api-key",
+            "label": "Agnes API key with optional console token",
+            "kind": "api-key",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "keyProfile": {
+                  "type": "string",
+                  "enum": [
+                    "plan",
+                    "default",
+                    "enterprise"
+                  ]
+                },
+                "consoleToken": {
+                  "type": "string",
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [
+          "private-provider-services"
+        ],
+        "evidence": {
+          "version": "0.1.1",
+          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/agnes; static protocol review; live NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source-review.json"
+        },
+        "extensions": {
+          "liveBehavior": "NOT_RUN",
+          "models": "account GET /v1/models; no static fallback",
+          "usage": "Token Plan, Agent Plan, personal/enterprise balance"
+        }
+      }
+    ]
+  }
+}

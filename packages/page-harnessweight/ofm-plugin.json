@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-harnessweight",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "HarnessWeight",
+  "description": "Owner-only Agent comparison: input/cache, failure rate, median latency, in-flight status and explicitly estimated tool-definition tokens, without a request hook.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "rpc.mjs",
+    "host.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "page/view.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "harnessweight",
+        "title": "HarnessWeight",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "harness.query"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Owner-only Agent comparison: input/cache, failure rate, median latency, in-flight status and explicitly estimated tool-definition tokens, without a request hook.",
+  "tags": [
+    "page",
+    "owner-rpc",
+    "harnessweight"
+  ],
+  "changelog": [
+    "Independent API3 page; actual product integration NOT_CONNECTED."
+  ],
+  "extensions": {
+    "sourcePackage": "@magpie-community/page-harnessweight",
+    "ownerOnly": true,
+    "hostPort": "harnessReadModel",
+    "integration": "NOT_CONNECTED"
+  }
+}

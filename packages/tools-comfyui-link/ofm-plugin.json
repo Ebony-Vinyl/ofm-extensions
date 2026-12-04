@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-comfyui-link",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "ComfyUI Link",
+  "description": "Discover ComfyUI resources, submit native API graphs, read history and retrieve original images through trusted OFM host network and configuration ports.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "0.1.0",
+  "apiVersion": "3.0.0",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs"],
+  "permissions": {
+    "network": ["http://127.0.0.1:8188", "http://localhost:8188"],
+    "secrets": ["connections"],
+    "storage": false
+  },
+  "config": [{
+    "key": "connections",
+    "type": "text",
+    "label": "ComfyUI connections (JSON)",
+    "description": "The trusted host decodes a connection-ID map of server, token_env and user. Token names are resolved by configurationPort.readToken, never tool input. Additional server origins require explicit host grants.",
+    "default": "{}"
+  }],
+  "contributes": {
+    "tools": [
+      {
+        "id": "resources",
+        "name": "resources",
+        "description": "List configured connections or read live ComfyUI models, node definitions, system stats and queue.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {"type": "string", "minLength": 1, "description": "Configured connection ID; keep it unchanged across submission, history and image retrieval."},
+            "resource": {"type": "string", "enum": ["connections", "models", "object_info", "system_stats", "queue"]},
+            "name": {"type": "string", "minLength": 1, "description": "Single model folder or node class, only for models or object_info."}
+          },
+          "required": ["resource"],
+          "additionalProperties": false
+        },
+        "outputSchema": {"anyOf": [{"type": "array"}, {"type": "object"}]},
+        "permissions": ["network"],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {"version": "0.1.0", "source": "magpie-comfyui-link 0.2.0 protocol, independently reimplemented", "verifiedAt": null}
+      },
+      {
+        "id": "submit",
+        "name": "submit",
+        "description": "Submit one native ComfyUI API graph and receive prompt_id. If unconfirmed, check queue/history before retrying.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {"type": "string", "minLength": 1, "description": "Configured connection ID; keep it unchanged across submission, history and image retrieval."},
+            "prompt": {"type": "object", "minProperties": 1, "additionalProperties": {"type": "object", "properties": {"class_type": {"type": "string", "minLength": 1}, "inputs": {"type": "object"}}, "required": ["class_type", "inputs"]}},
+            "partial_execution_targets": {"type": "array", "minItems": 1, "items": {"type": "string"}}
+          },
+          "required": ["connection", "prompt"],
+          "additionalProperties": false
+        },
+        "outputSchema": {"type": "object", "properties": {"prompt_id": {"type": "string", "minLength": 1}}, "required": ["prompt_id"]},
+        "permissions": ["network"],
+        "accountRequired": false,
+        "idempotent": false,
+        "source": {"version": "0.1.0", "source": "magpie-comfyui-link 0.2.0 protocol, independently reimplemented", "verifiedAt": null}
+      },
+      {
+        "id": "history",
+        "name": "history",
+        "description": "Read history on the original connection; an empty object means that no history is available yet.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {"type": "string", "minLength": 1, "description": "Configured connection ID; keep it unchanged across submission, history and image retrieval."},
+            "prompt_id": {"type": "string", "minLength": 1}
+          },
+          "required": ["connection", "prompt_id"],
+          "additionalProperties": false
+        },
+        "outputSchema": {"type": "object"},
+        "permissions": ["network"],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {"version": "0.1.0", "source": "magpie-comfyui-link 0.2.0 protocol, independently reimplemented", "verifiedAt": null}
+      },
+      {
+        "id": "view",
+        "name": "view",
+        "description": "Return original image MIME type and base64 bytes from history image locations without resizing or conversion.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "connection": {"type": "string", "minLength": 1, "description": "Configured connection ID; keep it unchanged across submission, history and image retrieval."},
+            "filename": {"type": "string", "minLength": 1},
+            "subfolder": {"type": "string", "default": ""},
+            "type": {"type": "string", "enum": ["output", "temp", "input"], "default": "output"}
+          },
+          "required": ["connection", "filename"],
+          "additionalProperties": false
+        },
+        "outputSchema": {"type": "object", "properties": {"mime_type": {"type": "string", "pattern": "^image/"}, "base64": {"type": "string"}}, "required": ["mime_type", "base64"], "additionalProperties": false},
+        "permissions": ["network"],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {"version": "0.1.0", "source": "magpie-comfyui-link 0.2.0 protocol, independently reimplemented", "verifiedAt": null}
+      }
+    ]
+  },
+  "summary": "ComfyUI resource discovery, native graph submission, history and original image retrieval.",
+  "tags": ["comfyui", "image", "workflow", "tool"],
+  "changelog": ["0.1.0: Independent API3 four-tool implementation with trusted host ports and bounded responses."],
+  "extensions": {
+    "sourcePackage": "magpie-comfyui-link",
+    "hostPortContract": "ofm-comfyui-link-host/1",
+    "configuredOrigins": "Explicit host grants are required for configured servers beyond the listed local defaults.",
+    "toolTimeouts": {"default": 30000}
+  }
+}

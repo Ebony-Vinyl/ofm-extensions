@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "raccoon",
+  "version": "0.1.0",
+  "name": "Raccoon",
+  "description": "Connect a Raccoon account with browser authorization, strict manual token import, or explicit read-only desktop import. Models and credit observations come from the account's live catalogue and usage endpoints.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "descriptors.mjs",
+    "host.mjs",
+    "main.mjs",
+    "protocol.mjs",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://xiaohuanxiong.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "raccoon",
+        "name": "Raccoon",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "browser-loopback",
+            "label": "Browser authorization",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "manual-callback-or-token",
+            "label": "Import callback or tokens",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "format": {
+                  "type": "string",
+                  "enum": [
+                    "callback-url",
+                    "access-token",
+                    "token-pair"
+                  ]
+                },
+                "value": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "resumable": true,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "desktop-readonly",
+            "label": "Import from Raccoon desktop",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Check in and reconcile grants",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": false,
+            "reentrant": false,
+            "sideEffects": [
+              "May grant daily credits",
+              "May claim a one-time desktop onboarding grant"
+            ]
+          }
+        ],
+        "models": [],
+        "evidence": {
+          "version": "0.1.15",
+          "source": "Static study of magpie-community/plugins packages/raccoon at d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN"
+        },
+        "extensions": {
+          "ofmHostService": "ofm-raccoon-host/1",
+          "readiness": "requires-artifact-bound-host-services",
+          "liveBehavior": "NOT_RUN"
+        }
+      }
+    ]
+  },
+  "summary": "Use Raccoon account models with browser, manual, or explicit read-only desktop authentication. Catalogue, credits, and grants are reported from account observations.",
+  "tags": [
+    "raccoon",
+    "provider",
+    "chat",
+    "community"
+  ],
+  "publishedAt": "2026-11-28T00:00:00.000Z",
+  "changelog": [
+    "0.1.0 Independently authored OFM provider mechanism and host-service protocol."
+  ]
+}

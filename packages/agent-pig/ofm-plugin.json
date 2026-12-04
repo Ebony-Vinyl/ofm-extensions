@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-pig",
+  "version": "0.1.0",
+  "name": "PiG",
+  "description": "Independent PiG configuration planning and validated native receipts. Applying settings requires an authorization-gated configuration port; production wiring and real application validation remain pending.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "target.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs",
+    "tests/sandbox-runner.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [
+      "gatewayKey"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [
+      {
+        "id": "pig",
+        "name": "PiG",
+        "description": "Plan PiG gateway settings; native configuration writes need an authorized host port. No chat engine, tools or application runtime is bundled.",
+        "tools": [],
+        "hooks": [],
+        "permissions": [
+          "pig.configure"
+        ],
+        "sessionEvents": true,
+        "inputSchema": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "enum": [
+                    "connect",
+                    "restore",
+                    "status"
+                  ]
+                },
+                "requestId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "selectedModel": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "accountRef": {
+                  "type": "object",
+                  "properties": {
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "providerId": {
+                      "type": "string"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "packageId",
+                    "providerId",
+                    "accountId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Preview model and gateway configuration without local file access. No chat or tool engine is bundled; native application writes require an authorized host port.",
+  "tags": [
+    "agent",
+    "pig",
+    "configuration",
+    "gateway"
+  ],
+  "changelog": [
+    "0.1.0 Adds app-specific configuration plans, account boundaries, cancellation and validated native receipts; production port not connected."
+  ]
+}

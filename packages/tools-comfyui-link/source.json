@@ -1,0 +1,31 @@
+{
+  "upstream": {
+    "package": "magpie-comfyui-link",
+    "version": "0.2.0",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-comfyui-link/-/magpie-comfyui-link-0.2.0.tgz",
+    "integrity": "sha512-myXLAGljyCBryyRqrpzUMiLZEIYfDPdP+SIayq9zAD1a/xlwwhKxKC+VkPCZ6g7STOzdhEDF6AwbV05fYziGMw==",
+    "shasum": "f44eeddf1738eb129005444bbc5e42323333ee49",
+    "verification": { "sha512": true, "shasum": true }
+  },
+  "taskId": "X038",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED; factory tool handlers deliberately require trusted host services.",
+    "Real upstream behavior NOT_RUN; no live ComfyUI instance or private credentials were accessed.",
+    "Host contract ofm-comfyui-link-host/1 requires a permission-enforcing fetch(url, init) port returning status, headers and a byte stream. The port must honor redirect:manual and must not retry POST.",
+    "Host configuration is an options object with connections keyed by ID. The host must decode the manifest connections JSON text and supply configurationPort.readToken(name, {signal}) for configured token_env names. No ambient credential lookup occurs in the package.",
+    "Manifest origins cover only local defaults. Additional configured origins must receive explicit host permission grants; requestProfiles do not grant network authority.",
+    "The optional upstream Magpie settings panel is not imported or implemented; OFM configuration is host-owned.",
+    "Upstream source accepts name on connections by returning early, does not reject prototype-pollution keys, and accepts successful submit payloads without prompt_id. This implementation rejects those cases and sanitizes upstream error text to avoid credential disclosure."
+  ]
+}

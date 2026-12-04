@@ -1,0 +1,27 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createTraeHostServices",
+  "providerIds": [
+    "trae-cn",
+    "trae-global"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson",
+    "context.state"
+  ],
+  "browserPorts": [
+    "authPorts.prepareLoopback",
+    "authPorts.authorizeLoopback"
+  ],
+  "responseTransforms": [
+    "trae-solo"
+  ],
+  "modelMetadata": "RequestEnvelope.extensions.ofmModelMetadata <- ModelDescriptor.extensions",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

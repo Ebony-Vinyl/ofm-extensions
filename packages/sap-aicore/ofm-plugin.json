@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "sap-aicore",
+  "version": "0.1.0",
+  "name": "SAP AI Core",
+  "description": "Existing SAP AI Core deployments with client-secret sign-in and account-scoped GPT Responses / Claude Messages discovery through a reviewed SAP host port.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [
+      "clientId",
+      "clientSecret",
+      "accessToken",
+      "authOrigin",
+      "aiOrigin",
+      "resourceGroup"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [
+    "sap-aicore"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "sap-aicore",
+        "name": "SAP AI Core",
+        "regions": [
+          "global"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "responses",
+          "messages"
+        ],
+        "authMethods": [
+          {
+            "id": "service-key",
+            "label": "Supply SAP client-secret credential JSON",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "authUrl": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "baseUrl": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "clientId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "clientSecret": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "resourceGroup": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "authUrl",
+                "baseUrl",
+                "clientId",
+                "clientSecret",
+                "resourceGroup"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [],
+        "evidence": {
+          "version": "0.3.3",
+          "source": "Independent review of @magpie-community/opencode-sap-aicore-auth at d065859462647722214164d5112279815d70d0c5",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "hostContract": "ofm-sap-aicore-host/1",
+          "realUpstream": "NOT_RUN",
+          "distribution": "market"
+        }
+      }
+    ]
+  },
+  "summary": "Existing SAP AI Core deployments with client-secret sign-in and account-scoped GPT Responses / Claude Messages discovery through a reviewed SAP host port.",
+  "tags": [
+    "provider",
+    "api3",
+    "market"
+  ],
+  "changelog": [
+    "Initial independent API3 implementation; fixture-only acceptance, real upstream NOT_RUN."
+  ],
+  "extensions": {
+    "distribution": "market",
+    "sourcePackage": "@magpie-community/opencode-sap-aicore-auth",
+    "sourceVersion": "0.3.3",
+    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "realUpstream": "NOT_RUN"
+  }
+}

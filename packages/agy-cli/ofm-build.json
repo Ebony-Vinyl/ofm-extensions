@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "UPSTREAM-NOTICE.md",
+    "SOURCE.json",
+    "helper-requirements.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "acp.mjs",
+    "mcp.mjs",
+    "tests/contract.test.mjs"
+  ],
+  "licenseFiles": [
+    "LICENSE"
+  ],
+  "noticeFiles": [
+    "NOTICE",
+    "UPSTREAM-NOTICE.md"
+  ]
+}

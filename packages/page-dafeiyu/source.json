@@ -1,0 +1,24 @@
+{
+  "upstream": {
+    "package": "magpie-dafeiyu", "version": "0.1.5", "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-dafeiyu/-/magpie-dafeiyu-0.1.5.tgz",
+    "integrity": "sha512-ILAtbH9+ClVIlIXwocpqywlE5WiYYkVHl5kRPkiEG2i4jAB4TVW1K24mrG3YFBgXut9mRxJ9XowdqoQLChj/XQ==",
+    "shasum": "f1c604ab444ca444915463d18dbf9f93f9573844",
+    "verified": { "sha512": true, "sha1": true },
+    "reviewedFiles": ["package.json", "README.md", "magpie/page.js", "THIRD_PARTY_NOTICES.md"]
+  },
+  "implementation": "Independent guide page; no upstream runtime import or third-party artwork. RPC only, no HTTP request profiles, credentials or provider models.",
+  "hostContract": {
+    "factory": "createDafeiyuHostServices({settings,timeoutMs?})",
+    "settings": "Owner/package-scoped read({signal})->{revision,value}; compareAndSwap(expectedRevision,value,{signal})->{revision}. Atomic CAS; abort-aware port required.",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?,accountRef?})",
+    "responses": "Finite internal result/finish or error envelopes; errors never finish. No upstream stream protocol."
+  },
+  "acceptance": { "realUpstream": "NOT_RUN", "productIntegration": "NOT_RUN", "desktopApp": "NOT_RUN" },
+  "gaps": [
+    "Host factory registration, owner settings port and default bundle integration belong to the platform integrator and were not changed.",
+    "The upstream npm page is a guide only. Separate desktop app, unsigned/ad-hoc releases, Magpie telemetry and OFM compatibility were not executed or verified.",
+    "No quota, balance or usage endpoint is called; usage stays state unknown with used null.",
+    "Non-commercial character/animation assets are deliberately excluded."
+  ]
+}

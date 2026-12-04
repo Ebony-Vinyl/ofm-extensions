@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "packageId": "middleware-review-rules",
+  "taskId": "X007",
+  "implementation": "Independent API 3 enhancement; no upstream runtime imports, dynamic evaluation, filesystem or network",
+  "upstream": {
+    "package": "magpie-review-rules",
+    "version": "1.1.3",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-review-rules/-/magpie-review-rules-1.1.3.tgz",
+    "integrity": "sha512-73eoMZmzGqmOh8ku4pUBbVMAerHD0F3ro8iYEXLe8y+c887OFviTM2t6S3jGE6iSlZCMEekruuEDwrRn+WDb/Q==",
+    "shasum": "0fd62c5b5f51a0a36ca6cdd638486da60af6d22d"
+  },
+  "verification": {
+    "sha512": true,
+    "shasum": true,
+    "download": "D:/our free model/.ofm-task-data/wave1/middleware-review-rules/review-HSynt5/upstream.tgz",
+    "extraction": "D:/our free model/.ofm-task-data/wave1/middleware-review-rules/review-HSynt5/package",
+    "reviewedFiles": ["package.json", "engine.js", "middleware.js", "host.mjs", "README.md", "LICENSE"]
+  },
+  "behavior": {
+    "events": ["messages", "parameters"],
+    "gate": "Trusted Claude Desktop Anthropic request/provider context; no inference from user-controlled payload metadata",
+    "reviewDetection": "No tool definitions, system text contains <block> or <severity>, and a user text starts with <transcript> after leading whitespace",
+    "routing": "Opt-in replacement with configured provider/model before provider routing; ordinary requests unchanged",
+    "presets": ["sonnet-5.5", "opus-5.5", "haiku-5.5", "adaptive"],
+    "matching": "Configured final provider/model exact match; rules execute in order; preset before optional custom rule",
+    "limits": {"rules": 30, "configurationUtf8Bytes": 50000, "codeCharactersPerRule": 16000, "requestUtf8Bytes": 2097152, "jsonDepth": 64, "customRuleTimeoutMs": 250}
+  },
+  "hostPortContract": {
+    "factory": "createReviewRulesHostServices({configuration,ruleExecutor?})",
+    "hook": "services.hooks.handle(event,{hostDerived:true,phase:'request'|'provider',agent:'claude-desktop',protocol:'anthropic',provider?:{id,model},signal?}); messages applies reviewer selection, parameters applies final-model presets.",
+    "customRuleExecutor": "Optional contract ofm-review-rules-evaluator/1 with evaluate({code,body,context},{signal,timeoutMs:250}). The host must isolate code execution, forbid filesystem/network/secrets and terminate on cancellation/timeout; return JSON body or undefined after mutating the provided private clone. Package checks result, budget and transport-field rejection atomically.",
+    "network": "None. No URL preparation, auth binding, upstream model catalog, usage or response stream applies to this enhancement."
+  },
+  "acceptance": {"realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN", "customExecutor": "NOT_READY", "fixtureOnly": true},
+  "gaps": [
+    "Shared production factory registration is not changed. The VM loader supplies no package configuration or trusted protocol/agent metadata; configured behavior requires the explicit host services path.",
+    "product-models accepts chat/responses/messages operationKinds in its catalog. Its current complete() bridge normalizes requests to Chat and emits a messages event with protocol=chat and agent=ofm; it does not expose Anthropic-native request metadata or a parameters/final-provider event. The four-protocol system-prompt transform is not limited by catalog admission. This review-rules package needs explicit Claude Desktop Anthropic metadata and trusted final provider/model for compatibility matching; absent that metadata it is a no-op, not a fabricated static models.list fallback.",
+    "When the host does not explicitly provide context.provider={id,model}, model-rules returns the original payload unchanged and the configured compatibility rule does not run. This is not a static inferred match. No runtime diagnosis is claimed: candidate.mjs:542-558 only dispatches models.list/models.refresh/usage.read through services.read.methods; another method is CANDIDATE_METHOD_NOT_READY. HookHost accepts only payload/cancel and replaces the payload wholesale, so diagnostic fields would contaminate the upstream request. outcomes has only applied/error, with no skipped reason. Users cannot observe why this no-op occurred in the current UI; an enhancement diagnostic port is a host-integration gap. This package exposes no unreachable rules.status method.",
+    "The package implements and validates the custom-evaluator adapter, cancellation and timeout, not a new JavaScript sandbox. Arbitrary custom code fails REVIEW_RULES_EVALUATOR_PORT_REQUIRED until the host provides an isolated evaluator. No new Function/eval or upstream runtime is used.",
+    "Upstream settings pages, menu actions, gateway catalog polling and generated page/catalog.js writes are not implemented. Configuration is explicit host-owned data; no package-private persistence or background service is introduced.",
+    "Model labels and presets encode reviewed transforms, not verified vendor capabilities. No contextWindow, maxOutput, token prices, actual model access or quota is claimed.",
+    "Real Claude Desktop review routing, target-account admission, installed-product settings persistence, custom sandbox isolation and actual provider calls remain NOT_RUN. Invalid configuration or invalid custom output fails closed rather than claiming a successful rule."
+  ]
+}

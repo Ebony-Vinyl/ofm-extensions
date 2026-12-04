@@ -1,0 +1,23 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createCursorHostServices",
+  "providerIds": [
+    "cursor"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson",
+    "context.transport.requestStream"
+  ],
+  "importPorts": [
+    "authPorts.atomcodeCli.readSelected"
+  ],
+  "execution": "host.services.execute(RequestEnvelope, serviceContext) -> AsyncIterable<ExecuteEvent>",
+  "wire": "Cursor Connect protobuf over RunSSE/BidiAppend, account-bound signer",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

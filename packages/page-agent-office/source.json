@@ -1,0 +1,609 @@
+{
+  "upstream": {
+    "package": "@magpie-community/page-agent-office",
+    "version": "0.3.6",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/agent-office/",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "verified": {
+      "sha512": false,
+      "sha1": false
+    },
+    "sourceTreeSha256": "3fcbdbc3ce9346be021d8386d4b2ea837bf122df51b55d7180004488361d81e8",
+    "inventory": [
+      {
+        "path": ".gitignore",
+        "bytes": 58,
+        "sha256": "b76215286472a2256bac64e5ccdf0898886a43105f20ee385ded8daace59f98e"
+      },
+      {
+        "path": "agent-office.test.mjs",
+        "bytes": 22724,
+        "sha256": "074e1a9ed3bd7c0e5f34c117a42222824c5beb2fce154506aff22be07eed689c"
+      },
+      {
+        "path": "bin/agent-office.mjs",
+        "bytes": 10801,
+        "sha256": "2274ef951f8815d0e369fa16652bf04893a2c24cb759e3b373986bf3c6e8fa42"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "bytes": 9878,
+        "sha256": "2b6e959101e9b04ae76f2b984e690b9591abf06e56528f8a2dcd61a145e09755"
+      },
+      {
+        "path": "cli.test.mjs",
+        "bytes": 13343,
+        "sha256": "a7f20560f29daa52e8681ba0a3eb38d1a55bc01a86670691a3845d12a094cb3e"
+      },
+      {
+        "path": "clients.test.mjs",
+        "bytes": 34966,
+        "sha256": "0fc35ab5eb29d4746a0ab6deeccd35fed6aa6c1c33f6e09474636fd0ac1d0ac5"
+      },
+      {
+        "path": "cold-scan.test.mjs",
+        "bytes": 2932,
+        "sha256": "321c10c856e7435a31bfa73911c108cfc3a9a991117b9d7c84eeb5d655e9434a"
+      },
+      {
+        "path": "docs/follow-up-validation.md",
+        "bytes": 5198,
+        "sha256": "df3747dc2aac34b055e24331131580ccde5d42a6565496d43d1c113a7fecb03e"
+      },
+      {
+        "path": "docs/in-magpie.png",
+        "bytes": 482287,
+        "sha256": "9a39bbc19b462300fea1003886218bc2ecb5d875223f0c991e86fb73b6152a0d"
+      },
+      {
+        "path": "docs/list.png",
+        "bytes": 126456,
+        "sha256": "2e0856b9da26ceb8709c2d2fa7b77dd537431df5b456672204e34f5b163485f1"
+      },
+      {
+        "path": "docs/office-2d.png",
+        "bytes": 121526,
+        "sha256": "15779c61b7c5577aeee0b7e10c56a656938e7677e7f7c1a65e623d00dcfcf1bd"
+      },
+      {
+        "path": "docs/office-3d.png",
+        "bytes": 401482,
+        "sha256": "cb829ff0c9bafb487fa082edb5c7dac4af487f2dfa9fe1d1ab7918812a632ee1"
+      },
+      {
+        "path": "docs/office-iso.png",
+        "bytes": 405985,
+        "sha256": "38b56ce497d0197d8923727fa87fd4bb3519c581c82648119f4fa247cd453aba"
+      },
+      {
+        "path": "docs/panel.png",
+        "bytes": 186343,
+        "sha256": "f66e39c753009b3ad2ea6371627847d4fb0b7b69a7037d49f9c1b80ef793354d"
+      },
+      {
+        "path": "docs/picture-in-picture.png",
+        "bytes": 198408,
+        "sha256": "1ee7fbab39a1f37c5a47558e5f26752232cb9536b108483655bed0bbaf39a499"
+      },
+      {
+        "path": "docs/qa-retina-privacy.png",
+        "bytes": 286081,
+        "sha256": "7afce2c1b7145df93e06d91115be1f833f4577ce840d4f1f4d15a53f7d8dc68a"
+      },
+      {
+        "path": "docs/qa-retina-settings.png",
+        "bytes": 293695,
+        "sha256": "fa4311d02b756aa4d9ef5491662dfca0fe50689028ee4eb4595c260230621361"
+      },
+      {
+        "path": "docs/review-validation.md",
+        "bytes": 7245,
+        "sha256": "16e0c8a7c3fb570fa2f7610db764b710b583ab4bfbdb4d0e09531c566e5498ad"
+      },
+      {
+        "path": "docs/today.png",
+        "bytes": 513555,
+        "sha256": "ab6b5345e9c5ec172e64d95609b2bc447efec6ecf2d415bb2fa82ee504253c65"
+      },
+      {
+        "path": "facing.test.mjs",
+        "bytes": 4131,
+        "sha256": "f1be7623577ee14822c78dcf07a4c0ca60e9e39cc1eb76ddcc22ce5254967b84"
+      },
+      {
+        "path": "features.test.mjs",
+        "bytes": 13836,
+        "sha256": "44858ae0df00f8bf7f696b85c57bd6a4acab84c2e0491e233d06d680d1caff26"
+      },
+      {
+        "path": "incremental-readers.test.mjs",
+        "bytes": 20846,
+        "sha256": "971d5fcee9d52ce0886ffba22e717a27d871fbd28a79d5dcfee190d1a786cb19"
+      },
+      {
+        "path": "incremental-scan.test.mjs",
+        "bytes": 18175,
+        "sha256": "39e9cd367b35343c68b68cf41c4a3781d3ca527f82ffe36fd57521cb0c3e145c"
+      },
+      {
+        "path": "jump.test.mjs",
+        "bytes": 21999,
+        "sha256": "d1ce05b04ec0521950dd5fc4ca5c74f2ae7fdf08301937d986768f01044c5267"
+      },
+      {
+        "path": "killed.test.mjs",
+        "bytes": 6673,
+        "sha256": "9d329493853ba741f733309e605f818a8ffa27d9da8c3210203b2894a5ee7c11"
+      },
+      {
+        "path": "lib/jump.mjs",
+        "bytes": 27583,
+        "sha256": "a334521248a9fd79ec876696c82c684c26be2e51788af8e6d90e27df379b762f"
+      },
+      {
+        "path": "lib/proc.mjs",
+        "bytes": 1934,
+        "sha256": "1df62fb0344ba19334523191a9df764f18ce85d40612e030e48c2a74bc24b5e2"
+      },
+      {
+        "path": "lib/readers.mjs",
+        "bytes": 44406,
+        "sha256": "d75e67ba1eaac3a8b3c7d325b6854d82a3b6a7196f3d63258c519c783579e764"
+      },
+      {
+        "path": "lib/scan.mjs",
+        "bytes": 30018,
+        "sha256": "a2a488b8c23f6599235f2d5901098e8b231f8a1d418adb93e93eb8a7a82a4366"
+      },
+      {
+        "path": "lib/track.mjs",
+        "bytes": 10430,
+        "sha256": "a1ea88a26d44e5e42efdc0ecf55af52d92350856ebb57009d3d49badbae4f74c"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 1085,
+        "sha256": "189abd1b362f0c700b4846d1ddb035314b626e087417947cb840e50334de4274"
+      },
+      {
+        "path": "movement.test.mjs",
+        "bytes": 3861,
+        "sha256": "265320231f0cb00c86971a8bad3540d74a2523ab10d328ec7d6749b9596c98ff"
+      },
+      {
+        "path": "office.hooks.mjs",
+        "bytes": 11544,
+        "sha256": "f8a8e4ad02ad49057a12293755a243b3c9b9b262ec1bc1a47196f3b8fa2560a4"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2380,
+        "sha256": "8185c065cfef5923eecd9cfb9da88f4326964d1a2147469e85396d6685e54689"
+      },
+      {
+        "path": "page/agents.js",
+        "bytes": 5627,
+        "sha256": "3dc7b123ae08c50282d4b6c8f81e2445bf7fab8bcc48f8e0bc0f719a2c1b342a"
+      },
+      {
+        "path": "page/app.js",
+        "bytes": 54868,
+        "sha256": "f51dd5e218bd7a492b08a470906c4418c6058f2fa044237b42a5d047fa6ae81d"
+      },
+      {
+        "path": "page/icon.svg",
+        "bytes": 261,
+        "sha256": "6df4736749a8a9739110168ccb94197496d22d09a9d0682d0111726102e3fd79"
+      },
+      {
+        "path": "page/icons/aionui.svg",
+        "bytes": 426,
+        "sha256": "49f1073904cd57116bfa9d987119c312e47a84a4ded524d984e6dcd35e66b560"
+      },
+      {
+        "path": "page/icons/air.svg",
+        "bytes": 19431,
+        "sha256": "ffa2fe3cd5c10dd276bc8965a1ee1b5d27693ac1ada671a7509808694127f7f9"
+      },
+      {
+        "path": "page/icons/alma.png",
+        "bytes": 4573,
+        "sha256": "4cca00f442597907a4eab7cd395b50050f953d22740ab44151580f3b909a23cf"
+      },
+      {
+        "path": "page/icons/antigravity-color.svg",
+        "bytes": 7634,
+        "sha256": "652128cf55a28bb958563ee372d0bd00208d9e6fd446f523f77aafd811eef8ca"
+      },
+      {
+        "path": "page/icons/aside.svg",
+        "bytes": 11120,
+        "sha256": "c186bada639813bf4715ac303c2b8751b1e217e7b158938c74b35b0daa24f9d9"
+      },
+      {
+        "path": "page/icons/astrbot.svg",
+        "bytes": 923,
+        "sha256": "6d9066b4076719c688f6b9796d34b6ad430116e6afb630a863ff14da7363a9f0"
+      },
+      {
+        "path": "page/icons/atomcode.png",
+        "bytes": 14059,
+        "sha256": "033e3cb2effe16e88e74c0b4b7221e3c742036c2052ae2d9ead17e53022b33b0"
+      },
+      {
+        "path": "page/icons/cindy.png",
+        "bytes": 8102,
+        "sha256": "fd7ad23096a2e968a23d3ea9ad30b954705870c6ffa10a3695dd45820f08b2a1"
+      },
+      {
+        "path": "page/icons/claude-color.svg",
+        "bytes": 1696,
+        "sha256": "a3101f3047a119aa11825ad9369510f0c472428c8c52d420e31bc62db44a8364"
+      },
+      {
+        "path": "page/icons/claudecode-color.svg",
+        "bytes": 424,
+        "sha256": "670b3d8d749d0815ad8f7e62a59d51cb5e2053cb19403f3541a8aed7036a877f"
+      },
+      {
+        "path": "page/icons/cline.svg",
+        "bytes": 750,
+        "sha256": "9003d2cdce82b016147b732abb4def60af55c348ba2cea2ba0b69a3c7d159b19"
+      },
+      {
+        "path": "page/icons/codebuddy-color.svg",
+        "bytes": 1589,
+        "sha256": "033d5da624460e686046f22b4e242b6b86484ad84ec4877e4efa15a9fb642b97"
+      },
+      {
+        "path": "page/icons/codex-color.svg",
+        "bytes": 1769,
+        "sha256": "4a2f43ce46b5b6e3722c95088f88d26ef91e6a8c2e598e70642a1c54367386e4"
+      },
+      {
+        "path": "page/icons/commandcode.svg",
+        "bytes": 2850,
+        "sha256": "3967e444cdb5cc55e754206d692308ef8a2237278ffbfc065d2b4b9ff727f825"
+      },
+      {
+        "path": "page/icons/crush.png",
+        "bytes": 16519,
+        "sha256": "76167b40452da7da049779bf3b6e6211af406e9a9748c146a1d9bdacfbf7c504"
+      },
+      {
+        "path": "page/icons/cursor.svg",
+        "bytes": 547,
+        "sha256": "0cb51bddf264ae108926fd554c063ef40fc1aac3c5c921ddb39ad184e4e5d0ef"
+      },
+      {
+        "path": "page/icons/deepseek-color.svg",
+        "bytes": 2164,
+        "sha256": "deba5f98a5c1796e20fcac3149bcd7eb8a32f0bdd04d048819400b1f28bd1439"
+      },
+      {
+        "path": "page/icons/devin.svg",
+        "bytes": 3302,
+        "sha256": "8d197b0c31522517ffa896cd4a1ee65719eb73bff9eb9bbf7edf64db6b1a573d"
+      },
+      {
+        "path": "page/icons/empryo-color.svg",
+        "bytes": 2925,
+        "sha256": "de842ec0c3a379d4a941348cf9ed27ef7b0b5320ec5cc940826aec23e45e81fa"
+      },
+      {
+        "path": "page/icons/factory.svg",
+        "bytes": 6047,
+        "sha256": "60250a5dfa3ff85ef7f665799904310aa5479b3c10ed46c35996b4bc6f59e55c"
+      },
+      {
+        "path": "page/icons/geminicli-color.svg",
+        "bytes": 921,
+        "sha256": "c2f54ebaa4c3b9191c6a07f7b0c66bc78e4abe486003dc564469cf650672663e"
+      },
+      {
+        "path": "page/icons/githubcopilot.svg",
+        "bytes": 2019,
+        "sha256": "bbc7fddc13448236e5edea8c399d2072dc40aa5da5bca07f7a2f412405c500a3"
+      },
+      {
+        "path": "page/icons/goose.svg",
+        "bytes": 1807,
+        "sha256": "8779d9a61c5b0be78a3d36cab6843ba5af86218ba2ff1b18eb918c7a8d25bb99"
+      },
+      {
+        "path": "page/icons/grok.svg",
+        "bytes": 756,
+        "sha256": "9175fc90c22655160231976c849f25a03b888d7cc0e04c5f1b987b659bb07c95"
+      },
+      {
+        "path": "page/icons/hanako.png",
+        "bytes": 21062,
+        "sha256": "f899034194797adb3f4b266724d922a0b8c60956e9e79d2391efa44ea0b9fe25"
+      },
+      {
+        "path": "page/icons/hermes.svg",
+        "bytes": 285,
+        "sha256": "e089ec627d3fabeba2845ae4a5c580796314d9b6310b3fe3720b571bd9550057"
+      },
+      {
+        "path": "page/icons/jcode.svg",
+        "bytes": 12515,
+        "sha256": "53afd3d79d1a7e3ca32f38f3c6e09638e01ad224cb084c8fea8534084f3bbdb8"
+      },
+      {
+        "path": "page/icons/kilocode.svg",
+        "bytes": 652,
+        "sha256": "a2aef0e0bb992ebe768bfb8c3a3ab6ff2c2638448b09dd88db27877de1c07a22"
+      },
+      {
+        "path": "page/icons/kimi.svg",
+        "bytes": 786,
+        "sha256": "ed08131b46acf70e6e2144eceb775e74098b58ea65fa21eaee04be7b05cfe63b"
+      },
+      {
+        "path": "page/icons/kiro-color.svg",
+        "bytes": 960,
+        "sha256": "4eae4d6e818da7342c32c7d443ab7c97b93c544db9af379d5b5bf7f0a3127d66"
+      },
+      {
+        "path": "page/icons/lody.png",
+        "bytes": 6056,
+        "sha256": "e593417b41884ef4a69810ca8ef7894cec727a07052eba893bdf75e89726efdc"
+      },
+      {
+        "path": "page/icons/meta-color.svg",
+        "bytes": 2517,
+        "sha256": "4976fd1cb4da0654032adcc6168ba84f090d822a9406065ccd4e87ed41343d57"
+      },
+      {
+        "path": "page/icons/minimax-color.svg",
+        "bytes": 1570,
+        "sha256": "7f7187fa6d9b341ac5f22f6c5a970523afb439dc45566d64eb4f4b9b604d6b01"
+      },
+      {
+        "path": "page/icons/mistermorph-color.svg",
+        "bytes": 13466,
+        "sha256": "9db37d203f382b593d582d4708c7e0019c26c9c1d4adfb6faec9f4ad3717a5c0"
+      },
+      {
+        "path": "page/icons/mothx.png",
+        "bytes": 10545,
+        "sha256": "bb3763301ecb74133619157e83bae5fc3a1348edebcdeea6c50a2fd596285741"
+      },
+      {
+        "path": "page/icons/omp.svg",
+        "bytes": 240,
+        "sha256": "cc1e9fac8bc435b56cc57307872b64ce2793d9664df7c96aea38b0eb74d654e1"
+      },
+      {
+        "path": "page/icons/openchamber.svg",
+        "bytes": 835,
+        "sha256": "387be34cf088ec67434c3438d16f26e0e1004e9767079d4fe314ce9e5a773832"
+      },
+      {
+        "path": "page/icons/opencode.svg",
+        "bytes": 235,
+        "sha256": "7cfa6e9d6726f7c9fa26c7d9aef0dfec52d20a137380454340f30f12ccbfd302"
+      },
+      {
+        "path": "page/icons/penguin-color.svg",
+        "bytes": 4640,
+        "sha256": "412d505b246c898beac3d7e8d0a77dc28eb3a988975a6e615c1850385da93488"
+      },
+      {
+        "path": "page/icons/pi.svg",
+        "bytes": 313,
+        "sha256": "d82978781b824273c55473822c1f243a6ed34fc6e8c2dbfe1a90dfc66ae43ee8"
+      },
+      {
+        "path": "page/icons/qoder.svg",
+        "bytes": 6214,
+        "sha256": "f8503aacc41a58e723430488d082f6730c8a6a9ffecdd0a00c522e6bcdb4abb9"
+      },
+      {
+        "path": "page/icons/qwen-color.svg",
+        "bytes": 2044,
+        "sha256": "77f5768c66d08ce1d3d14e73373975c1bc0454be88c81523ddd0ffd7e2974029"
+      },
+      {
+        "path": "page/icons/raycast.svg",
+        "bytes": 617,
+        "sha256": "3a3352f28af4df22aa0c76383dfbde6b8d309f5977a802a049da45092ddb459f"
+      },
+      {
+        "path": "page/icons/reasonix-color.svg",
+        "bytes": 3753,
+        "sha256": "cba93875029821fc6dba4228899298746d0621c04de582e4913829ca65c9a733"
+      },
+      {
+        "path": "page/icons/snow.png",
+        "bytes": 6375,
+        "sha256": "f62d61e2fd399f45f2f12fd82cdc879a08418c18c5177d79440d02e13a3652eb"
+      },
+      {
+        "path": "page/icons/stepfun-color.svg",
+        "bytes": 676,
+        "sha256": "f55afc0e6004c8854f76bd5bbcc0fce9fc0ed9316691d54fb02d088c24fab40d"
+      },
+      {
+        "path": "page/icons/t3code.svg",
+        "bytes": 1017,
+        "sha256": "1796c86fe5a09b742cad9e6d7c4b1cad00399c52ff5332835ef7b22c33c2588c"
+      },
+      {
+        "path": "page/icons/trae.svg",
+        "bytes": 402,
+        "sha256": "59ef6255dfce52d4b1e77aff4e1b4ee3cda71cda735b4fb45575e9874a1c11f6"
+      },
+      {
+        "path": "page/icons/workbuddy-color.svg",
+        "bytes": 4119,
+        "sha256": "ade134028e69e03453bff956059a0e7f23c7341a0295f16994cecd8d03fc2fd4"
+      },
+      {
+        "path": "page/icons/xai.svg",
+        "bytes": 372,
+        "sha256": "89eb7de9f0d02a41cfecd9109e253d7fd3529e27467dee4254faa67f3ac21451"
+      },
+      {
+        "path": "page/icons/zcode.png",
+        "bytes": 8170,
+        "sha256": "df3aba17ddb55b9cfb21f1f30d11fde7ea93d3193c40b3d6433cf684af942b99"
+      },
+      {
+        "path": "page/icons/zed.svg",
+        "bytes": 761,
+        "sha256": "e9738a231662d93b1aa9cde08698b76162b6d9669a38dd33e2c31398e4df5e86"
+      },
+      {
+        "path": "page/icons/zoo-code.png",
+        "bytes": 18982,
+        "sha256": "22e6e76317e1d026ce92f7f678494b4dda1689132634d143be800173db4f7c98"
+      },
+      {
+        "path": "page/icons.js",
+        "bytes": 1218,
+        "sha256": "c43d7284700b3baf7009b188c7fe5467388243728cd196a67887ed764d8854df"
+      },
+      {
+        "path": "page/index.html",
+        "bytes": 8104,
+        "sha256": "032f54b0401040bdbe087554351d04d7de0169c0bd5776b47e7bb8675d84a77e"
+      },
+      {
+        "path": "page/model.js",
+        "bytes": 56424,
+        "sha256": "1035d9521163872c2380fc1e96fbc24f47c469a94668d9d19e19081dbcdde06c"
+      },
+      {
+        "path": "page/scene.js",
+        "bytes": 69362,
+        "sha256": "d0d969b55f2bf72e355eba3830cd4622ec74250d84a09af808b611167f2aad05"
+      },
+      {
+        "path": "page/scene3d.js",
+        "bytes": 112142,
+        "sha256": "37e4be47741c61a7c4e57546ff983dd52f88befef3dfecc7feb5ee71fe1c7e72"
+      },
+      {
+        "path": "page/style.css",
+        "bytes": 24911,
+        "sha256": "1591b975b518bfb463492f1dd1ab9b129b0837e54301b78557a2a387b30ff9bf"
+      },
+      {
+        "path": "page/three.min.js",
+        "bytes": 686114,
+        "sha256": "01a0aa7bc2a413926433c8a9cfb1494c63368b7ee85f2d4785e87cfeea40870b"
+      },
+      {
+        "path": "privacy.test.mjs",
+        "bytes": 6585,
+        "sha256": "b0df29a8bd5cae94e67835f0706c443f7c19dbd23bc7b8191ad7d761fe3299cf"
+      },
+      {
+        "path": "README.md",
+        "bytes": 14314,
+        "sha256": "8df3d412775b82ae2dc4f6633d1d9fd4972baf76cf740b25033d49e5210cbb2a"
+      },
+      {
+        "path": "scene-extra.test.mjs",
+        "bytes": 14022,
+        "sha256": "0d4aa80f86803a034ed067ecf44dd9a4b33253cc8da765072ee218ad01892873"
+      },
+      {
+        "path": "scene3d.test.mjs",
+        "bytes": 29130,
+        "sha256": "c39ddc4e875c9578b0b6122d7f9990e584507ffc11462f3c9f971b727a854e84"
+      },
+      {
+        "path": "scripts/bench-scan.mjs",
+        "bytes": 2928,
+        "sha256": "5f4c4d2e266e2e67131aa2868e6abec6cf5d3a3df6d3b751309f0b1305bb107c"
+      },
+      {
+        "path": "scripts/stamp-page.mjs",
+        "bytes": 944,
+        "sha256": "a8a4697bf975b43d288d8888484a46839b4a27b3c8aa33288d86181365be5aad"
+      },
+      {
+        "path": "SKILL.md",
+        "bytes": 1874,
+        "sha256": "2d5d17abe3f3a11ccede7a14ded62ef3577fc167142d43a7d0f474f3f336d0f7"
+      },
+      {
+        "path": "sofa.test.mjs",
+        "bytes": 1167,
+        "sha256": "351cfae43c1fcf5b34178c8424581b1d77d8a9c1a60c31bb627df47f458b537e"
+      },
+      {
+        "path": "test/browser.mjs",
+        "bytes": 11050,
+        "sha256": "c7ce72b76ff86a7d4817db43cbf4fb6e4eee8872220c9a4114d638d4dee0a8fa"
+      },
+      {
+        "path": "test/fixtures.mjs",
+        "bytes": 6485,
+        "sha256": "3ae020be54800121546fd4d2693a5f48e3eec999c7b55aeb49d3b7f1e089d6c4"
+      },
+      {
+        "path": "test/killed/claude-sigkill.jsonl",
+        "bytes": 2589,
+        "sha256": "229cae2b4d72e5bb14dea387d8a168e720e323fa0751bdf256cb280bfca6cd53"
+      },
+      {
+        "path": "test/killed/claude-sigterm.jsonl",
+        "bytes": 5330,
+        "sha256": "4122c11eddbb727c9d080985655a64195ed473d960972edf0cb61fd7cba01111"
+      },
+      {
+        "path": "test/killed/codex-sigterm.jsonl",
+        "bytes": 8232,
+        "sha256": "f61728d3156d7e4b0224baadbe4d52902522035159ee21672704a9a2a4fc9c36"
+      },
+      {
+        "path": "test/scene3d.html",
+        "bytes": 12510,
+        "sha256": "f2224dc0f3b7f7da17578f020e8145749fe3a20f22c50a3f214e3627c7223663"
+      },
+      {
+        "path": "test/webkit-csp.mjs",
+        "bytes": 3262,
+        "sha256": "a05c02a99fc8bf3d38443d7566628952b67b1b7d4bb968792149ef00b082e568"
+      }
+    ]
+  },
+  "taskId": "X048",
+  "implementation": "Independent studied-source page, algorithm and visual design; no upstream code/assets redistributed.",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "evidence": "Task-supplied retrieval, commit and npm status; no network revalidation. Local source inventory SHA256 recorded.",
+    "digestFormat": "sha256 UTF-8 compact JSON sorted relative-path inventory, Unicode literal"
+  },
+  "hostContract": {
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?}); one-time MessageChannel.",
+    "settings": "For persisted packages: read({signal})->{revision,value}; compareAndSwap(expectedRevision,value,{signal})->{revision:expectedRevision+1}. Owner/package-private atomic CAS, no commits after abort.",
+    "cleanup": "16 pending max, bounded timeout, close aborts operations."
+  },
+  "independentDesign": {
+    "method": "Compare observable inputs, outputs and algorithms, not line count. Independent projection, transport and visual design; no upstream code/assets copied.",
+    "differences": [
+      "Activity port supplies explicit owner-authorized snapshots; local scanners, process inspection, terminal jump, remote discovery and hook registration are NOT_READY.",
+      "Independent 2D status rooms replace Three.js/11-scene WebGL and ISO renderers. No upstream assets. Text needs owner includeText AND trusted allowText. No paths, raw commands or credentials; excluded vendor families remain excluded."
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_RUN",
+    "productionConnection": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Activity port supplies explicit owner-authorized snapshots; local scanners, process inspection, terminal jump, remote discovery and hook registration are NOT_READY.",
+    "Independent 2D status rooms replace Three.js/11-scene WebGL and ISO renderers. No upstream assets. Text needs owner includeText AND trusted allowText. No paths, raw commands or credentials; excluded vendor families remain excluded.",
+    "Package-only scope: host registration, ports, SDK, registry, default bundle and real product lifecycle integration not changed."
+  ]
+}

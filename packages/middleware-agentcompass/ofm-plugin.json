@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-agentcompass",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "AgentCompass",
+  "description": "Independent local API3 AgentCompass hooks. Bounded immutable transformations; no network or provider surface.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "candidateModels",
+      "type": "text",
+      "label": "candidateModels",
+      "default": "[]"
+    },
+    {
+      "key": "routeAllModels",
+      "type": "toggle",
+      "label": "routeAllModels",
+      "default": false
+    },
+    {
+      "key": "injectProtocolEffort",
+      "type": "toggle",
+      "label": "injectProtocolEffort",
+      "default": true
+    }
+  ],
+  "contributes": {
+    "enhancements": [
+      {
+        "id": "route",
+        "event": "parameters",
+        "priority": 0,
+        "errorPolicy": "fail-closed",
+        "cancellable": false
+      },
+      {
+        "id": "outcome",
+        "event": "response",
+        "priority": 0,
+        "errorPolicy": "fail-closed",
+        "cancellable": false
+      },
+      {
+        "id": "release",
+        "event": "session-end",
+        "priority": 0,
+        "errorPolicy": "fail-closed",
+        "cancellable": false
+      }
+    ]
+  },
+  "summary": "Independent local AgentCompass implementation. Production wiring NOT_CONNECTED; real upstream NOT_RUN.",
+  "tags": [
+    "middleware",
+    "enhancement",
+    "local"
+  ],
+  "changelog": [
+    "0.1.0 Independent API3 hooks with bounded JSON validation, scoped cleanup and child-process VM tests."
+  ],
+  "extensions": {
+    "taskId": "X066",
+    "hookPhases": {
+      "route": [
+        "request"
+      ],
+      "outcome": [
+        "response",
+        "stream",
+        "cleanup"
+      ],
+      "release": [
+        "event",
+        "cleanup"
+      ]
+    },
+    "hookTimeouts": {
+      "route": 1000,
+      "outcome": 1000,
+      "release": 1000
+    },
+    "acceptance": {
+      "realUpstream": "NOT_RUN",
+      "productionRegistration": "NOT_CONNECTED"
+    }
+  }
+}

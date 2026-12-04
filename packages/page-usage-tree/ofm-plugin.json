@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-usage-tree",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "Account usage",
+  "description": "Owner-only provider, account and model usage tree, with calls, errors, tokens, cache and costs for three time ranges.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["main.mjs", "host.mjs", "protocol.mjs", "page/index.html", "page/page.mjs", "page/page.css", "page/view.mjs", "LICENSE", "NOTICE.md", "source.json"],
+  "permissions": { "network": [], "secrets": [], "storage": true },
+  "requires": ["private-provider-services", "usage.read"],
+  "contributes": {
+    "pages": [{ "id": "usage-tree", "title": "Account usage", "entry": "page/index.html", "rpcMethods": ["usage.query", "preferences.load", "preferences.save"], "csp": { "connectSrc": ["'none'"], "scriptSrc": ["'self'"] } }]
+  },
+  "extensions": { "sourcePackage": "@magpie-community/page-usage-tree", "ownerOnly": true, "usageReadScope": "account-tree", "verification": "Synthetic local mechanisms only; actual product usage UI and lifecycle NOT_RUN" }
+}

@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "cursor",
+  "version": "0.1.0",
+  "name": "Cursor",
+  "description": "Native Cursor subscription authentication, live model variants, plan quotas and account-bound Connect streaming with client tools.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "SOURCE.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "wire.mjs",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://api2.cursor.sh",
+      "https://cursor.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "apiKey",
+      "refreshToken",
+      "accountData"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "config": [
+    {
+      "key": "clientVersion",
+      "type": "text",
+      "label": "Reviewed Cursor client version",
+      "default": "2026.09.23-86fc751"
+    },
+    {
+      "key": "teamId",
+      "type": "number",
+      "label": "Explicit Cursor team ID (optional)",
+      "default": null
+    }
+  ],
+  "extensions": {
+    "trustedExecution": "host.services.execute",
+    "privateStreaming": "context.transport.requestStream"
+  },
+  "contributes": {
+    "providers": [
+      {
+        "id": "cursor",
+        "name": "Cursor",
+        "plans": [
+          "Pro",
+          "Pro+",
+          "Ultra",
+          "Teams",
+          "Enterprise"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "browser",
+            "label": "Cursor browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "api-key",
+            "label": "Cursor API key",
+            "kind": "api-key",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Import an explicitly selected Cursor sign-in",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "token",
+            "label": "Import a supplied Cursor access token",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accessToken": {
+                  "type": "string"
+                },
+                "teamId": {
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "accessToken"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.51",
+          "source": "npm:@magpie-community/opencode-cursor-auth@0.2.51",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "protocol": "Cursor Connect AgentService",
+          "credentialImport": "explicit-selection-only"
+        }
+      }
+    ]
+  }
+}

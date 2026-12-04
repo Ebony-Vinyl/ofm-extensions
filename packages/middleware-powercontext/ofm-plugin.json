@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-powercontext",
+  "version": "0.1.0",
+  "name": "PowerContext",
+  "description": "Recalls scoped PowerContext memory into agent messages and can explicitly capture completed conversations.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "kind": "enhancement",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/host.test.mjs",
+    "tests/protocol.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [
+      "authorization"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [
+    "powercontext-request-v1"
+  ],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "serverUrl",
+      "type": "text",
+      "label": "PowerContext 服务地址",
+      "description": "仅填写可信 PowerContext 服务的 HTTPS 地址，或本机回环 HTTP 地址；不得在 URL 中放入令牌。",
+      "default": ""
+    },
+    {
+      "key": "scopeId",
+      "type": "text",
+      "label": "Scope ID（可选）",
+      "description": "指定固定 Scope；留空时请求服务端解析默认 Scope。",
+      "default": ""
+    },
+    {
+      "key": "maxBytes",
+      "type": "number",
+      "label": "召回字节上限",
+      "description": "控制每轮注入的 PowerContext 内容预算。",
+      "default": 8000
+    },
+    {
+      "key": "authorization",
+      "type": "password",
+      "label": "服务令牌（可选）",
+      "description": "由可信宿主传入 PowerContext 请求适配器；不会进入提示词或报告。",
+      "default": ""
+    },
+    {
+      "key": "capture",
+      "type": "toggle",
+      "label": "保存成功对话",
+      "description": "关闭时绝不向 PowerContext 写入对话。开启后只在成功完成的本地 Agent 会话写入。",
+      "default": false
+    },
+    {
+      "key": "recallRemote",
+      "type": "toggle",
+      "label": "允许远程会话召回",
+      "description": "远程或来源未知的会话默认不发送提示词到 PowerContext。",
+      "default": false
+    },
+    {
+      "key": "captureRemote",
+      "type": "toggle",
+      "label": "允许远程会话保存",
+      "description": "必须同时开启保存对话；远程或来源未知的会话默认不写入。",
+      "default": false
+    }
+  ],
+  "contributes": {
+    "enhancements": [
+      {
+        "id": "recall",
+        "event": "messages",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture-messages",
+        "event": "messages",
+        "priority": -10,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture-response",
+        "event": "response",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture-tool-before",
+        "event": "tool-before",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture-tool-after",
+        "event": "tool-after",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture-turn-end",
+        "event": "turn-end",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture-session-end",
+        "event": "session-end",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      }
+    ]
+  },
+  "summary": "Recalls untrusted, scope-bound context from the user's PowerContext service. Conversation capture is opt-in and off by default.",
+  "tags": [
+    "memory",
+    "context",
+    "agent",
+    "powercontext"
+  ],
+  "homepage": "https://powercontext.oceanbase.io/",
+  "repository": "https://github.com/Ebony-Vinyl/ofm-extensions",
+  "changelog": [
+    "0.1.0 Implements an OFM API 3 event-hook candidate; the production host service bridge remains required for live requests."
+  ]
+}

@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-notify",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Notify",
+  "description": "Independent local API3 Notify hooks. Delivery requires an unconnected trusted host port; this package does not send on its own.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "enabled",
+      "type": "toggle",
+      "label": "enabled",
+      "default": true
+    },
+    {
+      "key": "minMinutes",
+      "type": "number",
+      "label": "minMinutes",
+      "default": 3
+    },
+    {
+      "key": "cooldownSeconds",
+      "type": "number",
+      "label": "cooldownSeconds",
+      "default": 30
+    },
+    {
+      "key": "errors",
+      "type": "toggle",
+      "label": "errors",
+      "default": true
+    },
+    {
+      "key": "agents",
+      "type": "text",
+      "label": "agents",
+      "default": "[]"
+    },
+    {
+      "key": "includeText",
+      "type": "toggle",
+      "label": "includeText",
+      "default": false
+    },
+    {
+      "key": "maxTextLength",
+      "type": "number",
+      "label": "maxTextLength",
+      "default": 200
+    },
+    {
+      "key": "allOrigins",
+      "type": "toggle",
+      "label": "allOrigins",
+      "default": false
+    }
+  ],
+  "contributes": {
+    "enhancements": [
+      {
+        "id": "start",
+        "event": "turn-start",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "end",
+        "event": "turn-end",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "observe",
+        "event": "response",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "release",
+        "event": "session-end",
+        "priority": 0,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      }
+    ]
+  },
+  "summary": "Independent local Notify implementation. Production wiring NOT_CONNECTED; real upstream NOT_RUN.",
+  "tags": [
+    "middleware",
+    "enhancement",
+    "local"
+  ],
+  "changelog": [
+    "0.1.0 Independent API3 hooks with bounded JSON validation, scoped cleanup and child-process VM tests."
+  ],
+  "extensions": {
+    "taskId": "X052",
+    "hookPhases": {
+      "start": [
+        "event"
+      ],
+      "end": [
+        "event"
+      ],
+      "observe": [
+        "response",
+        "stream",
+        "cleanup"
+      ],
+      "release": [
+        "event",
+        "cleanup"
+      ]
+    },
+    "hookTimeouts": {
+      "start": 1000,
+      "end": 1000,
+      "observe": 1000,
+      "release": 1000
+    },
+    "acceptance": {
+      "realUpstream": "NOT_RUN",
+      "productionRegistration": "NOT_CONNECTED"
+    }
+  }
+}

@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "v0",
+  "version": "0.1.0",
+  "name": "Vercel v0",
+  "description": "Use a v0 Platform API key for the v0 text generation models.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "README.md",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/host.test.mjs",
+    "tests/protocol.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.v0.dev"
+    ],
+    "secrets": [
+      "apiKey"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "v0",
+        "name": "Vercel v0",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "v0 Platform API key",
+            "kind": "api-key",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false
+          }
+        ],
+        "models": [
+          {
+            "id": "v0/v0-mini",
+            "name": "v0 Mini",
+            "providerId": "v0",
+            "upstreamId": "v0-mini",
+            "wire": "v0-private-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.0",
+              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "verifiedAt": null,
+              "evidenceRef": "source-review.json"
+            }
+          },
+          {
+            "id": "v0/v0-pro",
+            "name": "v0 Pro",
+            "providerId": "v0",
+            "upstreamId": "v0-pro",
+            "wire": "v0-private-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.0",
+              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "verifiedAt": null,
+              "evidenceRef": "source-review.json"
+            }
+          },
+          {
+            "id": "v0/v0-max",
+            "name": "v0 Max",
+            "providerId": "v0",
+            "upstreamId": "v0-max",
+            "wire": "v0-private-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.0",
+              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "verifiedAt": null,
+              "evidenceRef": "source-review.json"
+            }
+          },
+          {
+            "id": "v0/v0-max-fast",
+            "name": "v0 Max Fast",
+            "providerId": "v0",
+            "upstreamId": "v0-max-fast",
+            "wire": "v0-private-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.0",
+              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "verifiedAt": null,
+              "evidenceRef": "source-review.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.1.0",
+          "source": "Static review of @magpie-community/opencode-v0-auth at magpie-community/plugins@d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "C001-source-review-20261128T052509859Z"
+        },
+        "extensions": {
+          "hostIntegrationStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production registration NOT_RUN",
+          "requestedHostContract": "ofm-provider-api/3 plus artifact-bound candidate-host registration",
+          "upstreamEndpoint": "https://api.v0.dev/v1/chats",
+          "responseProtocol": "v0-private-chat/1",
+          "clientStreaming": "synthetic-after-upstream-completion",
+          "usage": "unknown",
+          "dataMigration": "none; no previous OFM v0 package or v0-owned account schema exists in this candidate",
+          "liveBehavior": "NOT_RUN"
+        }
+      }
+    ]
+  },
+  "summary": "Connect a v0 Platform API key to the four text-only v0 models. Usage, live streaming, client tools, images, and generated project resources are not claimed by this package.",
+  "tags": [
+    "vercel",
+    "v0",
+    "provider",
+    "chat"
+  ],
+  "changelog": [
+    "0.1.0 Adds an OFM-native v0 provider API 3 candidate with artifact-bound host registration; live behavior remains unverified."
+  ]
+}

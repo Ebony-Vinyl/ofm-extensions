@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "packageId": "cursor",
+  "taskId": "C019",
+  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "reference": {
+    "package": "@magpie-community/opencode-cursor-auth",
+    "version": "0.2.51",
+    "license": "MIT",
+    "archiveSha256": "368b26de737ef2076a2dfdf49c677d103500c9666bf0dee382781492fd354237",
+    "integrity": "sha512-5ih0bhCz+pQZfPf0T3kBmupe3Blg1Dz1a6Ig2P0evntvhYTUwOFJR2qJ5CAF9oHRRk+bjX90D8ARaPT7DbwvDw=="
+  },
+  "implementation": "Independent worker/host/strict Connect wire codec; no reference runtime dependency",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No authorized real Cursor account is supplied"
+  },
+  "gaps": [
+    "HTTP/2 direct regional routing (candidate uses real HTTP/1 Connect fallback)",
+    "Dashboard-event deferred token accounting",
+    "Separate Grok Bot quota",
+    "Optional native web search",
+    "Grant-aware per-model routing policy",
+    "Diagnostic checkpoint persistence"
+  ]
+}

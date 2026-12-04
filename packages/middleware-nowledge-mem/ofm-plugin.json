@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "middleware-nowledge-mem",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Nowledge Mem",
+  "description": "Optional memory recall and completed-conversation capture with independent opt-ins and a secure settings page.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "http://127.0.0.1:14242",
+      "http://localhost:14242",
+      "http://[::1]:14242",
+      "https://mem.nowledge.co"
+    ],
+    "secrets": [
+      "apiKey"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "hooks": [
+      {
+        "id": "recall",
+        "event": "messages",
+        "priority": 20,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      },
+      {
+        "id": "capture",
+        "event": "response",
+        "priority": 80,
+        "errorPolicy": "fail-open",
+        "cancellable": false
+      }
+    ],
+    "pages": [
+      {
+        "id": "settings",
+        "title": "Nowledge Mem",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "settings.load",
+          "settings.save",
+          "connection.test"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/gateway-nowledge-mem",
+    "verification": "fixture-only; real Nowledge server NOT_RUN",
+    "defaultRecall": false,
+    "defaultCapture": false
+  }
+}

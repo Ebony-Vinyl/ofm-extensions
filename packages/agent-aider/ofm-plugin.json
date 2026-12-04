@@ -1,0 +1,115 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-aider",
+  "version": "0.1.0",
+  "name": "Aider",
+  "description": "Independent Aider configuration planner with session-event handling and an authorization-gated native host adapter. Local settings writes require a configuration port that is not connected to production.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs",
+    "tests/sandbox-runner.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [
+      "gatewayKey"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [
+      {
+        "id": "aider",
+        "name": "Aider",
+        "description": "Plan Aider gateway configuration. Applying or restoring local settings requires an authorized native configuration port; no coding or dictation engine is bundled.",
+        "tools": [],
+        "hooks": [],
+        "permissions": [
+          "aider.configure"
+        ],
+        "sessionEvents": true,
+        "inputSchema": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "action": {
+                  "enum": [
+                    "connect",
+                    "restore",
+                    "status"
+                  ]
+                },
+                "selectedModel": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 512
+                },
+                "accountRef": {
+                  "type": "object",
+                  "properties": {
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "providerId": {
+                      "type": "string"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "packageId",
+                    "providerId",
+                    "accountId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Preview Aider model and gateway settings without accessing local files. Applying settings requires an authorized native host port; no model execution, dictation engine or live application validation is claimed.",
+  "tags": [
+    "agent",
+    "aider",
+    "configuration",
+    "gateway"
+  ],
+  "changelog": [
+    "0.1.0 Adds session plans, configuration mapping, private credential binding and cancellation-aware host receipts; native application port remains pending."
+  ]
+}

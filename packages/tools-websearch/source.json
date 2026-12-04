@@ -1,0 +1,46 @@
+{
+  "upstream": {
+    "package": "@guotree/magpie-websearch",
+    "version": "0.7.3",
+    "tarball": "https://registry.npmjs.org/@guotree/magpie-websearch/-/magpie-websearch-0.7.3.tgz",
+    "integrity": "sha512-zIeegWTcVaULqmjmV7d+1AaHwxd7ZRUAWm95QU/zf+Svv6hCUQV9TDNc3e5vj36Ohr6NfHPPgm2AAR5oM9Y8wA==",
+    "shasum": "9163635bd755d7a748e0fbe68bfed3eff60822b6",
+    "license": "MIT",
+    "gitHead": "3ff2a8deec6742d1f74e3a65c3b006405ac27615"
+  },
+  "verification": {
+    "sha512": "VERIFIED",
+    "shasum": "VERIFIED"
+  },
+  "implementation": "Independent implementation; no imported or embedded upstream runtime.",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "protocols": {
+    "reviewedEngines": 21,
+    "providerDescriptors": 25,
+    "anonymousAliases": [
+      "anysearch-public",
+      "keenable-public",
+      "parallel-public",
+      "tinyfish-public"
+    ],
+    "resultShape": [
+      "title",
+      "url",
+      "text",
+      "age"
+    ],
+    "credentials": "fixed host credentialBindings; no secret inside prepared requests",
+    "sessionMcp": "initialize -> notifications/initialized -> tools/list -> tools/call -> best-effort DELETE"
+  },
+  "gaps": [
+    "Production factory/bundle/market integration is outside this package-only task and NOT_RUN.",
+    "No successful live search, account entitlement, billing, rate-limit scope or quota has been verified; quota remains unknown.",
+    "Only documented baseline search settings are exposed: query and count. Upstream custom endpoints, environment variables, optional filters, alternate search modes, full-content modes, cache, key rotation and anonymous cooldown are not claimed.",
+    "Anonymous access uses explicit -public accounts rather than inferring missing keys. Keyed failures never downgrade or cross services.",
+    "MCP tool-list pagination is not implemented; a supported tool must be in the initial tools/list page.",
+    "Result count is defensively capped per backend; results are limited to 4000 Unicode code points plus ellipsis. Private or credential-bearing result URLs are discarded.",
+    "The host must inject requestJson for HTTP and requestStream for MCP, and install the declared fixed request profiles and credential bindings. No direct network capability is used."
+  ]
+}

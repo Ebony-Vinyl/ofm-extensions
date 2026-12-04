@@ -1,0 +1,28 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createKiroHostServices",
+  "providerIds": [
+    "kiro"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson"
+  ],
+  "browserPorts": [
+    "authPorts.prepareLoopback",
+    "authPorts.authorizeLoopback"
+  ],
+  "importPorts": [
+    "authPorts.desktopImport.readSelected"
+  ],
+  "responseTransforms": [
+    "kiro-eventstream"
+  ],
+  "modelMetadata": "RequestEnvelope.extensions.ofmModelMetadata <- ModelDescriptor.extensions",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

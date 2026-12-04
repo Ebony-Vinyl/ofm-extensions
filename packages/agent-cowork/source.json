@@ -1,0 +1,55 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-cowork",
+    "version": "0.1.1",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/cowork"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "22ab340baf694e93b4b97986240aba2f6c07831bdf5140aa7e65c87d52ab1abd",
+        "cowork.agent.js": "fb3222fd2c04094243a0d7e9526c30ef828d65cfecf4b765d196007b1c45bcb7",
+        "seed.mjs": "3b2cbf3085a23dc9a7be339aa73f7dc8e8e73ca907216474e13c4f36d10dcf2a",
+        "README.md": "d65bf4948d9289af1b657d2679cba8bfb9a9e55747925919f3090dd7b3c5b40c"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "cowork.agent.js",
+      "seed.mjs",
+      "README.md"
+    ]
+  },
+  "taskId": "X030",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "Independent pure catalog reconciliation replaces seed.mjs network/filesystem/CLI logic. The host supplies the agent-visible normalized catalog and a redacted settings snapshot; no /v1/models request, personal file read or environment lookup occurs in the package.",
+    "Preserves array-shaped customModels/customModelProviders, display-name selection, recorded-entry-only relabel/effort refresh/removal, opt-in stale pruning and selected-entry retention. Manual/foreign entries are never claimed merely by providerId or URL. Missing/corrupt ownership records after a prior installation must fail recovery, never be guessed or adopted silently.",
+    "Native host must verify Windows desktop marker/default .codely home, app closed, readable selection and record, journal both files plus ownership metadata atomically, and merge redacted provider records without discarding private fields. Moved CODELY_CLI_HOME and terminal .codely-cli are not covered.",
+    "Upstream sets unknown contextLength to 8192 and can duplicate a repeated newly-added model; OFM omits unknown limits and deduplicates catalog IDs. It selects an existing personal model by its displayName rather than silently writing an unreachable model ID.",
+    "Cowork 2.1.6-stable ignores extras.thinkingEfforts in its UI according to the upstream README; the package preserves that data shape but does not promise a switchable reasoning picker. Real application verification remains NOT_RUN."
+  ]
+}

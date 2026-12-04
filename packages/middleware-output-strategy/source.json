@@ -1,0 +1,63 @@
+{
+  "taskId": "X011",
+  "upstream": {
+    "package": "@magpie-community/middleware-output-strategy",
+    "version": "0.2.3",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/output-strategy",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "apply.js",
+        "bytes": 6480,
+        "gitBlobSha": "d01b6bf12b71e707f4fcc2682cc71447d405a002",
+        "sha256": "4f3f70f55a6dc70a6bf77c7fe4c750b2622e6074ca3a8af1c3453a20b79a024b"
+      },
+      {
+        "path": "catalog.js",
+        "bytes": 20151,
+        "gitBlobSha": "7483a6a536c00d8ffae3c271f15d588ea3c3dea6",
+        "sha256": "782dc92aeb69052b1c9e39b5607fbcdeb6b285ee9273f4aa83b02db170c9487e"
+      },
+      {
+        "path": "package.json",
+        "bytes": 1321,
+        "gitBlobSha": "57a1343a386676dc30f9aa49aa51734fb09bf45a",
+        "sha256": "6e6d90c25ff95c23db60eca6d5371d05c33bc2032aa24c13d38974af7f35a386"
+      }
+    ]
+  },
+  "verification": {
+    "method": "Offline review of supplied local source; SHA-256 and Git-blob SHA-1 locally computed, not compared to remote Git objects",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Pure bounded transforms and per-instance state behind standard API3 hook descriptors; optional trusted delivery injection is not a worker capability."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Upstream apply.js:112-143 and catalog.js:269-318 define seven opt-in styles. OFM independently paraphrases the style instructions rather than copying third-party prompt assets; exact wording and downstream model behavior are not asserted.",
+    "The selection page in upstream package.json:25-29 is not shipped: this nine-file middleware exposes API3 config JSON instead. SDK spec.mjs:139-142 requires a real page entry for a page contribution, so no placeholder page is declared.",
+    "Responses instructions remain unchanged, with styles inserted as a developer input item (upstream apply.js:103-106,125-134). Gemini systemInstruction injection is not part of the reviewed upstream apply.js contract and is not invented.",
+    "No npm archive is used; integrity/shasum are null, not fabricated. npmRegistry records the task-supplied HTTP_404_NOT_PUBLISHED status, not a network request performed in this offline implementation task.",
+    "Local source hashes are recomputed; commit and anonymous sparse-checkout retrieval facts are supplied by the task. No remote Git object comparison or network access was performed.",
+    "Current loader.mjs:93 calls createPlugin without configuration and loader.mjs:134 passes only signal/accountRef/requestId to worker methods. Operational hooks require the trusted host service registration carrying config, hostDerived, phase and scope; package worker load success alone is not production integration.",
+    "The package accepts bounded plain JSON (4 MiB, depth 64, 100000 nodes). loader.mjs:11,65-72 applies a stricter 1 MiB RPC envelope limit. Transport keys at selected envelope roots, recursive pollution keys, accessors, cycles and non-JSON objects are rejected. Limits do not turn this worker into an OS security sandbox (loader.mjs:58-62).",
+    "SDK spec.mjs:131-134 contains only the declared legal lifecycle events. No custom gateway contribution was fabricated. Production registration, locked bundle and registry changes are outside this six-package-only task; realUpstream remains NOT_RUN."
+  ]
+}

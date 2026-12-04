@@ -1,0 +1,222 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "autoclaw",
+  "version": "1.0.0",
+  "name": "AutoClaw",
+  "description": "AutoClaw International Google/z.ai accounts and separate China SMS accounts with per-account model discovery, chat, credit balance and daily actions.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://autoglm-api.autoglm.ai",
+      "https://autoglm-api.zhipuai.cn",
+      "https://autoglm-acceleration-api.zhipuai.cn"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "deviceId",
+      "subject"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [
+    "browser",
+    "presentation",
+    "private-auth-bootstrap",
+    "private-provider-services"
+  ],
+  "provides": [
+    "autoclaw",
+    "autoclaw-cn"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "autoclaw",
+        "name": "AutoClaw International",
+        "regions": [
+          "international"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "google-oauth",
+            "label": "Google browser sign-in",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "resumable": false,
+            "expiresInMs": 600000,
+            "scopes": [
+              "network",
+              "browser",
+              "presentation"
+            ],
+            "extensions": {
+              "vendor": "google"
+            }
+          },
+          {
+            "id": "zai-oauth",
+            "label": "z.ai browser sign-in",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "resumable": false,
+            "expiresInMs": 600000,
+            "scopes": [
+              "network",
+              "browser",
+              "presentation"
+            ],
+            "extensions": {
+              "vendor": "zai"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Daily check-in",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "daily-checkin",
+              "campaign-account-activity"
+            ],
+            "requiredCapabilities": [
+              "private-provider-services"
+            ]
+          }
+        ],
+        "models": [],
+        "requiredCapabilities": [
+          "private-provider-services"
+        ],
+        "optionalCapabilities": [
+          "browser",
+          "presentation"
+        ],
+        "extensions": {
+          "catalog": "dynamic-per-account"
+        }
+      },
+      {
+        "id": "autoclaw-cn",
+        "name": "AutoClaw China",
+        "regions": [
+          "cn"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "sms",
+            "label": "Mainland China SMS code",
+            "kind": "form",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "phone": {
+                  "type": "string",
+                  "minLength": 11,
+                  "maxLength": 11
+                }
+              },
+              "required": [
+                "phone"
+              ]
+            },
+            "resumable": false,
+            "expiresInMs": 600000,
+            "scopes": [
+              "network"
+            ],
+            "extensions": {
+              "countryCode": "+86"
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Daily check-in",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {}
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "daily-checkin",
+              "campaign-account-activity"
+            ],
+            "requiredCapabilities": [
+              "private-provider-services"
+            ]
+          }
+        ],
+        "models": [],
+        "requiredCapabilities": [
+          "private-provider-services"
+        ],
+        "extensions": {
+          "catalog": "dynamic-per-account",
+          "chatGateway": "managed-domestic"
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "distribution": "bundled-and-market",
+    "sourcePackage": "@magpie-community/opencode-autoclaw-auth",
+    "sourceVersion": "0.2.28",
+    "sourceRepository": "https://github.com/magpie-community/plugins",
+    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "sourceTreeSha256": "1796c2aade3d1c1a48185df16017778caff9e1a131a4968b6ba56f0700556318",
+    "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "npmIntegrity": null,
+    "npmIntegrityStatus": "NO_NPM_ARCHIVE_CAPTURE_AVAILABLE_DO_NOT_INVENT_SRI"
+  }
+}

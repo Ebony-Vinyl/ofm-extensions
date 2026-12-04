@@ -1,0 +1,4 @@
+import {ID,VERSION,PROVIDER_IDS,configuration,prepareRequest,fail} from './protocol.mjs'
+import {createMclawHostServices} from './host.mjs'
+export async function createPlugin(context){if(context?.packageId!==ID||context.version!==VERSION||!['ofm-native-mechanism/1','ofm-provider-api/3'].includes(context.contract))fail('FACTORY_IDENTITY');configuration(context.config);return {providers:Object.fromEntries(PROVIDER_IDS.map(id=>[id,{'request.prepare':(input,call={})=>{if(input?.accountRef?.providerId!==id)fail('PROVIDER_SCOPE');return prepareRequest(input,call)}}]))}}
+export function createMclawProviderRegistration({artifactDigest,providerId=ID,...ports}={}){if(!/^[a-f0-9]{64}$/.test(artifactDigest??''))fail('ARTIFACT_BINDING_REQUIRED');if(!PROVIDER_IDS.includes(providerId))fail('PROVIDER_SCOPE');return {packageId:ID,providerId,artifactDigest,...createMclawHostServices({...ports,providerId})}}

@@ -1,0 +1,870 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-websearch",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "OFM WebSearch",
+  "description": "Independent fixed-endpoint search across 21 reviewed backends, with four explicit anonymous account variants. HTTP and MCP use host-only transport and credential bindings.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.anysearch.com",
+      "https://api.bochaai.com",
+      "https://s.jina.ai",
+      "https://kagi.com",
+      "https://api.keenable.ai",
+      "https://api.linkup.so",
+      "https://metaso.cn",
+      "https://api.moonshot.ai",
+      "https://api.moonshot.cn",
+      "https://ollama.com",
+      "https://api.parallel.ai",
+      "https://api.perplexity.ai",
+      "https://api.querit.ai",
+      "https://serpapi.com",
+      "https://google.serper.dev",
+      "https://api.stepfun.com",
+      "https://api.search.tinyfish.ai",
+      "https://api.z.ai",
+      "https://open.bigmodel.cn",
+      "https://mcp.parallel.ai",
+      "https://agent.tinyfish.ai"
+    ],
+    "secrets": [
+      "apiKey"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "anysearch",
+        "name": "anysearch web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "bocha",
+        "name": "bocha web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "jina",
+        "name": "jina web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "kagi",
+        "name": "kagi web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "keenable",
+        "name": "keenable web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "linkup",
+        "name": "linkup web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "metaso",
+        "name": "metaso web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "moonshot",
+        "name": "moonshot web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "moonshot-cn",
+        "name": "moonshot-cn web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "ollama",
+        "name": "ollama web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "parallel",
+        "name": "parallel web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "perplexity",
+        "name": "perplexity web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "querit",
+        "name": "querit web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "serpapi",
+        "name": "serpapi web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "serper",
+        "name": "serper web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "stepfun",
+        "name": "stepfun web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "tinyfish",
+        "name": "tinyfish web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "zai",
+        "name": "zai web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "zhipu",
+        "name": "zhipu web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "zai-coding",
+        "name": "zai-coding web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "zhipu-coding",
+        "name": "zhipu-coding web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "API key for this service",
+            "kind": "api-key",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 8192,
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "anysearch-public",
+        "name": "anysearch (anonymous) web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "anonymous",
+            "label": "Explicit anonymous access",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "keenable-public",
+        "name": "keenable (anonymous) web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "anonymous",
+            "label": "Explicit anonymous access",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "parallel-public",
+        "name": "parallel (anonymous) web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "anonymous",
+            "label": "Explicit anonymous access",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      },
+      {
+        "id": "tinyfish-public",
+        "name": "tinyfish (anonymous) web search",
+        "operationKinds": [
+          "tool"
+        ],
+        "authMethods": [
+          {
+            "id": "anonymous",
+            "label": "Explicit anonymous access",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [],
+        "actions": []
+      }
+    ],
+    "tools": [
+      {
+        "id": "websearch",
+        "name": "websearch",
+        "description": "Search using the selected account’s fixed service endpoint. Supports 21 reviewed backends; four explicit anonymous account types never receive or downgrade a key. Returns title, URL, text and age; no chat models.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "count": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          },
+          "required": [
+            "query"
+          ],
+          "additionalProperties": false
+        },
+        "permissions": [
+          "network"
+        ],
+        "accountRequired": true,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@guotree/magpie-websearch@0.7.3 protocol review; independent OFM implementation",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "summary": "Fixed-endpoint web search with strict input validation and host-only networking.",
+  "tags": [
+    "tools",
+    "websearch",
+    "search"
+  ],
+  "changelog": [
+    "0.1.0: independent HTTP/MCP search tools and explicit anonymous accounts."
+  ],
+  "extensions": {
+    "sourcePackage": "@guotree/magpie-websearch",
+    "verification": "fixture-only; real upstream NOT_RUN",
+    "toolTimeouts": {
+      "default": 30000
+    },
+    "anonymousAccounts": "-public provider aliases keep credential bindings immutable; no implicit downgrade",
+    "hostIntegration": "Register each provider via createWebsearchProviderRegistration; transport comes from trusted call context."
+  }
+}

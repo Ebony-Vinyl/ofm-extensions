@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-window-warmup",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "窗口预热",
+  "description": "Owner-only warmup schedule page with explicit quota-consumption consent, concrete account targets, fixed hi and 16 output tokens, revision checks and honest uncertain outcomes.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "rpc.mjs",
+    "host.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "page/view.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "window-warmup",
+        "title": "窗口预热",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "tasks.query",
+          "tasks.save",
+          "tasks.remove",
+          "tasks.run"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Owner-only warmup schedule page with explicit quota-consumption consent, concrete account targets, fixed hi and 16 output tokens, revision checks and honest uncertain outcomes.",
+  "tags": [
+    "page",
+    "owner-rpc",
+    "window-warmup"
+  ],
+  "changelog": [
+    "Independent API3 page; actual product integration NOT_CONNECTED."
+  ],
+  "extensions": {
+    "sourcePackage": "@magpie-community/page-window-warmup",
+    "ownerOnly": true,
+    "hostPort": "warmup",
+    "integration": "NOT_CONNECTED"
+  }
+}

@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "minimax-design",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "MiniMax Design",
+  "description": "China and Global Design subscriptions: verified explicit desktop/token sign-in, live native chat and image/video models, durable media tasks and credit wallets.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "source-core.mjs",
+    "decrypt.mjs",
+    "wire-input.mjs",
+    "media.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://design.minimax.cn",
+      "https://hub.minimaxi.com",
+      "https://design.minimaxi.com",
+      "https://design.minimax.io",
+      "https://hub.minimax.io"
+    ],
+    "secrets": [
+      "accessToken",
+      "site",
+      "userId",
+      "ownerId",
+      "groupId",
+      "deviceId",
+      "importSelection"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "minimax-design",
+        "name": "MiniMax Design",
+        "regions": [
+          "domestic"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat",
+          "messages",
+          "responses",
+          "image",
+          "video"
+        ],
+        "authMethods": [
+          {
+            "id": "access-token",
+            "label": "Paste MiniMax Design accessToken",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accessToken": {
+                  "type": "string",
+                  "format": "password"
+                },
+                "groupId": {
+                  "type": "string"
+                },
+                "deviceId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "accessToken"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Explicitly selected desktop sign-in files",
+            "kind": "manual",
+            "resumable": true,
+            "expiresInMs": 300000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.0",
+          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/minimax-design-auth",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "minimax-design-global",
+        "name": "MiniMax Design (Global)",
+        "regions": [
+          "overseas"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat",
+          "messages",
+          "responses",
+          "image",
+          "video"
+        ],
+        "authMethods": [
+          {
+            "id": "access-token",
+            "label": "Paste MiniMax Design accessToken",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accessToken": {
+                  "type": "string",
+                  "format": "password"
+                },
+                "groupId": {
+                  "type": "string"
+                },
+                "deviceId": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "accessToken"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "selected-import",
+            "label": "Explicitly selected desktop sign-in files",
+            "kind": "manual",
+            "resumable": true,
+            "expiresInMs": 300000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.0",
+          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/minimax-design-auth",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/opencode-minimax-design-auth",
+    "verification": "local package mechanisms only; actual candidate chat/media integration and real accounts NOT_RUN",
+    "importPolicy": "explicit selected {config,tokenKeyBase64,configFile}; no personal-home discovery",
+    "mediaDownloads": "requires exact approved asset origin; private signed URLs never leave resource host",
+    "recoveryContract": "trusted hostExecute may retry recoveryStatuses once before any yielded event"
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "cline",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "Cline",
+  "description": "Cline account device sign-in or API key, live free/usage-billed/ClinePass models, streaming tools and account usage.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "stream.mjs",
+    "host.mjs",
+    "LICENSE",
+    "LICENSE.magpie-community",
+    "NOTICE",
+    "SOURCE.json",
+    "host-registration.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://api.cline.bot",
+      "https://api.workos.com",
+      "https://authkit.cline.bot",
+      "https://app.cline.bot"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "apiKey",
+      "userId",
+      "authType",
+      "label"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "cline",
+        "name": "Cline",
+        "regions": [
+          "global"
+        ],
+        "plans": [
+          "Usage billing",
+          "ClinePass",
+          "Free models"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "device",
+            "label": "Cline device sign-in",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "api-key",
+            "label": "Cline API key",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.16",
+          "source": "npm:@magpie-community/opencode-cline-auth@0.1.16",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "upstreamPinning": "opt-in; Cline may reject providerOptions or ignore provider.only",
+          "teamSwitching": false
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/opencode-cline-auth",
+    "realUpstream": "NOT_RUN"
+  }
+}

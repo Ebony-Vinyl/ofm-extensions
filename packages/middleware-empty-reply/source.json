@@ -1,0 +1,68 @@
+{
+  "upstream": {
+    "package": "@magpie-community/middleware-empty-reply",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/empty-reply",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "README.md",
+        "bytes": 2476,
+        "gitBlobSha": "bc8d341b8eeec0f3c11435bb5f5e91f85c4b1046",
+        "sha256": "e7ec2d5e59764106e512ee479c5222aa6c56733ec33f25bde596a7eed42fd231"
+      },
+      {
+        "path": "cases.json",
+        "bytes": 12370,
+        "gitBlobSha": "2bccb7cccc7c80853bf1f2c5a88d4ee0381043dc",
+        "sha256": "84a7b1d4e379eff0e5205b33d012a44f2140c2255360156ed4420e3f777469bd"
+      },
+      {
+        "path": "empty-reply.middleware.js",
+        "bytes": 4343,
+        "gitBlobSha": "9f196adbb5669f4c552185512c188d1909d81433",
+        "sha256": "0190b074850cfff9fa5fcc8aeddf3bca895271940ef3940752a36c0d83d8498b"
+      },
+      {
+        "path": "empty-reply.test.mjs",
+        "bytes": 1273,
+        "gitBlobSha": "42e880193142c578a903491307dd7403c1dccbef",
+        "sha256": "9397ebeb11e9eafa5c2c56a01f9918a5c630105964a79c9af465ebc7f7af598e"
+      },
+      {
+        "path": "package.json",
+        "bytes": 613,
+        "gitBlobSha": "c401ce3be133aed5c86f706bc1783cffc062f9b4",
+        "sha256": "59377659f1fbdfcf0b5df93a37d60e7b97558ec7e9fc2d222490a61bc905004f"
+      }
+    ]
+  },
+  "verification": {
+    "method": "provided GitHub Contents API downloader; locally recomputed Git blob SHA-1 and SHA-256",
+    "gitBlobs": true,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "No npm archive exists for this task; integrity/shasum are null, not fabricated.",
+    "The upstream directory has no standalone LICENSE file; package.json declares MIT.",
+    "Native stream events cannot be dropped by a hook, so an empty native finish is surfaced as a rejection through the host reject port rather than a rewritten success.",
+    "Only Anthropic messages and OpenAI responses whole-body/stream shapes are transformed. Other provider dialects pass through unchanged.",
+    "No live upstream verification was performed; whether a given provider reports reasoning-only turns as completed remains unverified."
+  ]
+}

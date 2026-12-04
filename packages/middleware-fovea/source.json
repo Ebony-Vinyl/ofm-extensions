@@ -1,0 +1,58 @@
+{
+  "taskId": "X019",
+  "upstream": {
+    "package": "@magpie-community/middleware-fovea",
+    "version": "0.2.5",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/fovea",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "fovea.middleware.js",
+        "bytes": 30367,
+        "gitBlobSha": "2736de6034758571165a23a89dea4ba2900bcc2b",
+        "sha256": "360b9e6c70491f19e0764a9a4b29d644bae3ffac48273835aad931dac40841ee"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2329,
+        "gitBlobSha": "10c41fcdd0121ee0764e74951fbf6b6b93dbeb71",
+        "sha256": "b35d5bf11d67d8da34a4b45f018b90ead107a7c5aec215ed611e33b8d83eb7e8"
+      }
+    ]
+  },
+  "verification": {
+    "method": "Offline review of supplied local source; SHA-256 and Git-blob SHA-1 locally computed, not compared to remote Git objects",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Pure bounded transforms and per-instance state behind standard API3 hook descriptors; optional trusted delivery injection is not a worker capability."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "The token window is an estimate from recursive string/node size divided by four, not a provider tokenizer (upstream fovea.middleware.js:127-143,638-651). Thresholds are character estimates; no guaranteed token saving is claimed.",
+    "State markers exempt only assistant/model-owned text and release the raw task, matching upstream fovea.middleware.js:177-215. Saccade auto uses lexical overlap and ignores harness-only reminders; it is a heuristic, not a semantic classifier.",
+    "Replies are never transformed (upstream fovea.middleware.js:47-59). The upstream evidence page and benchmark runner are not shipped; only the SDK spec.mjs:131-134 messages hook is contributed.",
+    "Invalid/unknown config and unsafe JSON fail explicitly instead of upstream silent fallback/catch (upstream fovea.middleware.js:66-125,654-666). Regular expressions are trusted administrator inputs; length limits cannot eliminate catastrophic backtracking.",
+    "No npm archive is used; integrity/shasum are null, not fabricated. npmRegistry records the task-supplied HTTP_404_NOT_PUBLISHED status, not a network request performed in this offline implementation task.",
+    "Local source hashes are recomputed; commit and anonymous sparse-checkout retrieval facts are supplied by the task. No remote Git object comparison or network access was performed.",
+    "Current loader.mjs:93 calls createPlugin without configuration and loader.mjs:134 passes only signal/accountRef/requestId to worker methods. Operational hooks require the trusted host service registration carrying config, hostDerived, phase and scope; package worker load success alone is not production integration.",
+    "The package accepts bounded plain JSON (4 MiB, depth 64, 100000 nodes). loader.mjs:11,65-72 applies a stricter 1 MiB RPC envelope limit. Transport keys at selected envelope roots, recursive pollution keys, accessors, cycles and non-JSON objects are rejected. Limits do not turn this worker into an OS security sandbox (loader.mjs:58-62).",
+    "SDK spec.mjs:131-134 contains only the declared legal lifecycle events. No custom gateway contribution was fabricated. Production registration, locked bundle and registry changes are outside this six-package-only task; realUpstream remains NOT_RUN."
+  ]
+}

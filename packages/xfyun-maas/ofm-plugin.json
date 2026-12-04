@@ -1,0 +1,1816 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "xfyun-maas",
+  "version": "0.1.0",
+  "name": "iFlytek MaaS / Coding / Token",
+  "description": "OFM-native independently implemented text chat provider with host-owned credentials.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "data.mjs",
+    "execution.mjs",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "stream.mjs",
+    "tests/contract.test.mjs",
+    "tests/sandbox-runner.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://maas-api.cn-huabei-1.xf-yun.com",
+      "https://maas-coding-api.cn-huabei-1.xf-yun.com",
+      "https://maas-token-api.cn-huabei-1.xf-yun.com"
+    ],
+    "secrets": [
+      "apiKey"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "xfyun-maas",
+        "name": "讯飞星辰 MaaS",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "Product-line API key",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [
+          {
+            "id": "xfyun-maas/spark-x2.6",
+            "name": "spark-x2.6",
+            "providerId": "xfyun-maas",
+            "upstreamId": "spark-x2.6",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/spark-x2.6-4b",
+            "name": "spark-x2.6-4b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "spark-x2.6-4b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/spark-x2.6-preview",
+            "name": "spark-x2.6-preview",
+            "providerId": "xfyun-maas",
+            "upstreamId": "spark-x2.6-preview",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/spark-x2.5",
+            "name": "spark-x2.5",
+            "providerId": "xfyun-maas",
+            "upstreamId": "spark-x2.5",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/spark-x2.5-4b",
+            "name": "spark-x2.5-4b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "spark-x2.5-4b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/spark-x2.5-1.7b",
+            "name": "spark-x2.5-1.7b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "spark-x2.5-1.7b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopglm53",
+            "name": "xopglm53",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopglm53",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopdeepseekv4pro0813",
+            "name": "xopdeepseekv4pro0813",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopdeepseekv4pro0813",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopdeepseekv4flash0731",
+            "name": "xopdeepseekv4flash0731",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopdeepseekv4flash0731",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopkimik27code",
+            "name": "xopkimik27code",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopkimik27code",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopglm52",
+            "name": "xopglm52",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopglm52",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopkimik26",
+            "name": "xopkimik26",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopkimik26",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopdeepseekv4pro",
+            "name": "xopdeepseekv4pro",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopdeepseekv4pro",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopqwen36v35b",
+            "name": "xopqwen36v35b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopqwen36v35b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopglm51",
+            "name": "xopglm51",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopglm51",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop35qwen2b",
+            "name": "xop35qwen2b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop35qwen2b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwencodernext",
+            "name": "xop3qwencodernext",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwencodernext",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopqwen35397b",
+            "name": "xopqwen35397b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopqwen35397b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xminimaxm25",
+            "name": "xminimaxm25",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xminimaxm25",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopglm5",
+            "name": "xopglm5",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopglm5",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopkimik25",
+            "name": "xopkimik25",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopkimik25",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xopglmv47flash",
+            "name": "xopglmv47flash",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xopglmv47flash",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen80bnext",
+            "name": "xop3qwen80bnext",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen80bnext",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen235b2507",
+            "name": "xop3qwen235b2507",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen235b2507",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen32b",
+            "name": "xop3qwen32b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen32b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen14b",
+            "name": "xop3qwen14b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen14b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen8b",
+            "name": "xop3qwen8b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen8b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen4b",
+            "name": "xop3qwen4b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen4b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xop3qwen0b6",
+            "name": "xop3qwen0b6",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xop3qwen0b6",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xdeepseekr1qwen32b",
+            "name": "xdeepseekr1qwen32b",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xdeepseekr1qwen32b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xqwen257bchat",
+            "name": "xqwen257bchat",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xqwen257bchat",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-maas/xqwen14bchat",
+            "name": "xqwen14bchat",
+            "providerId": "xfyun-maas",
+            "upstreamId": "xqwen14bchat",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.1.1",
+          "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "liveBehavior": "NOT_RUN",
+          "usage": "unknown",
+          "textOnly": true,
+          "hostIntegrationStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production NOT_RUN"
+        }
+      },
+      {
+        "id": "xfyun-coding",
+        "name": "讯飞 Coding Plan",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "Product-line API key",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [
+          {
+            "id": "xfyun-coding/xsparkx2agent",
+            "name": "xsparkx2agent",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xsparkx2agent",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xsparkx2",
+            "name": "xsparkx2",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xsparkx2",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xsparkx2flash",
+            "name": "xsparkx2flash",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xsparkx2flash",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/auto",
+            "name": "auto",
+            "providerId": "xfyun-coding",
+            "upstreamId": "auto",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopglm52",
+            "name": "xopglm52",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopglm52",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopglm51",
+            "name": "xopglm51",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopglm51",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopglm5",
+            "name": "xopglm5",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopglm5",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopdeepseekv4pro",
+            "name": "xopdeepseekv4pro",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopdeepseekv4pro",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopdeepseekv4flash",
+            "name": "xopdeepseekv4flash",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopdeepseekv4flash",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopdeepseekv32",
+            "name": "xopdeepseekv32",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopdeepseekv32",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopkimi27code",
+            "name": "xopkimi27code",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopkimi27code",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopkimik26",
+            "name": "xopkimik26",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopkimik26",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopkimik25",
+            "name": "xopkimik25",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopkimik25",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xminimaxm25",
+            "name": "xminimaxm25",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xminimaxm25",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopqwen35397b",
+            "name": "xopqwen35397b",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopqwen35397b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopqwen36v35b",
+            "name": "xopqwen36v35b",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopqwen36v35b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopqwen35v35b",
+            "name": "xopqwen35v35b",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopqwen35v35b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xop3qwencodernext",
+            "name": "xop3qwencodernext",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xop3qwencodernext",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-coding/xopglmv47flash",
+            "name": "xopglmv47flash",
+            "providerId": "xfyun-coding",
+            "upstreamId": "xopglmv47flash",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.1.1",
+          "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "liveBehavior": "NOT_RUN",
+          "usage": "unknown",
+          "textOnly": true,
+          "hostIntegrationStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production NOT_RUN"
+        }
+      },
+      {
+        "id": "xfyun-token",
+        "name": "讯飞 Token Plan",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "Product-line API key",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "key"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "models": [
+          {
+            "id": "xfyun-token/spark-x2.5",
+            "name": "spark-x2.5",
+            "providerId": "xfyun-token",
+            "upstreamId": "spark-x2.5",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xsparkx2flash",
+            "name": "xsparkx2flash",
+            "providerId": "xfyun-token",
+            "upstreamId": "xsparkx2flash",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopglm52",
+            "name": "xopglm52",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopglm52",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopglm51",
+            "name": "xopglm51",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopglm51",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopglm5",
+            "name": "xopglm5",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopglm5",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopdeepseekv4pro",
+            "name": "xopdeepseekv4pro",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopdeepseekv4pro",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopkimik26",
+            "name": "xopkimik26",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopkimik26",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopkimik25",
+            "name": "xopkimik25",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopkimik25",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xminimaxm25",
+            "name": "xminimaxm25",
+            "providerId": "xfyun-token",
+            "upstreamId": "xminimaxm25",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopqwen35397b",
+            "name": "xopqwen35397b",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopqwen35397b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopqwen36v35b",
+            "name": "xopqwen36v35b",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopqwen36v35b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopqwen35v35b",
+            "name": "xopqwen35v35b",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopqwen35v35b",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xop3qwencodernext",
+            "name": "xop3qwencodernext",
+            "providerId": "xfyun-token",
+            "upstreamId": "xop3qwencodernext",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "xfyun-token/xopglmv47flash",
+            "name": "xopglmv47flash",
+            "providerId": "xfyun-token",
+            "upstreamId": "xopglmv47flash",
+            "wire": "xfyun-chat/1",
+            "operationKinds": [
+              "chat"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "source": {
+              "version": "0.1.1",
+              "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.1.1",
+          "source": "Static review of opencode-xfyun-maas-auth@0.1.1; live entitlement NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "liveBehavior": "NOT_RUN",
+          "usage": "unknown",
+          "textOnly": true,
+          "hostIntegrationStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production NOT_RUN"
+        }
+      }
+    ]
+  },
+  "summary": "Text chat and controlled host authentication; real upstream behavior is NOT_RUN. See source.json for limits.",
+  "tags": [
+    "provider",
+    "xfyun-maas",
+    "chat"
+  ],
+  "changelog": [
+    "0.1.0 Independent API3 candidate with contract, signing/stream and restricted-VM regression tests."
+  ],
+  "extensions": {
+    "distribution": "market",
+    "realUpstream": "NOT_RUN"
+  }
+}

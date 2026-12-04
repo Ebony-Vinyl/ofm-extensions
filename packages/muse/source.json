@@ -1,0 +1,30 @@
+{
+  "taskId": "C053",
+  "kind": "provider",
+  "upstream": {
+    "package": "magpie-muse-auth",
+    "version": "0.1.14",
+    "tarball": "https://registry.npmjs.org/magpie-muse-auth/-/magpie-muse-auth-0.1.14.tgz",
+    "integrity": "sha512-K2+3dxe9Poq2W5tTysm9BALNQZNvNeS+rdMXkd/ARlnPiyETRxbcApvfmpQsqhTTczazhOek2dWYW9gPuxegzw==",
+    "shasum": "133286cb7f1f4e796a0b3a9928671ce780a00754",
+    "license": "MIT",
+    "sha512Verified": true,
+    "shasumVerified": true
+  },
+  "reviewedFiles": [
+    "index.mjs",
+    "oauth.mjs"
+  ],
+  "implementation": "Independent sandbox-safe text chat/Responses provider; host-only HTTP and vault bindings",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN"
+  },
+  "gaps": [
+    "No real authorized account, network login, entitlement or inference has been exercised.",
+    "Model token limits are upstream secondary-registry claims, not independently verified: null. Only text and no client tools are exposed; multimodal and Muse namespace tools are not implemented.",
+    "No live catalog or separate allowance endpoint exists in the reviewed source. Subscription usage is volatile and stays unknown before an account response.",
+    "Automatic 401 replay/reasoning-error retry is not implemented; refresh is explicit through the host adapter. CLI user-agent platform is the reviewed static linux identity, not local OS discovery.",
+    "Production factory and bundle/market registration are outside this package-only task."
+  ]
+}

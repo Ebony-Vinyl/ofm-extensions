@@ -1,0 +1,478 @@
+{
+  "id": "page-model-quota",
+  "taskId": "X069",
+  "pageId": "model-quota",
+  "prefix": "MODEL_QUOTA",
+  "factory": "createModelQuotaHostServices",
+  "port": "quotaReadModel",
+  "method": "quota.query",
+  "input": {},
+  "raw": {
+    "asOf": 1000,
+    "pools": [
+      {
+        "id": "week",
+        "accountKey": "account-a",
+        "providerId": "provider-a",
+        "label": "Window week",
+        "kind": "rate",
+        "durationHours": 168,
+        "remainingPercent": 50,
+        "resetsAt": null,
+        "rounds": [
+          {
+            "calls": 5,
+            "percentDrop": 10,
+            "models": [
+              {
+                "modelId": "model-a@128k",
+                "tokens": 1000
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "five-hour",
+        "accountKey": "account-a",
+        "providerId": "provider-a",
+        "label": "Window five-hour",
+        "kind": "rate",
+        "durationHours": 5,
+        "remainingPercent": 100,
+        "resetsAt": null,
+        "rounds": [
+          {
+            "calls": 5,
+            "percentDrop": 10,
+            "models": [
+              {
+                "modelId": "model-a@128k",
+                "tokens": 1000
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "samples": [
+    {
+      "name": "nested windows count longest once",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "week",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window week",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "five-hour",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window five-hour",
+            "kind": "rate",
+            "durationHours": 5,
+            "remainingPercent": 100,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": 5000
+        },
+        {
+          "path": [
+            "models",
+            0,
+            "id"
+          ],
+          "value": "model-a"
+        },
+        {
+          "path": [
+            "pools",
+            "length"
+          ],
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "no history remains unknown",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "unknown",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window unknown",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": []
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "state"
+          ],
+          "value": "unknown"
+        },
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "pools",
+            0,
+            "estimatedTokens"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "name": "sparse round cannot define allowance",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "sparse",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window sparse",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 1,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a",
+                    "tokens": 999999
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "state"
+          ],
+          "value": "unknown"
+        },
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": null
+        }
+      ]
+    },
+    {
+      "name": "aggregate replaces component credits",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "sum",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window sum",
+            "kind": "aggregate",
+            "durationHours": null,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "credit",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window credit",
+            "kind": "credit",
+            "durationHours": null,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": 5000
+        },
+        {
+          "path": [
+            "pools",
+            "length"
+          ],
+          "value": 1
+        }
+      ]
+    },
+    {
+      "name": "exhausted long window blocks short allowance",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "week",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window week",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 0,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "short",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window short",
+            "kind": "rate",
+            "durationHours": 5,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": 0
+        },
+        {
+          "path": [
+            "state"
+          ],
+          "value": "known"
+        }
+      ]
+    },
+    {
+      "name": "account identities and similar models stay distinct",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "a",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window a",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a@128k",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "accountKey": "account-b",
+            "providerId": "provider-a",
+            "label": "Window b",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-ab",
+                    "tokens": 1000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": 10000
+        },
+        {
+          "path": [
+            "models",
+            "length"
+          ],
+          "value": 2
+        }
+      ]
+    },
+    {
+      "name": "even-round median uses midpoint",
+      "raw": {
+        "asOf": 1000,
+        "pools": [
+          {
+            "id": "median",
+            "accountKey": "account-a",
+            "providerId": "provider-a",
+            "label": "Window median",
+            "kind": "rate",
+            "durationHours": 168,
+            "remainingPercent": 50,
+            "resetsAt": null,
+            "rounds": [
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a",
+                    "tokens": 1000
+                  }
+                ]
+              },
+              {
+                "calls": 5,
+                "percentDrop": 10,
+                "models": [
+                  {
+                    "modelId": "model-a",
+                    "tokens": 3000
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "checks": [
+        {
+          "path": [
+            "totalTokens"
+          ],
+          "value": 10000
+        },
+        {
+          "path": [
+            "pools",
+            0,
+            "confidence"
+          ],
+          "value": "median"
+        }
+      ]
+    }
+  ],
+  "rejections": []
+}

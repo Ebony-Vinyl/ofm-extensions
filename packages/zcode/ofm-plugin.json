@@ -1,0 +1,169 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "zcode",
+  "version": "0.1.0",
+  "name": "ZCode",
+  "description": "ZCode Start Plan and Coding Plan provider with browser or explicit session-token authentication, dynamic model and token allowance observations, chat, and daily grant actions.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "descriptors.mjs",
+    "host.mjs",
+    "legacy-import.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/host.test.mjs",
+    "tests/legacy-import.test.mjs",
+    "tests/protocol.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://zcode.z.ai",
+      "https://api.z.ai"
+    ],
+    "secrets": [
+      "zcodeToken",
+      "deviceMid",
+      "subject"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [
+    "browser",
+    "private-auth-bootstrap",
+    "private-provider-services"
+  ],
+  "provides": [
+    "zcode"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "zcode",
+        "name": "ZCode",
+        "regions": [
+          "international",
+          "cn"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "browser-oauth",
+            "label": "ZCode browser sign-in",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "zai",
+                    "bigmodel"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "token-import",
+            "label": "Import ZCode session token",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "provider": {
+                  "type": "string",
+                  "enum": [
+                    "zai",
+                    "bigmodel"
+                  ]
+                },
+                "deviceMid": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Claim daily ZCode grants",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "May claim daily token grants",
+              "May require an interactive captcha in the ZCode app"
+            ]
+          }
+        ],
+        "models": [],
+        "extensions": {
+          "modelCatalog": "dynamic-account-config",
+          "creditsUnit": "tokens",
+          "liveBehavior": "NOT_RUN"
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "distribution": "bundled-and-market",
+    "sourcePackage": "@magpie-community/opencode-zcode-auth",
+    "sourceVersion": "0.1.73",
+    "sourceRepository": "https://github.com/magpie-community/plugins",
+    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "sourceIntegrity": "sha512-KDP5huhzGc/Er6EhHlRi4MzXh8T6nUZCCM61f/s7T0Cz6tD3cWw+cYnMlvVnjm/smor7Dpo55tNf2rtenD3Piw==",
+    "liveBehavior": "NOT_RUN"
+  },
+  "summary": "Connect a ZCode session to its live model catalogue and token allowance. Coding Plan and Start Plan requests use their respective Anthropic Messages endpoints; daily claims remain explicit and report captcha requirements instead of pretending success.",
+  "tags": [
+    "zcode",
+    "provider",
+    "chat",
+    "coding-plan"
+  ],
+  "publishedAt": "2026-11-28T00:00:00.000Z",
+  "changelog": [
+    "0.1.0 Adds an OFM-native ZCode provider with artifact-bound host services and dynamic account observations."
+  ]
+}

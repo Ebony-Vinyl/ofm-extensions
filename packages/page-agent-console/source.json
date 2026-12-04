@@ -1,0 +1,61 @@
+{
+  "taskId": "X063",
+  "upstream": {
+    "package": "@magpie-community/page-agent-console",
+    "version": "1.3.9",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/agent-console",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "reviewedFiles": [
+      "package.json",
+      "README.md",
+      "index.mjs"
+    ]
+  },
+  "implementation": "Independent source-informed reimplementation, not a clean-room claim. No upstream code, runtime, bundle, icon or data is copied or imported. Owner-only Agent session catalogue, structured timeline, explicit send and cancel through a reviewed host port; no CLI launcher or automatic approval.",
+  "hostContract": {
+    "factory": "createAgentConsoleHostServices({agentConsole,timeoutMs?})",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?})",
+    "data": "query -> asOf/agents/projects/session summaries; read(sessionId) -> session with events(id,kind,text,state); start(agentId,projectId,modelId,permissionMode:ask) -> session; send(sessionId,clientMessageId,text) -> matching ids and queued|accepted; cancel(sessionId) -> matching sessionId/state. Identifiers are opaque grants, not paths.",
+    "fixture": "tests/fixtures.json is an executable synthetic DTO example, never real upstream evidence.",
+    "errors": "Missing ports fail closed. Stable prefixed safe errors; dispatched mutations with unconfirmed outcomes are OUTCOME_UNKNOWN, never automatically retried. Explicit CONFLICT/NOT_FOUND/TARGET_DENIED may be reported by the port. Calls have abort/timeout/cleanup; the application owns the injected port."
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-provided provenance value; no network access in this turn.",
+    "sourceTreeSha256": "39c97665210e8ffa53815a4819e8540aa74bd250ba7de0c9670d58e2b39675d1",
+    "digestFormat": "sha256(JSON.stringify(path-sorted [{path,bytes,sha256}]))",
+    "sourceFileCount": 601,
+    "reviewedInventory": [
+      {
+        "path": "README.md",
+        "bytes": 42734,
+        "sha256": "0611a44e10d4e470fdcd05262f0ce8d590f2743ec67ee266fe4dcbec2fa55a57"
+      },
+      {
+        "path": "index.mjs",
+        "bytes": 20000,
+        "sha256": "679263af80bcc6054934518544869e1e57a562abc3b36442eb4ed572931ce22b"
+      },
+      {
+        "path": "package.json",
+        "bytes": 3762,
+        "sha256": "0aa077a0f4c9902df4d79865c026e5b875c5faa459718e1dbf6d08ee1e586cb1"
+      }
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_CONNECTED",
+    "privateFiles": "NOT_READ"
+  },
+  "gaps": [
+    "No PTY, files/git/preview proxy, image attachments, private history import or daemon.",
+    "Finite snapshots only, not WebSocket push. Permission cards are read-only; the host must enforce approvals, project authorization, idempotency and persistent process lifecycle.",
+    "Package-only task: no SDK, production factory registry, default bundle or market entry changes. Real browser visual/product lifecycle acceptance NOT_RUN."
+  ]
+}

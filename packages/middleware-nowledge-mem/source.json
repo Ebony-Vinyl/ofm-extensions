@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/gateway-nowledge-mem",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/nowledge-mem/",
+  "version": "0.1.6",
+  "sourceTreeSha256": "c31fe675b54d149b43e3e71d35297701bfe7c54219bca1ae1140a7b460061196",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied source; independent hook/page implementation; no source runtime imports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

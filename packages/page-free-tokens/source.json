@@ -1,0 +1,68 @@
+{
+  "taskId": "X065",
+  "upstream": {
+    "package": "@magpie-community/page-free-tokens",
+    "version": "0.1.3",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/free-tokens",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "reviewedFiles": [
+      "package.json",
+      "README.md",
+      "src/classify.js",
+      "page/view.js"
+    ]
+  },
+  "implementation": "Independent source-informed reimplementation, not a clean-room claim. No upstream code, runtime, bundle, icon or data is copied or imported. Official-provider token offers from a host-authorized snapshot, grouped into configured, setup-needed or no plugin, with explicit unknown state and AIHOT attribution.",
+  "hostContract": {
+    "factory": "createFreeTokensHostServices({freeTokensReadModel,timeoutMs?})",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?})",
+    "data": "query -> asOf/source(state:fresh|stale|unavailable,fetchedAt:epochMs|null)/deals(id,title,provider,official,kind,detail,url,expiresAt,packageId,installed,signedIn). Host verifies official identity/terms. installed/signedIn can be null. Only official:true rows are shown; public HTTPS links are displayed as text.",
+    "fixture": "tests/fixtures.json is an executable synthetic DTO example, never real upstream evidence.",
+    "errors": "Missing ports fail closed. Stable prefixed safe errors; dispatched mutations with unconfirmed outcomes are OUTCOME_UNKNOWN, never automatically retried. Explicit CONFLICT/NOT_FOUND/TARGET_DENIED may be reported by the port. Calls have abort/timeout/cleanup; the application owns the injected port."
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-provided provenance value; no network access in this turn.",
+    "sourceTreeSha256": "ae32a6b09a60e6944250d9dcf23ae9609003ab281cab6ecb55b5f7ee89fe9bdc",
+    "digestFormat": "sha256(JSON.stringify(path-sorted [{path,bytes,sha256}]))",
+    "sourceFileCount": 50,
+    "reviewedInventory": [
+      {
+        "path": "README.md",
+        "bytes": 1394,
+        "sha256": "27bb02b2ac05ddaeee36ac609eb8a3d6438c8bc0ba33812623e21746fb55344c"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2242,
+        "sha256": "dda28b3769e7ea223da48e55573daedbdb5fc93207962585f0dc2e525d7e956e"
+      },
+      {
+        "path": "page/view.js",
+        "bytes": 5784,
+        "sha256": "13d7abce86f2cee35eb741bbfff128d8c7ca8c8df4e1237dcbe8cd41ebef8630"
+      },
+      {
+        "path": "src/classify.js",
+        "bytes": 3344,
+        "sha256": "53047138b1109c590441e8a5adef56ec01d9335f61a6a14ef480054b0b884c46"
+      }
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_CONNECTED",
+    "privateFiles": "NOT_READ"
+  },
+  "gaps": [
+    "No AIHOT data, markdown fixture, icon or mapping table is copied or redistributed; fixtures are newly authored synthetic offers.",
+    "Upstream author authorization is not presumed to grant OFM rights. Host-authorized personal/local data and any required source-owner permission are prerequisites. This package neither fetches, proxies, mirrors nor polls third-party data.",
+    "No automatic claims, installation, login or fabricated money/claimed totals.",
+    "Package-only task: no SDK, production factory registry, default bundle or market entry changes. Real browser visual/product lifecycle acceptance NOT_RUN."
+  ]
+}

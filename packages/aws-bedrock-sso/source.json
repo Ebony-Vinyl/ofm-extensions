@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C041",
+  "package": "magpie-aws-bedrock-sso",
+  "version": "0.4.0",
+  "license": "MIT",
+  "tarball": "https://registry.npmjs.org/magpie-aws-bedrock-sso/-/magpie-aws-bedrock-sso-0.4.0.tgz",
+  "integrity": "sha512-9MxLTjdSo3qLvEt6EUFhK5oxkTgAO4Z0RbqKBnZcLQAOQuYXoQnDKdnpc7TdBeKCwotsS2IVI9PVTlGC9SjhAg==",
+  "shasum": "52bd92bdc0999aaca28c09b60711bf12bad29377",
+  "sha512Verified": true,
+  "shasumVerified": true,
+  "implementation": "Independent OFM provider; no upstream runtime dependency",
+  "reviewedFiles": [
+    "index.mjs",
+    "lib/sigv4.mjs",
+    "lib/converse.mjs",
+    "lib/models.mjs",
+    "lib/credentials.mjs"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Requires a trusted awsSso port implementing authorize(profile, options) and credentialsFor(profile, options), returning accessKeyId, secretAccessKey, sessionToken and expiresAt. No CLI/cache access in package.",
+    "Only us-west-2 and the five reviewed static seed IDs are exposed; live inference-profile discovery not implemented.",
+    "Text-only ConverseStream chat; native Anthropic messages, tools, images, token-count endpoint and local spend ledger are not exposed.",
+    "CloudWatch/Cost Explorer/budgets are not queried; account usage is unknown. Model ceilings and prices are unverified.",
+    "Production SSO broker wiring and real credentials remain NOT_RUN."
+  ]
+}

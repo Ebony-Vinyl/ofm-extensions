@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agy-cli",
+  "version": "0.1.0",
+  "name": "AGY CLI",
+  "description": "Run Antigravity subscription models through a locked, account-isolated AGY ACP helper with live models, quota and client tools.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "UPSTREAM-NOTICE.md",
+    "SOURCE.json",
+    "helper-requirements.json",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "acp.mjs",
+    "mcp.mjs",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://accounts.google.com",
+      "https://oauth2.googleapis.com",
+      "https://cloudcode-pa.googleapis.com",
+      "https://daily-cloudcode-pa.googleapis.com",
+      "https://daily-cloudcode-pa.sandbox.googleapis.com"
+    ],
+    "secrets": [
+      "tokenFile",
+      "accountData"
+    ],
+    "storage": true,
+    "helpers": [
+      "agy"
+    ]
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "extensions": {
+    "trustedExecution": "host.services.execute",
+    "requiredProcessProfiles": [
+      "agy/acp",
+      "agy/login",
+      "agy/usage"
+    ],
+    "helperAcceptance": "NOT_READY"
+  },
+  "contributes": {
+    "providers": [
+      {
+        "id": "agy-cli",
+        "name": "AGY CLI / Antigravity",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "cli-login",
+            "label": "Google sign-in through the locked AGY CLI",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string"
+                }
+              },
+              "required": [],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "selected-import",
+            "label": "Import an explicitly selected AGY sign-in",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "session-json",
+            "label": "Import a supplied AGY sign-in JSON",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "session": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "session"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.160",
+          "source": "github:magpie-community/plugins@0df06dd02837f96eadc80420d0c53012214c47c1:packages/agy-cli",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "process": "locked-agy-acp",
+          "credentialImport": "explicit-selection-only",
+          "helpers": [
+            "agy"
+          ]
+        }
+      }
+    ]
+  }
+}

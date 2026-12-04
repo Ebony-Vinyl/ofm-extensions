@@ -30,6 +30,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
+import { classifyManifest, normalizeManifestV3, parseLegacyManifest, assessManifestAdmission } from '../sdk/index.mjs'
+import { preparePackage } from './artifact-lib/index.mjs'
 
 // ── constants ────────────────────────────────────────────────────────────────
 
@@ -109,7 +111,49 @@ export function verifyRegistrySignature(registry, signatureBase64, publicKeyBase
  * dropping: over-limit values, unknown hooks, missing defaults and so on are
  * hard failures, so what CI approves is exactly what the client will read.
  */
+export function parseCommonManifest(raw) {
+  const format = classifyManifest(raw)
+  if (format.kind === 'native') return normalizeManifestV3(raw)
+  if (format.kind === 'legacy') return parseLegacyManifest(raw)
+  throw new Error('manifest schemaVersion must be 1, 2 or 3')
+}
+
+/** Shared contract first; marketplace publication policy is a separate layer. */
 export function parseManifestStrict(raw) {
+  const common = parseCommonManifest(raw)
+  const assessment = assessManifestAdmission(raw, 'package')
+  if (assessment.decision !== 'ALLOW') {
+    const error = new Error(`PACKAGE_ADMISSION_${assessment.decision}`)
+    error.assessment = assessment
+    throw error
+  }
+  if (common.schemaVersion === 1) {
+    const policy = enforceLegacyMarketplacePolicy(raw)
+    // Keep the v1 signed projection byte-for-byte stable, but derive its values
+    // from the SDK. Any policy/contract drift is an error, never a second parser.
+    const projection = Object.fromEntries(Object.keys(policy).map(key => [key, common[key]]))
+    if (stableStringify(projection) !== stableStringify(policy)) throw new Error('MARKETPLACE_NORMALIZATION_MISMATCH: legacy policy disagrees with shared SDK')
+    return projection
+  }
+  for (const [field, max] of [['name', 64], ['description', 400], ['author', 80], ['license', 80]]) {
+    if (typeof raw[field] !== 'string' || raw[field].trim() === '' || raw[field].length > max) throw new Error(`marketplace ${field} must be non-empty and at most ${max} characters`)
+  }
+  // v2 retains the existing worker's permission/config bounds; v3 carries the
+  // native contract's larger explicit lists and the same HTTPS publication rule.
+  if (common.schemaVersion === 2) {
+    parsePermissionsStrict(raw.permissions)
+    parseConfigStrict(raw.config)
+  }
+  for (const origin of common.permissions.network) {
+    const url = new URL(origin)
+    if (!['https:', 'wss:'].includes(url.protocol) && !(url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))) throw new Error('marketplace permissions.network requires HTTPS/WSS outside loopback')
+    if (url.username || url.password || url.search || url.hash || url.pathname !== '/') throw new Error('marketplace network permission must be an origin')
+  }
+  if (common.replaces !== undefined && !REPLACEABLE.has(common.replaces)) throw new Error('marketplace replaces names an unavailable lane')
+  return common
+}
+
+function enforceLegacyMarketplacePolicy(raw) {
   if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('manifest must be a JSON object')
   const id = typeof raw.id === 'string' ? raw.id.trim() : ''
   if (!MANIFEST_ID_RE.test(id)) throw new Error(`manifest id "${id}" must match ${MANIFEST_ID_RE}`)
@@ -385,10 +429,10 @@ export function scanSource(source) {
  * and the size/digest of main.mjs. Returns everything the registry builder
  * needs, plus a `problems` array (empty means the package is clean).
  */
-export function validatePackage(packageDir) {
+export function validatePackage(packageDir, { manifestFile = 'ofm-plugin.json' } = {}) {
   const id = path.basename(packageDir)
   const problems = []
-  const manifestPath = path.join(packageDir, 'ofm-plugin.json')
+  const manifestPath = path.join(packageDir, manifestFile)
   const sourcePath = path.join(packageDir, 'main.mjs')
   if (!fs.existsSync(manifestPath)) {
     return { id, problems: ['ofm-plugin.json is missing'] }
@@ -407,6 +451,16 @@ export function validatePackage(packageDir) {
     manifest = parseManifestStrict(raw)
   } catch (error) {
     return { id, problems: [String(error?.message ?? error)] }
+  }
+  if (manifest.schemaVersion !== 1) {
+    try {
+      const prepared = preparePackage(packageDir)
+      if (manifest.id !== id) problems.push('manifest id does not match package directory')
+      const legacyFile = path.join(packageDir, 'legacy-ofm-plugin.json')
+      const legacy = fs.existsSync(legacyFile) ? validatePackage(packageDir, { manifestFile: 'legacy-ofm-plugin.json' }) : undefined
+      if (legacy?.problems.length) problems.push(...legacy.problems)
+      return { id, manifest, native: true, legacy, files: prepared.descriptor.files.length, problems }
+    } catch (error) { return { id, manifest, native: true, problems: [String(error?.message ?? error)] } }
   }
   if (manifest.id !== id) problems.push(`manifest id "${manifest.id}" does not match the directory name "${id}"`)
   const summary = typeof raw.summary === 'string' ? raw.summary : ''
@@ -486,7 +540,7 @@ function validateCoverFile(coverPath, name) {
  * builder never invents a timestamp so rebuilds can be byte-compared.
  */
 export function buildRegistryDocument({ packages, repo = REPO, generatedAt }) {
-  const plugins = packages
+  const plugins = packages.flatMap(pkg => pkg.native ? (pkg.legacy ? [pkg.legacy] : []) : [pkg])
     .slice()
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map(pkg => {
@@ -569,7 +623,8 @@ function main() {
         for (const row of committedDoc.plugins) {
           if (row === null || typeof row !== 'object') { problems.push('registry.json carries a non-object entry'); continue }
           if (typeof row.id !== 'string') { problems.push('registry.json carries an entry without an id'); continue }
-          const pkg = packages.find(candidate => candidate.id === row.id)
+          const candidate = packages.find(candidate => candidate.id === row.id)
+          const pkg = candidate?.native ? candidate.legacy : candidate
           if (pkg === undefined) { problems.push(`registry.json carries "${row.id}" but packages/${row.id}/ does not exist`); continue }
           if (pkg.problems.length > 0) continue // already reported above
           const main = row.main !== null && typeof row.main === 'object' ? row.main : {}
@@ -608,7 +663,7 @@ function main() {
             problems.push(`registry entry "${row.id}" does not re-parse as a manifest: ${String(error?.message ?? error)}`)
           }
         }
-        for (const pkg of packages) {
+        for (const pkg of packages.flatMap(pkg => pkg.native ? (pkg.legacy ? [pkg.legacy] : []) : [pkg])) {
           if (!ids.includes(pkg.id)) problems.push(`package "${pkg.id}" is missing from registry.json`)
         }
       }
@@ -626,7 +681,7 @@ function main() {
   if (problems.length === 0) {
     console.log(`ok  ${packages.length} package(s) validated${check ? '; registry.json is in sync with packages/ and its signature verifies' : ''}`)
     for (const pkg of packages) {
-      console.log(`    ${pkg.id} v${pkg.manifest?.version ?? '?'} — size ${pkg.size}, sha256 ${(pkg.sha256 ?? '').slice(0, 16)}…, ${pkg.manifest?.type ?? '?'}`)
+      console.log(pkg.native ? `    ${pkg.id} v${pkg.manifest.version} — native API${pkg.manifest.schemaVersion}, ${pkg.files} verified files` : `    ${pkg.id} v${pkg.manifest?.version ?? '?'} — size ${pkg.size}, sha256 ${(pkg.sha256 ?? '').slice(0, 16)}…, ${pkg.manifest?.type ?? '?'}`)
     }
     return
   }

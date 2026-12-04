@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "guard.mjs",
+    "host-runtime.mjs",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "page/client.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "protocol.mjs",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/fixtures.mjs"
+  ],
+  "licenseFiles": [
+    "LICENSE"
+  ],
+  "noticeFiles": [
+    "NOTICE.md"
+  ]
+}

@@ -6,3 +6,15 @@ node_modules/
 *.tmp
 .DS_Store
 Thumbs.db
+
+# Verification scratch space: backups, per-package logs, rebuild snapshots.
+# Regenerated on demand; never part of the deliverable.
+.verify/
+
+# Built artifacts. The source of truth is packages/<id>/, and
+# scripts/build-packages.mjs rebuilds these deterministically.
+artifacts/
+
+# Market audit snapshots (113 MB of generated JSON). Rebuildable from
+# the inventories under dsh-our-free-model/工程控制/OFM-MARKET-01/.
+catalog/

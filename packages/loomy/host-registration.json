@@ -1,0 +1,28 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createLoomyHostServices",
+  "providerIds": [
+    "loomy"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "context.transport.requestJson",
+    "context.transport.requestStream",
+    "context.state.read",
+    "context.state.compareAndSwap",
+    "context.state.withActionLease",
+    "context.request",
+    "context.download"
+  ],
+  "configuration": {
+    "imageOrigins": {
+      "type": "array",
+      "description": "Exact approved HTTPS origins for returned image resources; corresponding host networkGrants are required",
+      "default": []
+    }
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-kimi-desktop",
+    "version": "0.1.7",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/kimi-desktop"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "7632ad1206352ec0486c1bc0239e428498cfc9b7204959fb9f81e83ddf4b29fd",
+        "kimi-desktop.agent.js": "6369c89c01aa4dc26e35c48a87f764922c9ec4f7e900dd7eae845dd9c54d8fd2",
+        "index.mjs": "941ba49e12adc822c1934853690ed76b6e0587a49c47dafcf594fa89b85923d8",
+        "adapter.mjs": "a01b6672c0b9bf33e03195be42b123363b38f69ac25c9f095884a851e8d0e289",
+        "catalog.mjs": "d57aa609e45dde1f5574a6aa013ce21606a7ef9c573b3040cd7cfab9e5dc4510",
+        "runtime-family.mjs": "2ff9bfae31b2d6167d024328ecd74fd892e37f52fbee20cfe09c7ee56d4d3a33",
+        "model-options.mjs": "d9b1acb7f91e495333e7bc7071a47812cf0525dfa0002dfe08f401eb802c29c1",
+        "primary-model.mjs": "3f7867acb0c0c07e08beee51e45634dec1004ac14fac7eb6d6741429427f6708",
+        "secondary-config.mjs": "1ceed76794b07175f52de6c60e8f4dba9801863a2d3c0d2453a9fe46da0c43c8",
+        "model-pool-config.mjs": "229bee5c9007ac4cccb8341b9a982e066e592fdd262e4182a4cd8c179a05f6e8",
+        "agent-profiles.mjs": "a36d4cd1bcdf8f4561d07f5b81149a0cf07f309f503528078093223993d7dc88",
+        "README.md": "aa3fd06f1cb57e619a49b9e37edd7f74801284d60d10b7103c4afcaafdd358e7"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "kimi-desktop.agent.js",
+      "index.mjs",
+      "adapter.mjs",
+      "catalog.mjs",
+      "runtime-family.mjs",
+      "model-options.mjs",
+      "primary-model.mjs",
+      "secondary-config.mjs",
+      "model-pool-config.mjs",
+      "agent-profiles.mjs",
+      "README.md"
+    ]
+  },
+  "taskId": "X050",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "kimi-desktop.agent.js:2-24: preserves Work-only opt-in connection, enabled/model/gateway.url and private gateway.key. Login, Chat, cloud Claw, application resources and billing stay outside scope.",
+    "README.md:15-61: plans primary/secondary preferences and catalog-validated options, not live routing. Secondary requires explicit kimi-code-v2 runtime. Authenticated role tokens/MACs, tool/history translation, idle RPCs, plugin provenance, retirement grace, reload acknowledgements and restart recovery require a reviewed native Work port; no upstream bridge code is included.",
+    "README.md:59-69: current upstream does not add native model definitions or secondary_model pools; historical snapshots carry restoration obligations only. OFM does not recreate that obsolete pool approach. Native port must retain any historical restore obligations and enforce requested messages/count_tokens budgets before generation.",
+    "Upstream capability defect, catalog.mjs:70-71: runtime invents 131072 context and potentially 8192 output fallbacks. OFM treats unknown capacities as unknown. runtime-family.mjs:6-12 infers legacy without evidence; OFM returns unknown and refuses explicit secondary activation.",
+    "adapter.mjs:150-157,174-203: numeric-loopback gateway and platform/userData/daimon-storage discovery need native validation. This package reads no process metadata or local credentials; native discovery/proxy/RPC/settings UI/live inference remain NOT_READY/NOT_RUN. Saving a plan is not working Kimi inference."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X005",
+  "kind": "enhancement",
+  "implementation": "Independent rewrite; no upstream runtime imports, dependency installation, environment credential lookup or local credential file access.",
+  "upstream": {
+    "package": "@openviking/magpie-plugin",
+    "version": "0.2.7",
+    "license": "Apache-2.0",
+    "tarball": "https://registry.npmjs.org/@openviking/magpie-plugin/-/magpie-plugin-0.2.7.tgz",
+    "integrity": "sha512-MgF6UtQ4xZRruumyvQ2R6Oa/zptMs3qFAmUYs2u5OLpwTXi5n/EU62YSY0SGVmkO9mTmKAr6GCGItgvIgPM/yA==",
+    "shasum": "fd7cea77a462190b2d991fe75b71141a23f19fb8",
+    "integrityVerified": true,
+    "shasumVerified": true,
+    "reviewedFiles": ["index.mjs", "hooks.mjs", "runtime.mjs", "http.mjs", "shared/ov-http.mjs", "shared/recall-core.mjs", "shared/batch-send.mjs"]
+  },
+  "protocol": {
+    "recall": "POST /api/v1/search/search with mode=context and purpose=coding; status=ok/result envelope; digest takes precedence over rendered, stats.rewrite=no_relevant suppresses injection.",
+    "capture": "POST /api/v1/sessions, POST /api/v1/sessions/{opaque-id}/messages (user and assistant), POST /api/v1/sessions/{opaque-id}/commit. Only admitted successful local turns, opt-in and one attempt per turn.",
+    "credentials": "Authorization: Bearer via credentialBindings and host-owned openviking credential reference. No raw key accepted by prepareRequest/config.",
+    "response": "Non-streaming JSON; responseEvents emits context/done or sanitized error, not a fabricated model SSE stream.",
+    "usage": "No billing/token usage interface is declared; values remain null."
+  },
+  "hostContract": {
+    "factory": "createOpenVikingHostServices({config, request, approvedOrigins})",
+    "service": "services.openViking with contract=ofm-openviking-service/1 and request(input,{signal})",
+    "transportPort": "request(prepared,{credentialBindings,signal}); host resolves credentialRef, binds vault secrets, enforces DNS/redirect policy. Remote HTTPS origins must be approved.",
+    "factoryContext": "createPlugin requires contract=ofm-native-mechanism/1, matching packageId/version, config, services and trusted origin.",
+    "events": "Normalized message arrays, response.payload.message, turn-end.payload.state=succeeded; stable sessionId/turnId for capture; session-end clears state."
+  },
+  "acceptance": { "realUpstream": "NOT_RUN", "productionWiring": "NOT_CONNECTED" },
+  "gaps": [
+    "Requires an approved, credential-binding transport bridge in the actual OFM host; shared host files are outside this task.",
+    "No live OpenViking endpoint or authorized credentials supplied; fixture success does not establish real service availability.",
+    "Upstream model-management CLI, manual MCP tools, profile reads, native ownership detection, filesystem ledgers, persistent recall replay, background capture queue/retries and legacy recall fallbacks are not implemented by this enhancement candidate.",
+    "Only normalized text user/assistant turns are captured; system prompts, tools, multimodal payloads and remote sessions are not saved. At most 128 sessions/64 turns are retained in memory; restart loses dedup state.",
+    "No model capabilities, context windows, output limits, pricing or billing usage are claimed."
+  ]
+}

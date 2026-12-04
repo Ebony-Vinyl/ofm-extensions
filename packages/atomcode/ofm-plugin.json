@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "atomcode",
+  "version": "0.1.0",
+  "name": "AtomCode",
+  "description": "AtomGit CodingPlan provider with browser OAuth or selected CLI import, dynamic models, usage observations and idempotent plan claims.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "MIGRATION.md",
+    "NOTICE.md",
+    "UPSTREAM-README.md",
+    "descriptors.mjs",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/contract.test.mjs",
+    "tests/host.test.mjs",
+    "tests/protocol.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://llm-api.atomgit.com",
+      "https://acs.atomgit.com",
+      "https://api.gitcode.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "userId",
+      "userName"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [
+    "sse",
+    "tools",
+    "vision",
+    "reasoning"
+  ],
+  "provides": [
+    "atomcode"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "atomcode",
+        "name": "AtomCode",
+        "regions": [
+          "global"
+        ],
+        "plans": [
+          "CodingPlan Lite",
+          "CodingPlan Pro",
+          "CodingPlan Max"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "atomgit-browser-oauth",
+            "label": "Sign in with AtomGit",
+            "kind": "browser",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": true,
+            "expiresInMs": 600000,
+            "scopes": [
+              "network"
+            ]
+          },
+          {
+            "id": "atomcode-cli-import",
+            "label": "Import a selected AtomCode CLI login",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000,
+            "scopes": [
+              "secrets"
+            ]
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Claim an eligible CodingPlan tier",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object",
+              "properties": {
+                "claimed": {
+                  "type": "boolean"
+                },
+                "duplicate": {
+                  "type": "boolean"
+                },
+                "tier": {
+                  "type": "string"
+                },
+                "attempts": {
+                  "type": "array"
+                }
+              },
+              "required": [
+                "claimed",
+                "duplicate",
+                "tier",
+                "attempts"
+              ]
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "May claim the upstream CodingPlan entitlement using Max, Pro, then Lite order."
+            ],
+            "requiredCapabilities": []
+          }
+        ],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [
+          "sse",
+          "tools",
+          "vision",
+          "reasoning"
+        ],
+        "evidence": {
+          "version": "0.3.1",
+          "source": "Static protocol review of @magpie-community/opencode-atomcode-auth@0.3.1 at magpie-community/plugins@d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source-review.json"
+        },
+        "extensions": {
+          "hostContract": "ofm-atomcode-host/1",
+          "signerId": "atomcode-signing-v1",
+          "distribution": "market",
+          "liveBehavior": "NOT_RUN"
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "distribution": "market",
+    "sourcePackage": "@magpie-community/opencode-atomcode-auth",
+    "sourceVersion": "0.3.1",
+    "sourceRepository": "https://github.com/magpie-community/plugins",
+    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "sourceTreeSha256": "a2e78200241a645e1d57ea0feba312ca98cec649a8ebf57b130d94ebffb6b9de",
+    "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "packageLicenseSha256": "09b08a5561b78adb2914357398814e7faead4a21150f33b675bbf5fc014c67d2",
+    "noticeSha256": "1d078bd05f296197c9d1e6433ad94b42ec82b07f380567ac79533d95ea615e75",
+    "npmIntegrity": null,
+    "npmIntegrityStatus": "HTTP_404_NO_NPM_ARCHIVE_CAPTURED",
+    "realUpstream": "NOT_RUN"
+  }
+}
