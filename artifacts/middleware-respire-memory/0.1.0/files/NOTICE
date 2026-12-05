@@ -12,6 +12,3 @@ reuses the Respire DSH composition of the same light and dark source images.
 archive-context.mjs, memory-tools.mjs and policy.mjs reuse Respire Codex's
 evidence preparation, restricted memory tools and memory policy respectively.
 https://github.com/risense-ai/respire-codex
-
-Pinned revision: ca688150a28ff74306e2e7352c56ce727a2393d6 (2026-11-02).
-MIT License, Copyright (c) 2026 risense-ai — full text in LICENSE-Respire-Codex.

@@ -152,6 +152,5 @@
   ],
   "acceptance": {
     "realUpstream": "NOT_RUN"
-  },
-  "upstreamLicense": "MIT"
+  }
 }

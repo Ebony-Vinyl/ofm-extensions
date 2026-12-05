@@ -1,96 +1,13 @@
 {
-  "schemaVersion": 3,
-  "providerApi": 3,
-  "id": "middleware-respire-memory",
-  "version": "0.1.0",
-  "kind": "enhancement",
-  "name": "Respire Memory",
-  "description": "Opt-in loopback Respire recall, complete policy and record reads, and verified completed-turn capture or model-based archival.",
-  "author": "OFM Extensions maintainers",
-  "license": "MIT",
-  "main": "main.mjs",
-  "files": [
-    "main.mjs",
-    "protocol.mjs",
-    "host.mjs",
-    "conversation.mjs",
-    "archive.mjs",
-    "archive-context.mjs",
-    "memory-tools.mjs",
-    "policy.mjs",
-    "LICENSE",
-    "NOTICE",
-    "NOTICE.md",
-    "source.json",
-    "page/index.html",
-    "page/page.css",
-    "page/page.mjs",
-    "LICENSE-Respire-Codex"
-  ],
-  "permissions": {
-    "network": [
-      "http://127.0.0.1:15169",
-      "http://[::1]:15169"
-    ],
-    "secrets": [
-      "generationKey",
-      "journal",
-      "contextCache",
-      "updateBackups"
-    ],
-    "storage": true
-  },
-  "requires": [
-    "private-provider-services"
-  ],
+  "schemaVersion": 3, "providerApi": 3, "id": "middleware-respire-memory", "version": "0.1.0", "kind": "enhancement",
+  "name": "Respire Memory", "description": "Opt-in loopback Respire recall, complete policy and record reads, and verified completed-turn capture or model-based archival.",
+  "author": "OFM Extensions maintainers", "license": "MIT", "main": "main.mjs",
+  "files": ["main.mjs", "protocol.mjs", "host.mjs", "conversation.mjs", "archive.mjs", "archive-context.mjs", "memory-tools.mjs", "policy.mjs", "LICENSE", "NOTICE", "NOTICE.md", "source.json", "page/index.html", "page/page.css", "page/page.mjs"],
+  "permissions": { "network": ["http://127.0.0.1:15169", "http://[::1]:15169"], "secrets": ["generationKey", "journal", "contextCache", "updateBackups"], "storage": true },
+  "requires": ["private-provider-services"],
   "contributes": {
-    "hooks": [
-      {
-        "id": "recall",
-        "event": "messages",
-        "priority": 24,
-        "errorPolicy": "fail-open",
-        "cancellable": false
-      },
-      {
-        "id": "archive",
-        "event": "response",
-        "priority": 84,
-        "errorPolicy": "fail-open",
-        "cancellable": false
-      }
-    ],
-    "pages": [
-      {
-        "id": "settings",
-        "title": "Respire Memory",
-        "entry": "page/index.html",
-        "rpcMethods": [
-          "settings.load",
-          "settings.save",
-          "connection.test",
-          "cache.clear"
-        ],
-        "csp": {
-          "connectSrc": [
-            "'none'"
-          ],
-          "scriptSrc": [
-            "'self'"
-          ]
-        }
-      }
-    ]
+    "hooks": [{ "id": "recall", "event": "messages", "priority": 24, "errorPolicy": "fail-open", "cancellable": false }, { "id": "archive", "event": "response", "priority": 84, "errorPolicy": "fail-open", "cancellable": false }],
+    "pages": [{ "id": "settings", "title": "Respire Memory", "entry": "page/index.html", "rpcMethods": ["settings.load", "settings.save", "connection.test", "cache.clear"], "csp": { "connectSrc": ["'none'"], "scriptSrc": ["'self'"] } }]
   },
-  "extensions": {
-    "hookTimeouts": {
-      "archive": 120000
-    },
-    "sourcePackage": "@magpie-community/gateway-respire-memory",
-    "defaultRecall": false,
-    "defaultCapture": false,
-    "defaultArchive": false,
-    "defaultReadOnly": true,
-    "verification": "local synthetic mechanisms only; real Respire Runtime/model NOT_RUN"
-  }
+  "extensions": { "hookTimeouts": { "archive": 120000 }, "sourcePackage": "@magpie-community/gateway-respire-memory", "defaultRecall": false, "defaultCapture": false, "defaultArchive": false, "defaultReadOnly": true, "verification": "local synthetic mechanisms only; real Respire Runtime/model NOT_RUN" }
 }

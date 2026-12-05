@@ -1,6 +1,6 @@
 # JoyCode source and verification
 
-OFM's API3 adapter is independently assembled from the JoyCode gateway behavior documented by `@magpie-community/opencode-joycode-auth` (MIT, Copyright (c) 2026 kasisama). The reviewed upstream snapshot is pinned by the archive hash recorded in source.json and is not distributed in this package: earlier revisions carried it under `reference-temporary/`, which has been removed from the package and from the build inputs. Its own historical account results do not validate this OFM implementation.
+OFM's API3 adapter is independently assembled from the JoyCode gateway behavior documented by `@magpie-community/opencode-joycode-auth` and the existing MIT-licensed reference snapshot in `reference-temporary/`. Copyright (c) 2026 kasisama. That reference is retained for provenance and is never imported by OFM runtime code. Its own historical account results do not validate this OFM implementation.
 
 The JD IDE gateway's public client signing constant is used solely for protocol compatibility; the private account ticket is injected by the trusted host signer. Trademarks belong to their owners. No WorkBuddy, CodeBuddy, Huawei-family code or credentials are included.
 

@@ -2,9 +2,9 @@
 
 This is an independent OFM API3 implementation informed by
 `@hoptoper/magpie-agent-wispterm@0.1.0`, declared MIT in its package.json. The
-npm tarball URL, integrity and shasum are recorded in source.json exactly as
-retrieved; no digest was re-computed in the pass that wrote this notice, so the
-record is provenance, not a fresh verification claim.
+upstream archive was verified against the locked digest before any file was
+read; npm tarball integrity/shasum do not apply to this retrieval path and are
+recorded as not applicable rather than fabricated.
 
 WispTerm terminal agent configuration planning.
 

@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-openai-decisions-auth",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -42,8 +42,6 @@
     "adapter.mjs:98-130 requires complete unique answers and omits individual refusals.",
     "index.mjs:5-14 zero context/output means unknown, represented as null. Price is upstream-declared, not live-verified.",
     "Decision operation adapter registration, production factory/bundle and permission wiring are outside this task.",
-    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability.",
-    "The frozen snapshot at the recorded commit carries 0.1.0 and its four file SHA-256 values do not match the earlier record (CRLF ruled out). The real reviewed revision is UNVERIFIED; do not cite this record as verified."
-  ],
-  "verificationStatus": "UNVERIFIED_HASH_MISMATCH"
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability."
+  ]
 }

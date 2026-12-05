@@ -2,7 +2,7 @@
   "upstream": {
     "package": "@magpie-community/opencode-zcode-auth",
     "version": "0.1.73",
-    "license": "MIT",
+    "license": null,
     "tarball": null,
     "integrity": "sha512-KDP5huhzGc/Er6EhHlRi4MzXh8T6nUZCCM61f/s7T0Cz6tD3cWw+cYnMlvVnjm/smor7Dpo55tNf2rtenD3Piw==",
     "shasum": null,

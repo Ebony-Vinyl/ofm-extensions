@@ -5,4 +5,3 @@ Reference archive sha256 0b16b893ad28bcb5295f4e625ba66d79875b2313af55a9a8ab35e2d
 OpenCode prompt and tool assets retained from the OFM src/o2a/assets provenance chain (OpenCode v2.2.3); these designated assets intentionally retain their upstream wording.
 Live model metadata: https://models.opencode.ai/api.json; availability: https://opencode.ai/inference/v1/models.
 No personal credential has been read or bundled. Public access has unknown quota.
-OpenCode v2.2.3 asset credit: Copyright (c) 2025 opencode, MIT — full text appended to LICENSE.

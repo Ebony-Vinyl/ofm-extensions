@@ -12,8 +12,7 @@
     },
     "repository": null,
     "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
-    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY",
-    "commit": "d065859462647722214164d5112279815d70d0c5"
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
   },
   "taskId": "X001",
   "implementation": {

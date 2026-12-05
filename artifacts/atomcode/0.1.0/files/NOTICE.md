@@ -2,15 +2,13 @@
 
 本插件的实现依据（只参考事实与算法，不复制代码）：
 
-- **[@magpie-community/opencode-atomcode-auth](https://github.com/magpie-community/plugins/tree/main/packages/atomcode)** — MIT。本包的 provider 协议参考来源（版本与提交见 source.json）。
 - **[Atom2Api](https://github.com/cnluminous/Atom2Api)** — MIT License, © 2026 Atom2Api contributors。
   `atomcode-signing-v1` 签名算法（HKDF 派生与 HMAC 正则结构）、OAuth broker 端点形状、
   CodingPlan REST 用法与 `planTier` 判定均取自该 MIT 项目的源码事实；
   版本自动追踪依据其 `ua.go`（raw.atomgit.com 的 Cargo.toml URL 与 manifest 解析同源），
   登录后按 Max→Pro→Lite 幂等领取依据其 `codingplan.go` 的 `claim()` 与 `oauth.go` 的
   ClaimAndSync 触发点；
-  其 `core_test.go` 记录的签名行为用于确认 `atomcode-signing-v1` 的算法事实；
-  本包测试只断言自身契约（signerId 与签名装配），不包含上游测试向量。
+  其 `core_test.go` 的独立签名测试向量被 `test/sign.test.mjs` 作为对照基准原样使用。
   依据 MIT 许可证使用，特此署名。
 - **[atomgit-opencode-bridge](https://github.com/zhuguang-ZFG/atomgit-opencode-bridge)** — 无许可证。
   仅参考其公开文档记录的协议事实（如 `403 ATOMCODE_UA_REQUIRED`、UA 必须 `atomcode/<版本>`），

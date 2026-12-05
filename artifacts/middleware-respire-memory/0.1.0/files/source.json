@@ -10,31 +10,5 @@
   "relationship": "studied-source adaptation; frozen pure conversation, archive-context and policy retained; memory-tools and archive adapted to private host ports",
   "acceptance": {
     "realUpstream": "NOT_RUN"
-  },
-  "secondarySources": [
-    {
-      "package": "risense-ai/respire-codex",
-      "repository": "https://github.com/risense-ai/respire-codex",
-      "commit": "ca688150a28ff74306e2e7352c56ce727a2393d6",
-      "license": "MIT",
-      "licenseFile": "LICENSE-Respire-Codex",
-      "files": [
-        "archive-context.mjs",
-        "memory-tools.mjs",
-        "policy.mjs"
-      ],
-      "relationship": "retained with attribution"
-    },
-    {
-      "package": "magpie-community/plugins/packages/powercontext",
-      "repository": "https://github.com/magpie-community/plugins",
-      "commit": "d065859462647722214164d5112279815d70d0c5",
-      "license": "MIT",
-      "blob": "dc97399af3c41f569c188dd449b8e2750b52e0f3",
-      "files": [
-        "conversation.mjs"
-      ],
-      "relationship": "adapted with attribution"
-    }
-  ]
+  }
 }

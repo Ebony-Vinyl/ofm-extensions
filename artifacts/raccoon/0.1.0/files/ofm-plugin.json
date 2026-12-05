@@ -12,8 +12,6 @@
   "kind": "provider",
   "main": "main.mjs",
   "files": [
-    "NOTICE.md",
-    "LICENSE",
     "descriptors.mjs",
     "host.mjs",
     "main.mjs",

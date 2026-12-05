@@ -1,7 +1,7 @@
 # Source notice
 
 This independent OFM API3 enhancement was informed by
-`@magpie-community/middleware-think-tags@0.1.0` (commit `719ba0c6212999f3f15a7d3d1fc85dfdc06263a8`), declared MIT in package.json,
+`@magpie-community/middleware-think-tags@0.1.0`, declared MIT in package.json,
 from `magpie-community/plugins`, directory `packages/think-tags`.
 The supplied npm archive was locally rechecked against its locked SHA-512
 integrity and SHA-1 shasum. Source file SHA-256 hashes are in source.json.
