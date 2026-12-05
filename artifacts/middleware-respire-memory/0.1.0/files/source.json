@@ -1,0 +1,40 @@
+{
+  "sourcePackage": "@magpie-community/gateway-respire-memory",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/respire-memory/",
+  "version": "0.3.16",
+  "sourceTreeSha256": "c7333de22d3ece48ba6546bfcd9b8d1d9abb1a94b4b4b895982500c12633c241",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied-source adaptation; frozen pure conversation, archive-context and policy retained; memory-tools and archive adapted to private host ports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "secondarySources": [
+    {
+      "package": "risense-ai/respire-codex",
+      "repository": "https://github.com/risense-ai/respire-codex",
+      "commit": "ca688150a28ff74306e2e7352c56ce727a2393d6",
+      "license": "MIT",
+      "licenseFile": "LICENSE-Respire-Codex",
+      "files": [
+        "archive-context.mjs",
+        "memory-tools.mjs",
+        "policy.mjs"
+      ],
+      "relationship": "retained with attribution"
+    },
+    {
+      "package": "magpie-community/plugins/packages/powercontext",
+      "repository": "https://github.com/magpie-community/plugins",
+      "commit": "d065859462647722214164d5112279815d70d0c5",
+      "license": "MIT",
+      "blob": "dc97399af3c41f569c188dd449b8e2750b52e0f3",
+      "files": [
+        "conversation.mjs"
+      ],
+      "relationship": "adapted with attribution"
+    }
+  ]
+}

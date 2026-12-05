@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "packageId": "mimo",
+  "taskId": "C018",
+  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "reference": {
+    "package": "@magpie-community/opencode-mimo-auth",
+    "version": "0.1.10",
+    "license": "MIT",
+    "npmArchiveSha256": "e17141579a4edb25148beb560b7dfbf6f8dfe37cbd754eb7cac8e97f20d9bf1c",
+    "integrity": "sha512-Wo5aYky8NJsNdkqscT4W1H0mfXqwWCRXFcvgvAi+c/IEDLnm6fVyc7BF9OxOCsoVeVvmYhlQXT5j83iNd9MUNg==",
+    "communityArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "rootLicenseSha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+  },
+  "implementation": "Independent OFM worker and trusted host; cookie Jar adapted from the frozen MIT reference; no external runtime or personal account-file dependency",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No authorized Xiaomi/MiMo account supplied"
+  },
+  "gaps": [
+    "Token Plan endpoint origins must be exact already-reviewed origins; default source example token-plan-cn is declared, no arbitrary xiaomimimo.com wildcard is granted",
+    "The native auth/transport boundary still needs integration acceptance for private manual redirects, Location and Set-Cookie; local fake-port results do not imply live browser acceptance",
+    "Static app models match the frozen source; no unsupported live-model discovery endpoint is invented"
+  ]
+}

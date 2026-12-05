@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X006",
+  "kind": "enhancement",
+  "implementation": "Independent rewrite; no upstream runtime imports, dependency installation, PATH probing, shell invocation, private index reads or local credential discovery.",
+  "upstream": {
+    "package": "@vshulcz/magpie-deja",
+    "version": "0.25.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@vshulcz/magpie-deja/-/magpie-deja-0.25.1.tgz",
+    "integrity": "sha512-9FLGo4Ta3mSfXz7Y/AyGys2hDCXuStl2hquvAdiKqEH0vbSyl+20MOrRTbqNcLIFr9Uom+wWU0oxCCszZmae1A==",
+    "shasum": "75dda1bc7a5f3295b133b0920b2872bfc2a20014",
+    "integrityVerified": true,
+    "shasumVerified": true,
+    "reviewedFiles": ["deja.hooks.mjs", "deja.lib.mjs", "LICENSE"]
+  },
+  "protocol": {
+    "recall": "Host-approved deja helper with fixed argv [hook-prompt, --plain], JSON stdin {prompt,session_id,cwd}, completed UTF-8 stdout and exit code. Optional outer deja-recall tags are removed.",
+    "transport": "prepareRequest returns an explicit helper bridge DTO, not an SDK HTTP PreparedRequest; url, method and credentialRef are null because upstream has no HTTP endpoint or auth for this hook.",
+    "usage": "No model or billing usage interface; values remain null.",
+    "cache": "Exact-index/text SHA-256 keys scoped by host project, origin, agent and session; in-memory positive and empty decisions; concurrent retries share recall; up to 128 sessions/128 turns; session-end cleanup."
+  },
+  "hostContract": {
+    "factory": "createDejaHostServices({projectRoot, config, runHelper})",
+    "service": "services.deja with contract=ofm-deja-service/1 and invoke(input,{signal})",
+    "helperPort": "runHelper(prepared,{signal}) returns {exitCode,stdout}; the trusted host resolves only the approved logical helperId=deja, enforces project and process isolation, deadlines/output bounds, and must terminate the process on abort. No bin or arbitrary argv accepted.",
+    "factoryContext": "createPlugin requires contract=ofm-native-mechanism/1, matching packageId/version, config, services, trusted origin, projectRoot and optional agent. No cwd fallback.",
+    "events": "messages payload is normalized message array; session-end drops session cache."
+  },
+  "acceptance": { "realUpstream": "NOT_RUN", "productionWiring": "NOT_CONNECTED", "helperRuntime": "NOT_READY" },
+  "gaps": [
+    "Approved Deja platform binary/version/immutable SHA and runtime licensing must be supplied by the host integrator; none is bundled, downloaded, installed or executed by this package.",
+    "No real helper, project index or actual OFM product wiring was tested. Fixture success does not establish live recall availability.",
+    "Upstream filesystem prompt cache, automatic binary discovery, unscoped recall and direct gateway-protocol adapters are intentionally omitted; the candidate consumes OFM normalized messages.",
+    "In-memory replay is bounded and lost after restart or eviction; no persistent history guarantee is claimed.",
+    "Project scope is host-approved; symlink resolution, runtime filesystem sandboxing and user approval for disclosure to the selected model remain host responsibilities. Unknown origins are always denied.",
+    "No model capabilities, context windows, output limits, pricing or billing usage are claimed."
+  ]
+}

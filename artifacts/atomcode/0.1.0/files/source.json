@@ -1,0 +1,34 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-atomcode-auth",
+    "version": "0.3.1",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY",
+    "sourceTreeSha256": "a2e78200241a645e1d57ea0feba312ca98cec649a8ebf57b130d94ebffb6b9de",
+    "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3"
+  },
+  "taskId": "C004",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+  ]
+}

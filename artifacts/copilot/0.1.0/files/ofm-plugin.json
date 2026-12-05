@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "copilot",
+  "version": "0.1.0",
+  "name": "GitHub Copilot extension",
+  "description": "GitHub device OAuth, short-lived Copilot tokens, account models, chat/Responses and exact quota windows.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.txt",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source-review.json",
+    "source.json",
+    "tests/provider.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://github.com",
+      "https://api.github.com",
+      "https://api.githubcopilot.com"
+    ],
+    "secrets": [
+      "githubToken",
+      "copilotToken",
+      "githubDomain"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "github-copilot",
+        "name": "GitHub Copilot extension",
+        "operationKinds": [
+          "chat",
+          "responses"
+        ],
+        "authMethods": [
+          {
+            "id": "device-code",
+            "label": "GitHub Copilot device sign-in",
+            "kind": "device-code",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "enterpriseUrl": {
+                  "type": "string",
+                  "maxLength": 253
+                }
+              },
+              "additionalProperties": false
+            },
+            "resumable": true,
+            "expiresInMs": 900000,
+            "scopes": [
+              "read:user"
+            ]
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [
+          "private-provider-services"
+        ],
+        "evidence": {
+          "version": "0.1.2",
+          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/copilot; live NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source-review.json"
+        },
+        "extensions": {
+          "identity": "C005 extension github-copilot; separate from N05 native copilot",
+          "liveBehavior": "NOT_RUN",
+          "enterprise": "host-configured deployment and explicit HTTPS origin grant required"
+        }
+      }
+    ]
+  }
+}

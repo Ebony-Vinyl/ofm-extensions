@@ -1,0 +1,49 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-openai-decisions-auth",
+    "version": "0.1.0",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/openai-decisions"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+  },
+  "taskId": "C036",
+  "registryTaskId": "C036",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-supplied fact; no network request in this task.",
+    "localFilesSha256": {
+      "adapter.mjs": "24f013e8bce55787aa8b6275d8ec20839028737520cc9ed56b9cf6ab3f38ab64",
+      "index.mjs": "adfa148a2ebb8a2e096e4b60e3934306b6f228d29b46ce5657b3939e2939abe2",
+      "opencode.mjs": "b5e9cb0ec8e0646ee61273035d93f38be42467003ccd61c9b49f5441c850d3e0",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+    },
+    "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": "host ports only",
+    "credentials": "host-owned scoped references and private auth adapter"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "adapter.mjs:39-76 is System One decision conversion, not chat; operationKinds is decision.",
+    "adapter.mjs:98-130 requires complete unique answers and omits individual refusals.",
+    "index.mjs:5-14 zero context/output means unknown, represented as null. Price is upstream-declared, not live-verified.",
+    "Decision operation adapter registration, production factory/bundle and permission wiring are outside this task.",
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability.",
+    "The frozen snapshot at the recorded commit carries 0.1.0 and its four file SHA-256 values do not match the earlier record (CRLF ruled out). The real reviewed revision is UNVERIFIED; do not cite this record as verified."
+  ],
+  "verificationStatus": "UNVERIFIED_HASH_MISMATCH"
+}

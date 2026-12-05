@@ -1,0 +1,54 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-kilo",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/kilo"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "3c0080c5e690eb09cf423d0b494e3e8082dee7b175411e51b25d437ba433ec15",
+        "kilo.agent.js": "c2e81e38e5d205357f83d331a7cc9ba3299f664faf1f0e0a0de74d17d6119ff7",
+        "kilo.test.mjs": "a928d9625e871323cd7ce123193fe263c0d89423bed5d8484bb0bc138592721c",
+        "README.md": "370d1e45c136b987593b6c607eefd252730d40ae93739d9c9f74e8318a95dc10"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "kilo.agent.js",
+      "kilo.test.mjs",
+      "README.md"
+    ]
+  },
+  "taskId": "X017",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "kilo.agent.js:7-30,40-66: retains kilo binary, JSONC target, magpie/ selection, OpenAI-compatible provider subtree, image metadata and ordered effort variants. Library/MCP paths are not written or executed.",
+    "Upstream capability defect, kilo.agent.js:43,48: tool_call is always true and missing output becomes 0. OFM only declares explicitly supplied tools capabilities and omits unknown output; known output is capped at known context.",
+    "kilo.agent.js:41,50-55 assigns catalog/effort identifiers into normal objects. OFM refuses pollution identifiers and uses Map/Object.fromEntries while preserving literal toString IDs; selected routes absent from the catalog are included.",
+    "README.md:42-54: global configuration is a default, project .kilo may win. Native port must preserve JSONC comments/unrelated settings, bind provider.magpie.options.apiKey privately and restore model/provider together. Restart required."
+  ]
+}

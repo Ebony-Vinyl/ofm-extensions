@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X058",
+  "kind": "agent",
+  "upstream": {
+    "package": "magpie-agent-kaku",
+    "version": "0.1.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-agent-kaku/-/magpie-agent-kaku-0.1.1.tgz",
+    "integrity": "sha512-kPvEXtOmTRFFSfILql9wDHZe+lHErlxLeXgvYnJngklmMcnHw/1bVKGeyler2YcdHVTI9r2INHbb2W/81hybdA==",
+    "shasum": "f92834e129763e64a078d223f982b886217783a1",
+    "repository": {
+      "url": "git+https://github.com/shlroland/magpie-agent-kaku.git",
+      "type": "git"
+    },
+    "verification": {
+      "sha512": true,
+      "shasum": true
+    },
+    "evidenceDirectory": "D:/our free model/.ofm-task-data/wave1/agent-kaku/",
+    "archive": "archive-F83TPM/upstream.tgz",
+    "extracted": "extracted-eXPAXJ/package",
+    "reviewedFiles": [
+      "README.md",
+      "dist/options.js",
+      "dist/sync.js",
+      "dist/runtime.js"
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "runtimeImportsUpstream": false,
+    "configurationMapping": "Kaku maps simple to model, deep to chat_model, optional memory to memory_curator_model. Set auth_type=api_key and remove fast_model while connected. Omitted memory restores a previously owned value only; otherwise leave it untouched. Restore original managed values only when ownership matches. Preserve TOML comments and unrelated keys. Reopen the overlay or start a new command.",
+    "requiredPort": "ofm-kaku-configuration/1",
+    "production": "NOT_CONNECTED"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "上游仅含外部应用配置接入逻辑，无会话协议；实际配置写入需宿主提供原生配置端口",
+    "Production configuration port is NOT_CONNECTED; no private files, credentials or upstream application have been accessed.",
+    "No chat/model execution, tools, filesystem watchers or background synchronizer. Quota and usage remain unknown.",
+    "No limits, prices or model capabilities are inferred from upstream defaults; only supplied metadata is mapped.",
+    "Native port must supply authorization, account-private recovery journals, idempotency, cross-instance target locks, symlink/ACL checks, revision/conflict checks and atomic cancellable writes.",
+    "Kaku maps simple to model, deep to chat_model, optional memory to memory_curator_model. Set auth_type=api_key and remove fast_model while connected. Omitted memory restores a previously owned value only; otherwise leave it untouched. Restore original managed values only when ownership matches. Preserve TOML comments and unrelated keys. Reopen the overlay or start a new command."
+  ]
+}

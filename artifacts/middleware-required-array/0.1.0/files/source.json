@@ -1,0 +1,150 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X080",
+  "upstream": {
+    "package": "@magpie-community/middleware-required-array",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "revision": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/required-array",
+    "metadata": {
+      "name": "@magpie-community/middleware-required-array",
+      "version": "0.1.0",
+      "description": "Give every tool parameter schema an explicit required array, for relays that reject a function schema whose object has no required key",
+      "type": "module",
+      "files": [
+        "required-array.middleware.js",
+        "README.md"
+      ],
+      "keywords": [
+        "magpie",
+        "magpie-middleware",
+        "llm-gateway",
+        "json-schema",
+        "openai",
+        "tools",
+        "compatibility"
+      ],
+      "license": "MIT",
+      "repository": {
+        "type": "git",
+        "url": "git+https://github.com/magpie-community/plugins.git",
+        "directory": "packages/required-array"
+      },
+      "magpie": {
+        "middleware": "./required-array.middleware.js"
+      }
+    },
+    "integrity": null,
+    "shasum": null,
+    "distribution": "GitHub monorepo; not npm"
+  },
+  "retrieval": {
+    "tool": ".ofm-task-data/wave1/tools/fetch-monorepo-package.mjs",
+    "result": "HTTP_403_RATE_LIMITED",
+    "downloadedRoot": "D:/our free model/.ofm-task-data/wave1/_monorepo/required-array",
+    "downloadedFileCount": 0,
+    "downloadedFiles": [],
+    "missingFreshFiles": [
+      "README.md",
+      "package.json",
+      "required-array.middleware.js",
+      "required-array.test.mjs"
+    ],
+    "fallback": "Read-only same-revision archive and two existing extractions; no custom downloader",
+    "cacheRoots": [
+      "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/source-extract/plugins-d065859462647722214164d5112279815d70d0c5/packages/required-array",
+      "D:/our free model/ofm-extensions/.verify/ofm-market-01/C007-source-review-20261128T060452264Z/unpacked/plugins-d065859462647722214164d5112279815d70d0c5/packages/required-array"
+    ],
+    "cachedArchive": {
+      "path": "D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/community-d065859462647722214164d5112279815d70d0c5.tgz",
+      "bytes": 14789328,
+      "sha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+      "sha512": "e0fb59b2afe1fa2f4dfd25993efcb7e6a72801c8d39fbd8fb78a601ef7476119f59895dfec63df769c64f5834e7885c1deb748aa4ca8f2d21f16211386c386db"
+    }
+  },
+  "verification": {
+    "packageName": true,
+    "packageLicenseMIT": true,
+    "archiveEntriesMatch": true,
+    "secondCacheMatches": true,
+    "downloadedFilesMatchArchive": true,
+    "npmSha512Matched": null,
+    "npmShasumMatched": null,
+    "remoteArchiveDigestMatched": null,
+    "note": "File SHA-256/SHA-512 and Git blob SHA-1 are computed locally; no npm integrity or independently obtained remote archive digest is claimed."
+  },
+  "files": [
+    {
+      "path": "packages/required-array/README.md",
+      "bytes": 2195,
+      "sha256": "adc3efba364ed12d7a05d18387bbb70c123ac3de2df1345597f93e2afab0ca81",
+      "sha512": "77188ccfb52d86338ba412d26e7e0bb0733a8cd7d6fa7635b5a623da842fd73fdb1465743df911330c4922c005b6038281736d1f89ea2b40bb0e889ff0ff3b45",
+      "gitBlobSha1": "20149aa7a6980fdfa8e0633437d4a4983dd692e8",
+      "obtainedBy": "existing-pinned-archive",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/required-array/package.json",
+      "bytes": 669,
+      "sha256": "a5e1da1a245a7c8d6b50c4ce8a6fab287b2c9fb0d3f0357f473573ef5da95414",
+      "sha512": "545b58de6639686bc0a13ffef9760525b6e28dd1622f29b19790e1051b8ea777745c155b1238f9fb8b61b8a585903dcf2649c9f2335c381e8962a7c30a024584",
+      "gitBlobSha1": "8190c598982a6ebd632e6541650777726b053007",
+      "obtainedBy": "existing-pinned-archive",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/required-array/required-array.middleware.js",
+      "bytes": 1498,
+      "sha256": "660b7baef31504a9008b5da999d210f469f16104c7b376e096d2db7e9bd191ef",
+      "sha512": "098d029d4aa9967abe679c47afdeefecc204c16b0e4c816b473f792a673e72275176396c76e2cc91bd73ed8bb86b4806dbbad74252fb04a471b0c7c947f081a8",
+      "gitBlobSha1": "674ae46cffbbcdc53d7157c1022a85290a83c37f",
+      "obtainedBy": "existing-pinned-archive",
+      "archiveAndBothCachesMatch": true
+    },
+    {
+      "path": "packages/required-array/required-array.test.mjs",
+      "bytes": 3774,
+      "sha256": "fb3a8a0706ef2b8cccc4376343d2612bdda7ac406422e39cb6d563e088c73e52",
+      "sha512": "986eae7bda1a35d0e2570bfea4a85365fd63b055ae89c185acc78f89ae8644bc2047a41e55dca3b8e2224e6218e3ce89cdcc15f94e01f52bbbd57665b4d108de",
+      "gitBlobSha1": "2ca58ee186b6b847b96162f75b28308188924eaf",
+      "obtainedBy": "existing-pinned-archive",
+      "archiveAndBothCachesMatch": true
+    }
+  ],
+  "implementation": {
+    "independentRewrite": true,
+    "upstreamRuntimeImported": false,
+    "hooks": [
+      "messages"
+    ],
+    "network": "none",
+    "credentials": "none",
+    "providerModels": "none",
+    "quota": "unknown; used=null",
+    "hostFactory": "createRequiredArrayHostServices"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN",
+    "defaultBundle": "NOT_RUN",
+    "publication": "NOT_RUN"
+  },
+  "briefApplicability": {
+    "identityManifestDescriptors": "tested",
+    "prepareRequestTransportCredentials": "N/A: messages hook only; actual transformation and absence of transport/secret permissions tested",
+    "responseErrorsFinishEOF": "N/A: no parser; response events rejected, no fabricated finish/success",
+    "cancellation": "actual transformation/rejection/cancellation tested in restricted VM",
+    "missingPorts": "explicit configuration required; no external service port needed",
+    "injectionAndAccountScope": "tested",
+    "unknownUsage": "state unknown, used=null, limit=null"
+  },
+  "gaps": [
+    "Provided downloader received HTTP 403 before fetching files; four same-revision archive/cache files reviewed. No independently verified remote archive digest or npm integrity.",
+    "Depth 12 and limited properties/$defs/items/unions traversal preserved. No Gemini, tuple/prefixItems, reference resolution or existing-required edits.",
+    "Malformed/oversized JSON fails closed atomically instead of upstream fail-open: 40000 nodes, depth 64, 1 Mi characters.",
+    "No provider transport/auth/models/stream parser/quota API; provider-specific BRIEF cases are N/A, hook equivalents tested.",
+    "Product registration, locked-bundle/market integration, publication and real upstream remain NOT_RUN."
+  ]
+}

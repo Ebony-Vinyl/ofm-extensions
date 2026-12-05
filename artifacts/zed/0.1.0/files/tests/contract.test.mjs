@@ -1,0 +1,152 @@
+import test, { after } from 'node:test'
+import strictAssert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { createPlugin } from '../main.mjs'
+import { createZedHostServices } from '../host.mjs'
+import { ID, VERSION, modelsOf, prepareRequest } from '../protocol.mjs'
+import { transformZedStream } from '../stream.mjs'
+
+let assertionCalls = 0
+const assert = new Proxy(strictAssert, { get(target, key) {
+  const value = target[key]
+  return typeof value === 'function' ? (...args) => { assertionCalls++; return value(...args) } : value
+} })
+after(() => console.log(`contractAssertions ${assertionCalls}`))
+const contract = (name, value) => assert.doesNotThrow(() => assertContract(name, value))
+const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
+const factoryContext = { contract: 'ofm-native-mechanism/1', packageId: ID, version: VERSION }
+const accountRef = { packageId: ID, providerId: ID, accountId: 'fixture' }
+const credentialRef = { id: 'fixture-credential', revision: 1 }
+const signal = new AbortController().signal
+const callContext = { accountRef, credentialRef, expectedRevision: 1, signal }
+const me = { user: { legacy_user_id: 42 }, organizations: [{ id: 'paid' }], default_organization_id: 'paid', plans_by_organization: { paid: 'zed_business' }, plan: { subscription_period: { ended_at: '2026-12-01T00:00:00Z' }, has_overdue_invoices: true } }
+const catalog = { models: [
+  { id: 'claude-fixture', provider: 'anthropic', max_token_count: 200000 },
+  { id: 'gpt-fixture', provider: 'open_ai' },
+  { id: 'grok-fixture', provider: 'x_ai' },
+  { id: 'gemini-fixture', provider: 'google', supports_images: true },
+  { id: 'disabled', provider: 'open_ai', is_disabled: true },
+] }
+const request = (provider = 'x_ai', input = { messages: [{ role: 'user', content: 'hello' }] }) => ({
+  requestId: 'fixture-request', accountRef, kind: 'chat', sessionId: 'fixture-session',
+  modelId: { anthropic: 'claude-fixture', open_ai: 'gpt-fixture', x_ai: 'grok-fixture', google: 'gemini-fixture' }[provider],
+  input, extensions: { ofmCredentialRef: credentialRef, ofmModelMetadata: { zedProvider: provider } },
+})
+function harness(t) {
+  const calls = [], credential = { secrets: { accessToken: 'fixture-access', userId: '42', organizationId: 'paid', plan: 'zed_business', modelToken: 'fixture-model' }, expiresAt: 9999999999999 }
+  const host = createZedHostServices({ clock: () => 1000, authPorts: {
+    async withCredential(ref, operation, options) {
+      assert.deepEqual(ref, accountRef); assert.equal(options.expectedRevision, 1)
+      return operation({ credential, signal: options.signal })
+    },
+    async bootstrapJson(plan, options) {
+      calls.push({ plan, options })
+      if (plan.endpointId === 'zed.models') return structuredClone(catalog)
+      if (plan.endpointId === 'zed.me') return structuredClone(me)
+      throw new Error('Unexpected fixture endpoint: ' + plan.endpointId)
+    },
+  } })
+  t.after(() => host.close())
+  return { host, calls, credential }
+}
+async function* chunks(rows) {
+  const bytes = Buffer.from(rows.map(row => JSON.stringify(row)).join('\n') + '\n')
+  for (let i = 0; i < bytes.length; i += 7) yield bytes.subarray(i, i + 7)
+}
+async function stream(rows, options = {}) {
+  let text = ''
+  for await (const chunk of transformZedStream(chunks(rows), { responseProtocol: 'anthropic-messages', signal, ...options })) text += Buffer.from(chunk)
+  return text
+}
+
+test('manifest satisfies ManifestV3 and the exact package identity', () => {
+  contract('ManifestV3', manifest)
+  assert.equal(manifest.id, 'zed'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(ID, manifest.id); assert.equal(VERSION, manifest.version)
+})
+test('createPlugin registers exactly the manifest providers', async () => {
+  const plugin = await createPlugin(factoryContext)
+  assert.deepEqual(Object.keys(plugin.providers), manifest.contributes.providers.map(row => row.id))
+  assert.equal(typeof plugin.providers.zed['request.prepare'], 'function')
+})
+test('createPlugin rejects an incorrect packageId with ZED_FACTORY_SCOPE', async () => {
+  await assert.rejects(createPlugin({ ...factoryContext, packageId: 'other' }), { message: 'ZED_FACTORY_SCOPE' })
+})
+test('createPlugin rejects an incorrect version with ZED_FACTORY_SCOPE', async () => {
+  await assert.rejects(createPlugin({ ...factoryContext, version: '9.9.9' }), { message: 'ZED_FACTORY_SCOPE' })
+})
+test('createPlugin rejects an incorrect contract with ZED_FACTORY_SCOPE', async () => {
+  await assert.rejects(createPlugin({ ...factoryContext, contract: 'invalid' }), { message: 'ZED_FACTORY_SCOPE' })
+})
+test('provider registrations match the manifest and optional describe results satisfy DescribeResult', async () => {
+  const plugin = await createPlugin(factoryContext)
+  assert.deepEqual(Object.keys(plugin.providers), manifest.contributes.providers.map(row => row.id))
+  for (const provider of manifest.contributes.providers) {
+    const registration = plugin.providers[provider.id]
+    if (typeof registration.describe === 'function') {
+      contract('DescribeResult', await registration.describe({}, callContext))
+    }
+  }
+})
+test('request.prepare fixes URL, method, body, credential reference and does not mutate input', async () => {
+  const plugin = await createPlugin(factoryContext), input = request(), before = structuredClone(input)
+  const plan = await plugin.providers.zed['request.prepare'](input, callContext)
+  contract('PreparedRequest', plan)
+  assert.equal(plan.url, 'https://cloud.zed.dev/completions'); assert.equal(plan.method, 'POST'); assert.equal(plan.transport, 'sse')
+  assert.deepEqual(plan.body, { provider: 'x_ai', model: 'grok-fixture', provider_request: { messages: [{ role: 'user', content: 'hello' }], model: 'grok-fixture', stream: true }, ofmSessionId: 'fixture-session' })
+  assert.deepEqual(plan.credentialRef, credentialRef); assert.equal(plan.responseProtocol, 'openai-chat'); assert.deepEqual(input, before)
+})
+test('all four native vendor preparations use the declared operation kinds', () => {
+  for (const [provider, wire] of Object.entries({ anthropic: 'anthropic-messages', open_ai: 'openai-responses', x_ai: 'openai-chat', google: 'gemini' })) {
+    const plan = prepareRequest(request(provider), callContext)
+    contract('PreparedRequest', plan); assert.equal(plan.responseProtocol, wire); assert.equal(plan.body.provider, provider)
+  }
+})
+test('parameter injection, malformed model and foreign account are refused with exact codes', () => {
+  for (const key of ['url', 'headers', 'accessToken', 'provider_request']) assert.throws(() => prepareRequest(request('x_ai', { messages: [], [key]: 'injected' }), callContext), { code: 'ZED_PARAMETER_DENIED' })
+  assert.throws(() => prepareRequest({ ...request(), modelId: '../bad model' }, callContext), { code: 'ZED_MODEL_INVALID' })
+  assert.throws(() => prepareRequest(request(), { ...callContext, accountRef: { ...accountRef, accountId: 'other' } }), { code: 'ZED_ACCOUNT_SCOPE_MISMATCH' })
+})
+test('credentials are bound only by the trusted scoped model signer', t => {
+  const { host, credential } = harness(t), plan = prepareRequest(request(), callContext)
+  assert.deepEqual(host.credentialBindings, []); assert.equal(host.requestProfiles['zed.completions'].signerId, 'zed-model')
+  const signed = host.signers['zed-model']({ url: plan.url, method: plan.method, body: Buffer.from(JSON.stringify(plan.body)) }, { credential, signal })
+  assert.equal(signed.headers.authorization, 'Bearer fixture-model')
+  assert.doesNotMatch(String(signed.body), /fixture-access|fixture-model|ofmSessionId/)
+  assert.throws(() => host.signers['zed-model']({ url: 'https://unapproved.invalid/completions', method: 'POST' }, { credential }), { code: 'ZED_SIGNER_SCOPE_DENIED' })
+})
+test('models.list yields valid account-scoped models consistent with manifest operations', async t => {
+  const { host, calls } = harness(t), rows = await host.services.read.methods['models.list']({}, callContext)
+  assert.deepEqual(rows.map(row => row.upstreamId), ['claude-fixture', 'gpt-fixture', 'grok-fixture', 'gemini-fixture'])
+  for (const row of rows) {
+    contract('ModelDescriptor', row); assert.equal(row.providerId, manifest.contributes.providers[0].id); assert.deepEqual(row.accountRef, accountRef)
+    assert.ok(row.operationKinds.every(kind => manifest.contributes.providers[0].operationKinds.includes(kind)))
+  }
+  assert.deepEqual(rows, modelsOf(catalog, accountRef, 1000))
+  await host.services.read.methods['models.list']({}, callContext); assert.equal(calls.length, 1)
+})
+test('usage.read preserves the real plan, period and unknown quota rather than inventing credits', async t => {
+  const { host } = harness(t), usage = await host.services.read.methods['usage.read']({}, callContext)
+  contract('UsageSnapshot', usage); assert.equal(usage.plan, 'Business'); assert.equal(usage.state, 'unknown')
+  assert.deepEqual(usage.windows, []); assert.equal(usage.credits, null); assert.equal(usage.extensions.overdueInvoices, true)
+  assert.equal(usage.extensions.billingPeriodEndsAt, Date.parse('2026-12-01T00:00:00Z'))
+})
+test('fragmented NDJSON normal response becomes native SSE without losing UTF-8', async () => {
+  const output = await stream([{ status: 'started' }, { event: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: '答案' } } }, { status: 'stream_ended' }])
+  assert.match(output, /event: content_block_delta/); assert.match(output, /答案/)
+})
+test('response failures and truncated streams preserve explicit error codes', async () => {
+  await assert.rejects(stream([{ status: { failed: { code: 'upstream_http_429', message: 'private detail' } } }]), { code: 'ZED_RATE_LIMIT', status: 429 })
+  await assert.rejects(stream([{ event: { type: 'content_block_delta', delta: { text: 'partial' } } }]), { code: 'ZED_STREAM_TRUNCATED' })
+})
+test('AbortSignal cancels preparation and response parsing', async () => {
+  const controller = new AbortController(); controller.abort()
+  assert.throws(() => prepareRequest(request(), { ...callContext, signal: controller.signal }), { code: 'CANCELLED' })
+  await assert.rejects(stream([{ status: 'started' }], { signal: controller.signal }), { code: 'CANCELLED' })
+})
+test('missing host ports fail explicitly when their lazy services are invoked', async t => {
+  const host = createZedHostServices(); t.after(() => host.close())
+  await assert.rejects(async () => host.services.read.methods['models.list']({}, callContext), { code: 'ZED_PRIVATE_CREDENTIAL_PORT_REQUIRED' })
+  await assert.rejects(host.adapter.begin({ method: { id: 'manual-import' }, input: { userId: '42', accessToken: 'fixture-access' }, signal }), { code: 'ZED_AUTH_TRANSPORT_REQUIRED' })
+})

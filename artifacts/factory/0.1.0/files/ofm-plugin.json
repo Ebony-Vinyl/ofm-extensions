@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 3, "providerApi": 3, "id": "factory", "version": "0.1.0", "kind": "provider", "name": "Factory", "description": "Factory Droid device/key sign-in, region-aware native model requests, tool compatibility and billing windows.", "author": "OFM Extensions maintainers", "license": "MIT", "main": "main.mjs",
+  "files": ["main.mjs", "protocol.mjs", "wire-input.mjs", "host.mjs", "catalog.mjs", "compat.mjs", "anthropic-tools.mjs", "tool-names.mjs", "client-phrases.json", "client-phrases.mjs", "LICENSE", "NOTICE.md", "source.json", "page/index.html", "page/page.css", "page/page.mjs"],
+  "permissions": { "network": ["https://api.factory.ai", "https://api.eu.factory.ai", "https://api.workos.com"], "secrets": ["authKind", "accessToken", "refreshToken", "organizationId", "activeOrganizationId", "region", "apiOrigin", "inferenceOrigin", "userId", "email"], "storage": true }, "requires": ["private-provider-services"],
+  "contributes": {
+    "providers": [{ "id": "factory", "name": "Factory", "regions": ["us", "eu"], "operationKinds": ["chat", "messages", "responses"], "authMethods": [
+      { "id": "device-code", "label": "Sign in with Factory", "kind": "device-code", "resumable": true, "expiresInMs": 1800000, "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false } },
+      { "id": "api-key", "label": "Factory API key", "kind": "api-key", "resumable": true, "inputSchema": { "type": "object", "properties": { "apiKey": { "type": "string", "format": "password" } }, "required": ["apiKey"], "additionalProperties": false } },
+      { "id": "manual-import", "label": "Import explicitly supplied Factory sign-in", "kind": "manual", "resumable": true, "inputSchema": { "type": "object", "properties": { "accessToken": { "type": "string", "format": "password" }, "refreshToken": { "type": "string", "format": "password" }, "organizationId": { "type": "string" }, "region": { "type": "string", "enum": ["us", "eu"] } }, "required": ["accessToken"], "additionalProperties": false } }
+    ], "actions": [], "evidence": { "version": "0.1.60", "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/factory", "verifiedAt": null } }],
+    "pages": [{ "id": "settings", "title": "Factory options", "entry": "page/index.html", "rpcMethods": ["settings.load", "settings.save"], "csp": { "connectSrc": ["'none'"], "scriptSrc": ["'self'"] } }]
+  },
+  "extensions": { "sourcePackage": "@magpie-community/opencode-factory-auth", "catalogSource": "frozen compiled Droid registry; not live account entitlement", "verification": "synthetic mechanisms only; real Factory NOT_RUN" }
+}

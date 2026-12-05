@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/opencode-factory-auth",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/factory/",
+  "version": "0.1.60",
+  "sourceTreeSha256": "9761ff3dddc8eb49750de1540ca2e6e4af2ed7d62a15569a01645975a398a7c9",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied-source API3 adaptation; pure model registry, compatibility transforms, tool/schema adapters and phrase assets retained; no upstream authentication/runtime imported",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

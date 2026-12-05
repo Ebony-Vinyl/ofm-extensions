@@ -1,0 +1,48 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-zen-free-auth",
+    "version": "0.1.31",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
+  },
+  "taskId": "C010",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+  ],
+  "thirdPartyAssets": [
+    {
+      "package": "sst/opencode",
+      "tag": "v2.2.3",
+      "license": "MIT",
+      "copyright": "Copyright (c) 2025 opencode",
+      "files": [
+        "official-assets.mjs"
+      ],
+      "upstreamPaths": [
+        "packages/core/src/session/runner/prompt/system.txt",
+        "13 files under packages/core/src/tool/plugin/"
+      ],
+      "note": "retained verbatim for free-tier request parity; license text appended to LICENSE"
+    }
+  ]
+}

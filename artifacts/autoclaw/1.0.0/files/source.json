@@ -1,0 +1,34 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-autoclaw-auth",
+    "version": "0.2.28",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY",
+    "sourceTreeSha256": "1796c2aade3d1c1a48185df16017778caff9e1a131a4968b6ba56f0700556318",
+    "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3"
+  },
+  "taskId": "C033",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+  ]
+}

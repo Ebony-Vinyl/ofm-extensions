@@ -1,0 +1,35 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createMiniMaxHostServices",
+  "providerIds": [
+    "minimax-code",
+    "minimax-code-global"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestStream",
+    "context.state.withActionLease",
+    "context.state.read",
+    "context.state.compareAndSwap",
+    "NativeOperations context.download (media resource import)"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "operations": {
+    "kinds": [
+      "image",
+      "video"
+    ],
+    "async": true,
+    "adapter": [
+      "create",
+      "get",
+      "cancel"
+    ],
+    "download": "NativeOperations context.download with temporary exact path/query profile on an already approved origin"
+  }
+}

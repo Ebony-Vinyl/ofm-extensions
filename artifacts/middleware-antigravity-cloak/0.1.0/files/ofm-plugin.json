@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-antigravity-cloak",
+  "version": "0.1.0",
+  "name": "Antigravity Prompt Compatibility",
+  "description": "Provider-scoped prompt phrase compatibility. Rewrites only selected Antigravity-bound text; does not perform network requests or change account quota.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "kind": "enhancement",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "off",
+      "type": "toggle",
+      "label": "Disable rewriting",
+      "default": false
+    },
+    {
+      "key": "accounts",
+      "type": "text",
+      "label": "Account kinds (JSON array)",
+      "default": "[\"antigravity\"]"
+    },
+    {
+      "key": "saidAs",
+      "type": "text",
+      "label": "Additional literal replacements (JSON object)",
+      "default": "{}"
+    },
+    {
+      "key": "extraWords",
+      "type": "text",
+      "label": "Legacy zero-width phrases (JSON array)",
+      "description": "Legacy option; upstream reports invisible characters may no longer work.",
+      "default": "[]"
+    }
+  ],
+  "contributes": {
+    "enhancements": [
+      {
+        "id": "cloak",
+        "event": "messages",
+        "priority": 0,
+        "errorPolicy": "fail-closed",
+        "cancellable": false
+      }
+    ]
+  },
+  "summary": "Independent local prompt transformation. Requires trusted final-provider context; account terms may prohibit rewriting.",
+  "tags": [
+    "antigravity",
+    "prompt",
+    "compatibility"
+  ],
+  "changelog": [
+    "0.1.0 Independent scoped prompt hooks with immutable transforms, cancellation and input validation."
+  ]
+}

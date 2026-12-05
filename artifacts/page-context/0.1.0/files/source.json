@@ -1,0 +1,26 @@
+{
+  "upstream": {
+    "package": "magpie-context", "version": "1.2.4", "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-context/-/magpie-context-1.2.4.tgz",
+    "integrity": "sha512-qO7n4P2lXDCkvuFJ3CBtYP1r7yBGBPj0hnoMi8cJrNz50EMmzXZRWiz1fCBvvdKDFVgv0KepWKrL/2JouUH/2Q==",
+    "shasum": "fee9598b1d6dbe3a0b04616bd110f3a6406418a5",
+    "verified": { "sha512": true, "sha1": true },
+    "reviewedFiles": ["package.json", "README.en.md", "index.js", "daemon.mjs (targeted session/event review)", "page/app.js (targeted context/event review)"]
+  },
+  "implementation": "Independent context inspector; explicitly imported JSON documents only. No upstream runtime, private logs, local HTTP server, CLI or detached process. No provider models, endpoint or credential binding.",
+  "hostContract": {
+    "factory": "createContextHostServices({settings,timeoutMs?})",
+    "settings": "Owner/package-scoped read({signal})->{revision,value}; compareAndSwap(expectedRevision,value,{signal})->{revision}. Atomic CAS and abort-aware persistence required; never write after abort.",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?,accountRef?})",
+    "import": "sessions.import input {expectedRevision,document:JSON-string}; document {id,title,agent,modelId,contextWindow,turns:[{id,role,content,tokens,contextTokens,timestamp,event}]}. Unknown counts and contextWindow are null. Role system/user/assistant/tool; event null/compaction/prune/injection.",
+    "limits": "512 KiB per import/session, 500 turns/session, 65536 characters/content, 50 sessions and 2 MiB/library; list excludes turn content. Imported document models/limits are unverified data, not model capability claims.",
+    "responses": "Finite internal result/finish or error events; errors never finish; empty/duplicate terminal events rejected. No upstream SSE protocol."
+  },
+  "acceptance": { "realUpstream": "NOT_RUN", "productIntegration": "NOT_RUN", "privateSessionLogs": "NOT_READ" },
+  "gaps": [
+    "Automatic DSH/Codex/Antigravity collectors are NOT_READY: no reviewed owner-authorized export port is supplied. Upstream filesystem scanning, detached watcher and health server were deliberately not reproduced.",
+    "Host factory registration, package-private settings wiring and default bundle/product lifecycle integration are not changed in this package-only task.",
+    "Imported token counts, context windows and event labels are unverified. No tokenizer estimates, inferred model limits, quota values or timing interpolation are fabricated.",
+    "Explicit import currently accepts the documented single-session schema, not arbitrary vendor raw-log formats, attachments or upstream cache databases."
+  ]
+}

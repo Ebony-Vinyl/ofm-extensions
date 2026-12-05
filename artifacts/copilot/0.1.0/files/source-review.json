@@ -1,0 +1,98 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C005",
+  "packageId": "copilot",
+  "providerId": "github-copilot",
+  "sourcePackage": "@magpie-community/opencode-copilot-auth",
+  "source": {
+    "type": "git-directory",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/copilot/",
+    "version": "0.1.2",
+    "sourceTreeSha256": "fe46617aecc16c30b16815e3a5986550e0abcde0c7204857883f0329f390ed81",
+    "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3"
+  },
+  "reviewedFiles": [
+    {
+      "path": "endpoints.mjs",
+      "size": 1148,
+      "sha256": "2bb3833c86c8fca37f31806c51c7d330758b26fd33355933d1083d9e211930f2",
+      "gitBlobSha1": "c726313ff0d6a4161581af247a54629c4ad9b16a"
+    },
+    {
+      "path": "index.mjs",
+      "size": 10316,
+      "sha256": "953f27ec8e8559498dd88af03e19694fff17e7e477020c85eb7f43b009e0acbd",
+      "gitBlobSha1": "56e8cc1814d81faf06ee0c60efb46854342852ba"
+    },
+    {
+      "path": "index.test.mjs",
+      "size": 13801,
+      "sha256": "4b58c4c9d1f87667eb2bd58d7e0eadf0bdb5fa5f1a35a69845fddc46edcd630e",
+      "gitBlobSha1": "9bb9581f85554b62878b5389f86c24d3fc0aeb6f"
+    },
+    {
+      "path": "LICENSE",
+      "size": 1060,
+      "sha256": "d498457387e941105622efe452e3884615c160d69867b7aa08ab24e72e52f5af",
+      "gitBlobSha1": "30658531b818d94a661f229cb45c503f328f4f60"
+    },
+    {
+      "path": "opencode.mjs",
+      "size": 299,
+      "sha256": "e7ddf9067247d610092fc261f2d3485b72fec44fd58bcdeed88fa5b27e35d1d4",
+      "gitBlobSha1": "ec5029ec89e654097e9aa3d731d3295deb998e37"
+    },
+    {
+      "path": "opencode2.mjs",
+      "size": 25482,
+      "sha256": "062365696c3d64a6526f6514093a315ecb4d14be738ab779ffaf2394c4ead900",
+      "gitBlobSha1": "b9393085ebfbd12b8da9c9422ca196308f7c56e5"
+    },
+    {
+      "path": "package.json",
+      "size": 673,
+      "sha256": "d1ac14d58c05790ba30bd0bac9cac3afe358ca7e0cb747a8ba7cec4e33c7d54c",
+      "gitBlobSha1": "c259641f99cdcd9a6fab2a50c900f3b8269884ac"
+    },
+    {
+      "path": "README.md",
+      "size": 7709,
+      "sha256": "322877ad8c9d008d739ef4fb206f540ec4a27d0ba22a77a2528736daa6d96bc7",
+      "gitBlobSha1": "97bd718695540341ba63d1ed4c7a71218b17570a"
+    },
+    {
+      "path": "usage.mjs",
+      "size": 7137,
+      "sha256": "ef8f5643cd04dfc48dbdfd2891edc04d972f7f339b51340d02ca5a08fc31448b",
+      "gitBlobSha1": "b05bd6f98a283c3a48efbc31f18d9cca4fb41e2b"
+    },
+    {
+      "path": "usage.test.mjs",
+      "size": 17293,
+      "sha256": "c46953780217e22a13b2bb4ca2f10289dfe515c2b04f6d17898b092f3639b63c",
+      "gitBlobSha1": "7e9d79b5fef4e36c6305648c0ca15281bf1a28f9"
+    }
+  ],
+  "relationship": "Independent OFM adapter; upstream endpoint/header/OAuth/usage behavior reviewed statically; no Magpie internal business code or bridge",
+  "dynamicCatalog": {
+    "endpoint": "/models",
+    "metadata": "only service-returned capabilities, limits and supported_endpoints; no bundled model list or inferred limits",
+    "liveSchema": "NOT_RUN; GET /models acceptance required"
+  },
+  "identity": "C005 extension github-copilot is not N05 native copilot",
+  "liveBehavior": "NOT_RUN",
+  "integration": {
+    "factory": "createCopilotHostServices",
+    "configuration": "githubDomain defaults github.com; one trusted deployment per host registration",
+    "services": "registration.services = host (candidate presently expects host.services)",
+    "missing": [
+      "public bootstrapJson binding with device/oauth/exchange profiles",
+      "auth presentation callback and auth.step polling UI",
+      "beforeRequest invocation before account readiness checks; refreshAccount must delegate authority.refresh and reload the summary/credentialRef",
+      "Responses must dispatch request.prepare/execute with openai-responses, not unavailable operation backend",
+      "enterprise requires explicit user-approved origins returned by requiredNetworkOrigins and host-provided copilotDomain request extension; never wildcard arbitrary domains"
+    ]
+  }
+}

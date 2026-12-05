@@ -1,0 +1,19 @@
+{
+  "package": "@magpie-community/middleware-model-map",
+  "sourceVersion": "0.1.1",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/model-map",
+  "sourceTreeSha256": "94602127824675d5a57b2a5596a50c8db5cd533188d5116001365e859cf975b6",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "license": "MIT",
+  "retained": [
+    "engine.mjs (adapted pure source)",
+    "tests/source-cases.json"
+  ],
+  "runtimeDependencies": [],
+  "sourceRuntimeImported": false,
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "packageId": "atomcode",
+  "sourcePackage": "@magpie-community/opencode-atomcode-auth",
+  "sourceVersion": "0.3.1",
+  "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+  "sourceTreeSha256": "a2e78200241a645e1d57ea0feba312ca98cec649a8ebf57b130d94ebffb6b9de",
+  "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "license": {"spdx": "MIT", "packageFileSha256": "09b08a5561b78adb2914357398814e7faead4a21150f33b675bbf5fc014c67d2", "noticeFileSha256": "1d078bd05f296197c9d1e6433ad94b42ec82b07f380567ac79533d95ea615e75"},
+  "npm": {"status": "HTTP_404", "integrity": null, "tarball": null, "sourcePackageJsonDependencyDeclarations": [], "artifactDependencyRequirements": [], "dependencyClosure": "NOT_VERIFIED_NPM_ARCHIVE_UNAVAILABLE"},
+  "review": {"implementation": "Independent OFM adapter; upstream source files are not shipped", "capabilities": ["browser OAuth", "selected CLI import", "dynamic model catalog", "usage windows", "CodingPlan claim", "OpenAI-compatible chat", "host signer requirement"], "providerApi": "ofm-provider-api/3", "factoryCompatibility": ["ofm-provider-api/3", "ofm-native-mechanism/1"], "hostServiceInterface": ["adapter", "requestProfiles", "credentialBindings", "services.read.methods", "services.actions.invoke"], "manifestRequiredCapabilities": [], "descriptorRequiredCapabilities": [], "signerId": "atomcode-signing-v1", "signerRegistration": "PENDING_F04_HOST_REGISTRATION", "behavior": "NOT_RUN", "realUpstream": "NOT_RUN", "fixture": true}
+}

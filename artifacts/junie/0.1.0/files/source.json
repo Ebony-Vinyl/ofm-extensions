@@ -1,0 +1,34 @@
+{
+  "taskId": "C054",
+  "kind": "provider",
+  "upstream": {
+    "package": "magpie-junie-auth",
+    "version": "0.3.0",
+    "tarball": "https://registry.npmjs.org/magpie-junie-auth/-/magpie-junie-auth-0.3.0.tgz",
+    "integrity": "sha512-2uoC/rfV5/ibuDg8wifqdy3Y3bwPpy762bGepVU9UAeXWLin9Tr3x4LxABDm9O5zAvvrFNEal2XbRxqAXRPI0Q==",
+    "shasum": "31945ed4a42e1f60ab5f9fcc9ef720daa60e6d75",
+    "license": "MIT",
+    "sha512Verified": true,
+    "shasumVerified": true
+  },
+  "reviewedFiles": [
+    "index.mjs",
+    "lib/constants.mjs",
+    "lib/direct.mjs",
+    "lib/auth.mjs",
+    "lib/models.mjs",
+    "lib/usage.mjs"
+  ],
+  "implementation": "Independent sandbox-safe protocol; all network requests and credentials delegated to controlled host ports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN"
+  },
+  "gaps": [
+    "No real authorized account, entitlement, regional network or inference has been exercised.",
+    "Browser PKCE needs a trusted cryptographic randomBytes(32) port and loopback ports. Entropy injection is not wired by this package into production; absent port reports JUNIE_PKCE_PORT_REQUIRED. Manual token and refresh-token methods do not need it.",
+    "Only the final 0.3.0 entrypoint junie-lite -> gpt-6-luna direct route is exposed. Historical catalog, CLI bridge, local DPAPI/Keychain import, auto-update, tools, images and sampling controls are intentionally not exposed.",
+    "Upstream token capacity claims have not been independently verified: contextWindow/maxOutput remain null. Balance-only usage never infers percent used or free entitlement.",
+    "Production factory, bundle and market integration are outside this task."
+  ]
+}

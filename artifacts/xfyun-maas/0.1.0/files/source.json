@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C052",
+  "package": "opencode-xfyun-maas-auth",
+  "version": "0.1.1",
+  "license": "MIT",
+  "tarball": "https://registry.npmjs.org/opencode-xfyun-maas-auth/-/opencode-xfyun-maas-auth-0.1.1.tgz",
+  "integrity": "sha512-O+Pg74Kr8a0tVvbgZiBkyD65IJpXujac0ZWvbSUiO9cBfULlkF0WzsbzwN/p6gZbS5E8BwnuaVoFRoR7HStnCw==",
+  "shasum": "c17bfb0c0cae0e98d09414e4e5ff32db5b92c6d3",
+  "sha512Verified": true,
+  "shasumVerified": true,
+  "implementation": "Independent OFM provider; no upstream runtime dependency",
+  "reviewedFiles": [
+    "lib/api.mjs",
+    "lib/models.mjs"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Static model IDs reviewed from locked source; /v2/models is authoritative for host entitlement reads.",
+    "Context/output ceilings and tools are conservatively unclaimed; upstream output limits include estimates.",
+    "Quota endpoint absent in reviewed source; account quota is unknown.",
+    "All three providers need distinct artifact-bound host registrations; production registration NOT_RUN."
+  ]
+}

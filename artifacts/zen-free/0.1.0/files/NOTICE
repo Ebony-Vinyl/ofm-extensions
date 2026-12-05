@@ -1,0 +1,8 @@
+OFM Zen Free provider
+Independent API 3 implementation. No upstream business module is imported.
+Protocol behavior reference: @magpie-community/opencode-zen-free-auth 0.1.31, MIT, copyright (c) 2026 xiaozhou26; https://github.com/magpie-community/plugins/tree/main/packages/zen-free
+Reference archive sha256 0b16b893ad28bcb5295f4e625ba66d79875b2313af55a9a8ab35e2d929fc6fb6.
+OpenCode prompt and tool assets retained from the OFM src/o2a/assets provenance chain (OpenCode v2.2.3); these designated assets intentionally retain their upstream wording.
+Live model metadata: https://models.opencode.ai/api.json; availability: https://opencode.ai/inference/v1/models.
+No personal credential has been read or bundled. Public access has unknown quota.
+OpenCode v2.2.3 asset credit: Copyright (c) 2025 opencode, MIT — full text appended to LICENSE.

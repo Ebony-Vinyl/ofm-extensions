@@ -1,0 +1,62 @@
+{
+  "taskId": "X064",
+  "upstream": {
+    "package": "@magpie-community/page-window-warmup",
+    "version": "0.1.6",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/window-warmup",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "reviewedFiles": [
+      "package.json",
+      "README.md",
+      "src/rules.ts"
+    ]
+  },
+  "implementation": "Independent source-informed reimplementation, not a clean-room claim. No upstream code, runtime, bundle, icon or data is copied or imported. Owner-only warmup schedule page with explicit quota-consumption consent, concrete account targets, fixed hi and 16 output tokens, revision checks and honest uncertain outcomes.",
+  "hostContract": {
+    "factory": "createWindowWarmupHostServices({warmup,timeoutMs?})",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?})",
+    "data": "query -> asOf/revision/targets(id,label,models,windows)/tasks/runs; save(expectedRevision,task) -> revision+1/identical task; remove(expectedRevision,taskId) -> revision+1/removed; run(taskId,requestId,message:hi,maxOutputTokens:16) -> matching ids/state/at/modelId. task: id/name/enabled/targetId/modelId/trigger. trigger: every(hours:1..168,anchor:epochMs), daily(time:HH:MM,timeZone:IANA), window(windowId). Save/run require consent:true at page RPC.",
+    "fixture": "tests/fixtures.json is an executable synthetic DTO example, never real upstream evidence.",
+    "errors": "Missing ports fail closed. Stable prefixed safe errors; dispatched mutations with unconfirmed outcomes are OUTCOME_UNKNOWN, never automatically retried. Explicit CONFLICT/NOT_FOUND/TARGET_DENIED may be reported by the port. Calls have abort/timeout/cleanup; the application owns the injected port."
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-provided provenance value; no network access in this turn.",
+    "sourceTreeSha256": "d7f4ada05f989c2f7b7985e019617a717e1d99f531aeeaece8f64fc70018a652",
+    "digestFormat": "sha256(JSON.stringify(path-sorted [{path,bytes,sha256}]))",
+    "sourceFileCount": 45,
+    "reviewedInventory": [
+      {
+        "path": "README.md",
+        "bytes": 27934,
+        "sha256": "ece15a4517e919c15519a7bf5466621bfe46a7aebbd2b727984ac74a6af73683"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2699,
+        "sha256": "6204585b3ded688e197cffcacec55c852530b4214a9cc1c7baf959cb2f61b716"
+      },
+      {
+        "path": "src/rules.ts",
+        "bytes": 14008,
+        "sha256": "4b249d5cb3613e2944f4bc2e2fcc96662c73b6b8deb6ff2eccf0a4c4dd859a03"
+      }
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_CONNECTED",
+    "privateFiles": "NOT_READ"
+  },
+  "gaps": [
+    "Durable scheduler is NOT_READY until a host port is connected; the page does not run autonomous timers.",
+    "Host must persist rule/attempt receipts atomically, enforce exact accounts, reset+30s grace, DST policy, no overlap, one missed-occurrence catchup, same-reset deduplication, no retry of unknown outcomes and host-shutdown stop.",
+    "Sending spends quota and does not prove a subscription window opened. No account/model visibility or idle-reset heuristics are guessed here.",
+    "Package-only task: no SDK, production factory registry, default bundle or market entry changes. Real browser visual/product lifecycle acceptance NOT_RUN."
+  ]
+}

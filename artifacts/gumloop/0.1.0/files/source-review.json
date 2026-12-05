@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C002",
+  "packageId": "gumloop",
+  "sourcePackage": "@magpie-community/opencode-gumloop-auth",
+  "source": {
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/gumloop/",
+    "version": "0.1.2",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "sourceTreeSha256": "6115a99c6de0e18fa33b461333f0652131d89887e9697c49c0752f43a71c05c2",
+    "files": [
+      { "path": "compatibility.test.mjs", "sha256": "516f4b58dbd433ded82750f4b5d7a10d182c8e94e852fdc540591889970f7947" },
+      { "path": "gumloop.mjs", "sha256": "927144156649c0c07e0757d3a1ed6cf5dca0a11072b6a355716ac6f1330f2cfb" },
+      { "path": "index.mjs", "sha256": "aaad2697cf8c0439f9f7a723814a26a1eeecb267f791824b4e27113a7f59e4a8" },
+      { "path": "index.test.mjs", "sha256": "ee8ada1c3c5734f94365980f3996ba100b97507617aa75a5d181142d0db75bae" },
+      { "path": "LICENSE", "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb" },
+      { "path": "opencode.mjs", "sha256": "60fdba1cd8dc0d37298689949edef2e4c98fec7395c395f880bc204b06c23cc2" },
+      { "path": "opencode2.mjs", "sha256": "062365696c3d64a6526f6514093a315ecb4d14be738ab779ffaf2394c4ead900" },
+      { "path": "package.json", "sha256": "1b143d71eade9a632777815ae352ae3b98780a40599f0e7afb88fc6ab937fb89" },
+      { "path": "proc.mjs", "sha256": "6819484fd63fe316ff30070aa47cbb6bfb09e4aaef82197c4fcff1132c176f05" },
+      { "path": "README.md", "sha256": "71b85baa1ed2e4c2c8979da30bc9967b2e35a450298d97de290f368611a8e740" },
+      { "path": "regression.test.mjs", "sha256": "f943ed8ff90140ac913a58a6d6ffbf83585759ddc174b425aadf89d5ec0178d6" }
+    ],
+    "relationship": "static research reference; no upstream runtime code is copied into this OFM package"
+  },
+  "packageMetadata": {
+    "npmRegistryStatus": "HTTP_404",
+    "npmIntegrity": null,
+    "npmTarball": null,
+    "sourceDependencies": [],
+    "dependencyClosure": "NO_DEPENDENCIES_DECLARED_BY_PINNED_PACKAGE_SOURCE; no npm archive exists to verify",
+    "license": "MIT",
+    "licenseSha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
+  },
+  "capabilities": {
+    "providerIds": ["gumloop"],
+    "authentication": ["API key", "Gumloop User ID", "optional email for account naming"],
+    "authenticationValidation": "GET https://api.gumloop.com/api/v1/models using both credentials",
+    "models": "per-account dynamic model catalog; active, unrestricted, function-capable chat models only",
+    "operationKinds": ["chat"],
+    "tools": "advertised only on dynamically discovered models that have the functions capability",
+    "modalities": "dynamic source capability; image input only when Gumloop reports vision",
+    "usage": "upstream has no documented balance endpoint; source package estimates credits locally; OFM estimate not implemented",
+    "checkIn": false,
+    "migration": "no OFM Gumloop account schema; cross-host credential import not automatic",
+    "realBehavior": "NOT_RUN"
+  },
+  "hostIntegration": {
+    "contract": "ofm-gumloop-host/1",
+    "productionHostRegistration": "NOT_CONNECTED",
+    "requiredBootstrapEndpoint": "gumloop.models",
+    "requestProfiles": [
+      { "id": "models", "method": "GET", "origin": "https://api.gumloop.com", "path": "/api/v1/models" },
+      { "id": "chat", "method": "POST", "origin": "https://ws.gumloop.com", "path": "/api/v1/chat/completions" }
+    ],
+    "credentialBindings": ["apiKey to Authorization Bearer header", "userId to x-auth-key header"],
+    "usageRead": "explicit unknown snapshot; completion-based estimate blocked on a host completion accounting hook",
+    "liveAuth": "NOT_RUN",
+    "liveChat": "NOT_RUN"
+  }
+}

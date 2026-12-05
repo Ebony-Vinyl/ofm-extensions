@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "packageId": "agy-cli",
+  "reference": {
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "0df06dd02837f96eadc80420d0c53012214c47c1",
+    "directory": "packages/agy-cli",
+    "packageVersion": "0.1.160",
+    "npmStatus": "404 at source acquisition; GitHub commit is authoritative",
+    "license": "MIT",
+    "files": [
+      {
+        "path": "index.mjs",
+        "sha256": "e8ad4d83725ad193e227194683029ec5a6fd71712f6078fd85f6e1872efc1ed4"
+      },
+      {
+        "path": "account.mjs",
+        "sha256": "9c527d3633776a8d1408fb4d682e8ba4dba67fcc9cd329df684d0f75c088c36a"
+      },
+      {
+        "path": "login.mjs",
+        "sha256": "8fc1aa0cd4f6b341db63a4916c3e0d405b9c325651c8fa2d560b1215fe5f4d78"
+      },
+      {
+        "path": "import.mjs",
+        "sha256": "11d071e3be92627dd77ceb862c64300a28c7b3b3ea82cea6f38dd315327fc956"
+      },
+      {
+        "path": "oneshot-acp.mjs",
+        "sha256": "ea210d2d885fd93899097b9123e546f7964d3a9fad2cf924f98e254479ce69b0"
+      },
+      {
+        "path": "usage.mjs",
+        "sha256": "5b972745e82970bdf1df6c5166e7d671ee0b7bd29980a43a40ef5f999a8d902f"
+      },
+      {
+        "path": "LICENSE",
+        "sha256": "46f74979a7382f51ececa310eb3f3bd2a04addcd2b4dc3e27721c8eada0a07bd"
+      },
+      {
+        "path": "NOTICE.md",
+        "sha256": "98327e15612a96d46a975673facab2aed314999dc9911c4e44f9f766c7e9cdae"
+      }
+    ]
+  },
+  "implementation": "Independent OFM worker and trusted host; reference code is not a runtime dependency",
+  "helper": {
+    "id": "agy",
+    "state": "NOT_READY",
+    "reason": "No reviewed distributable CLI payload/license/sha256 lock was supplied"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No locked AGY CLI and authorized real account"
+  },
+  "gaps": [
+    "Real ACP HTTP MCP compatibility not yet verified",
+    "Native session resume/cache continuity",
+    "Audio/video staging",
+    "Image generation",
+    "Hosted search",
+    "Background CLI upgrade",
+    "Status-line quota fallback"
+  ]
+}

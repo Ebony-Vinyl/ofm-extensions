@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/tools-search1api",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/search1api/",
+  "version": "0.1.3",
+  "sourceTreeSha256": "d560e76b2105573df67915123536cbc6738f26f9d71715070de0452370ce775a",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied source; independent tool/provider authentication implementation; no source runtime imports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

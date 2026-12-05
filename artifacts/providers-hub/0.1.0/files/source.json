@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "packageId": "providers-hub",
+  "taskId": "C043",
+  "kind": "provider",
+  "reference": {
+    "package": "magpie-providers-hub",
+    "version": "0.13.6",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-providers-hub/-/magpie-providers-hub-0.13.6.tgz",
+    "integrity": "sha512-aKqCvWFk7MxJ/c7RNCW8IsKL5DiTF+KpC+C47yBShLIVfluMWCZh0c0SgMePsqVHHYws9chPmvvKJllcVzUK9A==",
+    "shasum": "50ae045ae53dc84b562d8867601aace827d70d53",
+    "integrityVerified": true,
+    "shasumVerified": true,
+    "repository": "https://github.com/Gyl1219/magpie-providers-hub",
+    "gitHead": "270a8cc13cf8d977780fef2fdf603603f7ecb198",
+    "reviewedFiles": ["src/astudio.mjs", "src/accio.mjs", "src/lobsterai.mjs", "src/magicrew.mjs", "src/autoclaw.mjs", "src/loomy.mjs", "src/monkeycode.mjs", "src/monkeycode-bridge.mjs", "src/qiniu.mjs"],
+    "isolatedArchive": "D:/our free model/.ofm-task-data/wave1/providers-hub-own/upstream.tgz"
+  },
+  "implementation": "Independent provider-specific pure transforms, portable digest/HMAC primitives, host-port-only catalog/quota reads, and explicit private credential bindings. No upstream runtime imports or personal credential discovery.",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No dedicated authorized upstream accounts or credentials supplied. Fixtures and vm worker checks do not prove live service availability.",
+    "productRegistration": "NOT_RUN",
+    "defaultBundle": "NOT_RUN",
+    "officialMarket": "NOT_RUN"
+  },
+  "providers": [
+    {"id": "hub-astudio", "implementation": "缺信息", "scope": "Dynamic OpenAI chat transform, bearer catalog and cookie points reads; authorized model-config row and its apiKey are externally supplied. Model-config/key acquisition and login are not implemented."},
+    {"id": "hub-accio", "implementation": "部分实现 / 缺信息", "scope": "Gemini-shaped SSE transform, MD5 sg_k, body-token binding, dynamic modelCode mapping and subscription quota; requires caller-supplied deviceId and resolved catalog modelCode."},
+    {"id": "hub-lobsterai", "implementation": "IMPLEMENTED_WITH_FALLBACK_VERSION", "scope": "Bearer OpenAI chat, account catalog and profile-summary credits; documented client capability headers and reviewed 2026.9.4 fallback are included."},
+    {"id": "hub-magicrew", "implementation": "部分实现 / 缺信息", "scope": "CN OpenAI chat with supplied gateway key and organization binding, JWT catalog/points; web-JWT-to-gateway-key exchange is not implemented."},
+    {"id": "hub-magicrew-intl", "implementation": "部分实现 / 缺信息", "scope": "International endpoint set, supplied gateway key and organization binding, JWT catalog/points; web-JWT-to-gateway-key exchange is not implemented."},
+    {"id": "hub-autoclaw", "implementation": "IMPLEMENTED", "scope": "International OpenAI chat, app MD5 headers, X-Authorization inference/catalog and Authorization wallet."},
+    {"id": "hub-autoclaw-cn", "implementation": "IMPLEMENTED", "scope": "CN endpoint set with regional chat/catalog/wallet and distinct credential headers."},
+    {"id": "hub-loomy", "implementation": "IMPLEMENTED", "scope": "Bearer OpenAI chat; token-header live catalog and point records."},
+    {"id": "hub-monkeycode", "implementation": "IMPLEMENTED", "scope": "CN Anthropic request/SSE, x-api-key + HMAC-SHA256 prompt signing, static reviewed catalog, optional cookie wallet."},
+    {"id": "hub-monkeycode-intl", "implementation": "IMPLEMENTED", "scope": "International .net chat/wallet endpoint set and MonkeyCode signing; static reviewed catalog."},
+    {"id": "hub-qiniu", "implementation": "IMPLEMENTED", "scope": "Bearer OpenAI inference, anonymous live catalog, optional AK/SK HMAC-SHA1 daily usage with unit scaling; absent usage remains unknown."}
+  ],
+  "gaps": [
+    "All real provider behavior, regions, account permissions, quotas, token expiry and model availability remain NOT_RUN.",
+    "Explicit credential import only: no SMS/password/browser/OAuth login, private credential discovery, gateway-key issuance, or automatic token refresh. AStudio apiKey and modelEndpoint must be supplied as a matching model-config row; live model-config/key acquisition is not implemented.",
+    "AStudio endpoint is dynamic, never replaced by a guessed static chat gateway. Current manifest permits only the two statically reviewed xf-yun origins; future upstream origins require permission review.",
+    "Accio inference requires caller-supplied deviceId and an authenticated catalog modelCode; the display-slug fallback list cannot independently establish opaque modelCode routing. Cookie risk-control challenges and device provisioning are not implemented.",
+    "MagiCrew credentials must include a separately obtained gateway apiKey for inference; web JWT alone cannot issue chat requests. Organization code is needed where the gateway enforces it. No token-to-key exchange is performed.",
+    "Model snapshots and numeric limits are static upstream assertions, not current live guarantees. MagiCrew has no invented fallback catalog or numeric limits. Missing live limits remain null; tools are not advertised until complete normalized tool-response handling is available.",
+    "Only text, reasoning, start, usage, terminal and error stream events are normalized. Complete tool-call response deltas, images/audio output and non-chat operations are not implemented; no embeddings/image generation is declared.",
+    "MonkeyCode has no invented live models endpoint; reviewed upstream reports GET /v1/models as 405. Its catalog is a bounded static snapshot and cookie wallet data is optional.",
+    "Optional control-plane credentials (AStudio accessToken/sessionCookie; MonkeyCode sessionCookie; Qiniu accessKey+secretKey) are required for their corresponding live reads, not inferred from chat keys. Missing Qiniu AK/SK returns unknown usage, never zero.",
+    "Product host registration, default immutable bundle integration, market publishing and dedicated account end-to-end acceptance are outside this exclusive package task."
+  ]
+}

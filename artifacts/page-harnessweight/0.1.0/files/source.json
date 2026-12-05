@@ -1,0 +1,61 @@
+{
+  "taskId": "X070",
+  "upstream": {
+    "package": "@magpie-community/page-harnessweight",
+    "version": "0.4.1",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/page-harnessweight",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "reviewedFiles": [
+      "package.json",
+      "README.md",
+      "lib/summarize.mjs"
+    ]
+  },
+  "implementation": "Independent source-informed reimplementation, not a clean-room claim. No upstream code, runtime, bundle, icon or data is copied or imported. Owner-only Agent comparison: input/cache, failure rate, median latency, in-flight status and explicitly estimated tool-definition tokens, without a request hook.",
+  "hostContract": {
+    "factory": "createHarnessWeightHostServices({harnessReadModel,timeoutMs?})",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?})",
+    "data": "query({period:today|7d|30d}) -> asOf/timeZone/range/agents(id,name,calls,failed,input,output,cacheRead,cacheWrite,latencies:[ms],toolSamples:[count,bytes],inFlight,sessionDurations:[ms],protocols). Prompt=input+cacheRead+cacheWrite; fullPriceTokens=input+cacheWrite, not currency. Tool bytes/3.5 is estimated. Missing samples and zero-denominator rates are null. Session spans over 6h are excluded.",
+    "fixture": "tests/fixtures.json is an executable synthetic DTO example, never real upstream evidence.",
+    "errors": "Missing ports fail closed. Stable prefixed safe errors; dispatched mutations with unconfirmed outcomes are OUTCOME_UNKNOWN, never automatically retried. Explicit CONFLICT/NOT_FOUND/TARGET_DENIED may be reported by the port. Calls have abort/timeout/cleanup; the application owns the injected port."
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-provided provenance value; no network access in this turn.",
+    "sourceTreeSha256": "9ce181ff021988d0529072860b6e65cb1d63558e4df7c3182534bca7cc205471",
+    "digestFormat": "sha256(JSON.stringify(path-sorted [{path,bytes,sha256}]))",
+    "sourceFileCount": 91,
+    "reviewedInventory": [
+      {
+        "path": "README.md",
+        "bytes": 2721,
+        "sha256": "0eafd1df35c1906b34ad22ccf7d3af49f58a590b1cb84e491af8e4c0acb6abfd"
+      },
+      {
+        "path": "lib/summarize.mjs",
+        "bytes": 9744,
+        "sha256": "4dfa1af37653e7783921743519592f1b769de2b2a5ff9c819af4d17668913944"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2218,
+        "sha256": "21d4959ff2f19a13c73c73fc72f0764d1cf91e4185bc0ce9609bbac6f68f62ca"
+      }
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_CONNECTED",
+    "privateFiles": "NOT_READ"
+  },
+  "gaps": [
+    "No hook contribution, interception, private ledger read, tool-name collection or telemetry. Host must supply approved aggregate observations.",
+    "Host enforces period, redacts prompts/arguments/secrets, tracks session spans and expires in-flight observations.",
+    "Package-only task: no SDK, production factory registry, default bundle or market entry changes. Real browser visual/product lifecycle acceptance NOT_RUN."
+  ]
+}

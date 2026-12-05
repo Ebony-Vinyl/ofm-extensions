@@ -1,0 +1,66 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-inkstone-auth",
+    "version": "0.1.7",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/inkstone"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+  },
+  "taskId": "C032",
+  "registryTaskId": "C032",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-supplied fact; no network request in this task.",
+    "localFilesSha256": {
+      "api.test.mjs": "0d2aa72750aca94b2bc692b7dc8d6aa5d2495c76e9adea60426807949f1e60c7",
+      "browser.test.mjs": "a11932941ce9af401aa343609e8c07cf052b50b8c4aed8dbd22da64f88df7306",
+      "cookie-probe.test.mjs": "45634cd76b518247473ad6662bc0383ebc58c75d85d2638a66e9ccf523b75269",
+      "fake-browser.test.mjs": "83d7c04863b78d6f85b663a8620ae4b4067cf02c9dde91f7959a187b8d3724bf",
+      "fake.mjs": "bf9bdeac5fce070a40fc24ab3826939148aeed6b09c747cb1a7e821ca29d39b6",
+      "index.mjs": "6bf9440ecfe3f4150ac27654543107ab70271c77df057b858bba435e22bb683a",
+      "keys.test.mjs": "81aac4b4af708ac36cea6637d7d62e546be4ece2d6aa13df63965aa20dc46f57",
+      "lib/browser.mjs": "e67790d09d1eb06a594aba55fdee19c53610b0de532a0fb9f080dfa15d539481",
+      "lib/cookieProbe.mjs": "d1b3278c273d9487d841942082d8c8ece3627c1ac06c9f356ce445b9fc8669ec",
+      "lib/keys.mjs": "48293a2c01c7c74c46e692920ffe3b36e0f9757a66542c3a6076b35662b00488",
+      "lib/models.mjs": "eb70f86cc570dc025f500993cc2bc2376cf8d32962f0764a7490a449e709c1a8",
+      "lib/preflight.mjs": "cd4058e69b89b947b9890074f81b7f7e6ad2e2b7efcf1410d299159060a8c812",
+      "lib/protocol.mjs": "35015fc65949b031c79fd46d242a9b2654978ca15baff7fde4ca79f2bf00edb3",
+      "lib/quota.mjs": "4c89cc9abb1ac4f5149b67e57d8967f48d9d9baae2b9441e592dce96b3af44c8",
+      "models.test.mjs": "e10754d7121472d59c9b8aeb20377f5a4287c4069d769af02aacbb3fb418791e",
+      "nonet.mjs": "912a36baba3869174e35b8110f4c61b4090260d9631b342811e2906e287055b4",
+      "opencode.mjs": "15636e892ff0e1be1a4d16dc3baae65afa2f77463f0b0e6f23b1d6600cd5b194",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129",
+      "options.test.mjs": "35afdcdab272f2d00d6da58044f78559be22840857112d3e9b7bb04476752b86",
+      "preflight.test.mjs": "4d45bbb484f1b888bb3a50fb7c6e1603e97bd7fba33ea4268dadbf49ef1ce8d2",
+      "quota.test.mjs": "f457412d8ce13f9a752abd9cfb5e38d7261aca3de0fcb048a3f02e4406a19903",
+      "usage.test.mjs": "ec562592ffa7dc3dd568d4e807ea68b28d852a6a00b25b85c5f825e4109537bb"
+    },
+    "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": "host ports only",
+    "credentials": "host-owned scoped references and private auth adapter"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "lib/models.mjs:13-16,64,120 guesses missing limits; OFM leaves unestablished limits null.",
+    "lib/protocol.mjs:72-90,218-232 keys need cookie auth while credits need Bearer consoleToken. Private requestJson port must honor bindings.",
+    "lib/keys.mjs:12-31 hostname/hash/randomness become machineTag/fingerprint/randomId ports; browserLogin/browserRenew isolate browser state.",
+    "index.mjs:180-182,503-520 destructive pruning defaults on upstream; OFM requires pruneKeys:true and preserves newest/manual/undated keys.",
+    "index.mjs:689-715 monthly free-grant requires explicit host action; no background scheduler.",
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability."
+  ]
+}

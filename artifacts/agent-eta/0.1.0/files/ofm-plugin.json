@@ -1,0 +1,181 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "agent-eta",
+  "version": "0.1.0",
+  "name": "Eta",
+  "description": "Independent Eta configuration planner. Worker never writes files or launches applications; native integration and real application acceptance remain pending.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "agent",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [
+      "gatewayKey"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "agents": [
+      {
+        "id": "eta",
+        "name": "Eta",
+        "description": "Plan Eta gateway configuration only; authorized native host application and restoration are required.",
+        "tools": [],
+        "hooks": [],
+        "permissions": [
+          "eta.configure"
+        ],
+        "sessionEvents": true,
+        "inputSchema": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "requestId": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "action": {
+                  "enum": [
+                    "connect",
+                    "disconnect",
+                    "status"
+                  ]
+                },
+                "model": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 512
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "context": {},
+                    "output": {},
+                    "images": {},
+                    "efforts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "maxItems": 128
+                    },
+                    "defaultEffort": {
+                      "type": "string"
+                    },
+                    "tools": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": false
+                },
+                "models": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 512
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "context": {},
+                      "output": {},
+                      "images": {},
+                      "efforts": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "maxItems": 128
+                      },
+                      "defaultEffort": {
+                        "type": "string"
+                      },
+                      "tools": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "maxItems": 4096
+                },
+                "accountRef": {
+                  "type": "object",
+                  "properties": {
+                    "packageId": {
+                      "type": "string"
+                    },
+                    "providerId": {
+                      "type": "string"
+                    },
+                    "accountId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "packageId",
+                    "providerId",
+                    "accountId"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "requestId",
+                "action"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Preview Eta gateway setup and owned restoration. Worker reports applied=false; native application execution is not claimed.",
+  "tags": [
+    "agent",
+    "eta",
+    "configuration",
+    "gateway"
+  ],
+  "changelog": [
+    "0.1.0 Independent offline-source API3 configuration planner with scoped native port adapter, private bindings and cancellation-aware receipts."
+  ]
+}

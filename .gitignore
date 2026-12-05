@@ -11,9 +11,15 @@ Thumbs.db
 # Regenerated on demand; never part of the deliverable.
 .verify/
 
-# Built artifacts. The source of truth is packages/<id>/, and
-# scripts/build-packages.mjs rebuilds these deterministically.
-artifacts/
+# Built artifacts. The source of truth is packages/<id>/ and
+# scripts/build-artifacts.mjs rebuilds them deterministically, but the host
+# fetches them over HTTP from this repository — native-registry.json points at
+# artifacts/<id>/<version>/files/**. A signed index whose payload is not
+# committed is a shelf of 404s, so the directory is tracked. Only the builder's
+# scratch state stays out.
+artifacts/_staging/
+artifacts/_journals/
+artifacts/_locks/
 
 # Market audit snapshots (113 MB of generated JSON). Rebuildable from
 # the inventories under dsh-our-free-model/工程控制/OFM-MARKET-01/.

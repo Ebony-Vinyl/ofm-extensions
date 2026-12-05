@@ -1,0 +1,22 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-doubao-work-auth",
+    "version": "0.1.17",
+    "license": "MIT",
+    "repository": {"url": "git+https://github.com/magpie-community/plugins.git", "type": "git", "directory": "packages/doubao-work"},
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "verification": {"npmRegistry": "HTTP_404_NOT_PUBLISHED", "gitCommit": "d0658594"}
+  },
+  "taskId": "C007",
+  "acceptance": {"fixtures": "FIXTURE_PASS", "realUpstream": "NOT_RUN"},
+  "implementation": "Independent pure protocol module plus serialized desktop orchestration. No upstream implementation is imported or shipped. No network research performed.",
+  "production": "NOT_CONNECTED",
+  "gaps": [
+    {"kind": "HOST_PORT_NOT_READY", "source": "packages/doubao-work/cdp.mjs:86-166,169-235; doubao.mjs:173-340,352-621,796-811", "detail": "Requires reviewed ofm-doubao-desktop/1 desktop.invoke and close ports: isolated persistent profile/app discovery and existing-profile preference, loopback-only CDP target ownership, fixed semantic UI commands, brief-list/menu reading, page-cookie quota/campaign calls with own query. Ports are injectable and fixture-tested; no production driver is present. Never sends the .invalid planning URL over HTTP; services.execute is mandatory."},
+    {"kind": "HOST_STATE_PORT_REQUIRED", "source": "packages/doubao-work/doubao.mjs:1003-1047,1084-1115; host.mjs:loadCache/discover", "detail": "Account+credential-revision scoped model caches persist only with injected state.read/write. Without it the package explicitly reports MEMORY_ONLY; no filesystem or private Magpie profile is read."},
+    {"kind": "UPSTREAM_LIMITS_UNVERIFIED", "source": "packages/doubao-work/index.mjs:45-59; openai.mjs:47-51", "detail": "Preserves the upstream 256000/32768 declarations, not an OFM measurement. Reply token usage is estimated; missing prompt usage is estimated. Both are marked in extensions; missing quota remains unknown."},
+    {"kind": "CANCELLATION_LIMIT", "source": "packages/doubao-work/README.md:152-159; doubao.mjs:1215-1281", "detail": "Cancel stops reading and releases timers/controllers/queue ownership, but does not cancel the cloud task. Text-only prompt conversion intentionally omits images/files and returns caller tools as text-encoded calls, not native upstream tools."},
+    {"kind": "UPSTREAM_CHECKIN_NOT_LIVE_VERIFIED", "source": "packages/doubao-work/README.md:127-140; doubao.mjs:735-788", "detail": "Preserves daily-task priority, landing fallback, idempotent press, reward-failed handling and incomplete own-query failure. Upstream itself says a fresh-day claim was not seen live. OFM realUpstream remains NOT_RUN."}
+  ]
+}

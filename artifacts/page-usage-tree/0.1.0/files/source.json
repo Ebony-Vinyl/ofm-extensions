@@ -1,0 +1,157 @@
+{
+  "sourcePackage": "@magpie-community/page-usage-tree",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/page-usage-tree/",
+  "version": "0.1.2",
+  "sourceTreeSha256": "164a4856e326a6472ac97bc228f658592bbfc5dd29894ae63119236002079a4e",
+  "digestFormat": "sha256(JSON.stringify(sorted inventory [{path,bytes,sha256}]))",
+  "relationship": "studied-source behavioral adaptation; OFM implementation is new",
+  "inventory": [
+    {
+      "path": "LICENSE",
+      "bytes": 1087,
+      "sha256": "237bfc90b2bc28df90bae48b7490795ef294d1aa568c34eb52f6217ef77faa1f"
+    },
+    {
+      "path": "README.md",
+      "bytes": 5751,
+      "sha256": "1ef589cee2a0bff89212acc7c4bced047d594d5d62a254b50808820d1b557ec8"
+    },
+    {
+      "path": "assets/icon.svg",
+      "bytes": 678,
+      "sha256": "bed1be0a9efdfe677a67f2ec1faebbd653c1012eb7e164f803dd3ad6c9998181"
+    },
+    {
+      "path": "index.mjs",
+      "bytes": 675,
+      "sha256": "3116e84add6fc8546bad8309ef9df80580bb9553c03a387121cc757c0553b078"
+    },
+    {
+      "path": "lib/data.mjs",
+      "bytes": 6591,
+      "sha256": "a714b1e0df6de76473d7eebb6cd4cc4a4dc9d7ab091ae65c973a22cd52c53a30"
+    },
+    {
+      "path": "lib/gateway.mjs",
+      "bytes": 4808,
+      "sha256": "696f560e87539b8a52218e38ccd5838e9fbd33a6760c393c65b5349dc78562b6"
+    },
+    {
+      "path": "lib/server.mjs",
+      "bytes": 21160,
+      "sha256": "39041483ff9eca020bc06acf04fd167f1af9ba8fee58676c23e6bab9808ef9bd"
+    },
+    {
+      "path": "lib/usage.mjs",
+      "bytes": 10897,
+      "sha256": "2be930793fd1cb8f5c482ef6c7d4a06cdd61649c71f36f23ac49f3d935efa255"
+    },
+    {
+      "path": "package.json",
+      "bytes": 3024,
+      "sha256": "18e27908e73ac7d3787f091f2a1393bec2b33a140013317b15ae3ad29d25a157"
+    },
+    {
+      "path": "page/boot.js",
+      "bytes": 5267,
+      "sha256": "21980858128a47033759a21bded0d79d6684ee469d5e94da9e51583f4561f0ec"
+    },
+    {
+      "path": "page/icon.svg",
+      "bytes": 564,
+      "sha256": "06ba4c5221c36b54861a106d5c055ca84d4ae6e6c32efd641428f578aea2161a"
+    },
+    {
+      "path": "page/index.html",
+      "bytes": 1184,
+      "sha256": "1b109465f6f10f154e9f9d2d4c307c6adc2b9294b49892be7c0ca220785ecf17"
+    },
+    {
+      "path": "serve.mjs",
+      "bytes": 654,
+      "sha256": "29519532b233d259c792e92ef2452b642a9c442ae70a76a00b2f1babe77bdd4c"
+    },
+    {
+      "path": "test/cache.test.mjs",
+      "bytes": 7106,
+      "sha256": "4d022ef21be7cc2cb98439da57c71e41f2ac065790e00a9de031a5bac111a856"
+    },
+    {
+      "path": "test/discover.test.mjs",
+      "bytes": 2392,
+      "sha256": "cba75618349800773c1a83f01db353dbc59ddc6e6552cff23a34ca22fe1cbbfe"
+    },
+    {
+      "path": "test/empty.test.mjs",
+      "bytes": 1158,
+      "sha256": "67f81385f907a4c39db35f1ff816924abdc09b24db5238dda7b5298e2ccd1e10"
+    },
+    {
+      "path": "test/gateway.test.mjs",
+      "bytes": 974,
+      "sha256": "f357418dedda007a9867f369ec5072f8c7d8033fef69ded7f2dd26c44e6d95db"
+    },
+    {
+      "path": "test/lifecycle.test.mjs",
+      "bytes": 3558,
+      "sha256": "b4e03f6e78e470a7bdf540ab0d681cc671444525b9efa025736805b091543fc0"
+    },
+    {
+      "path": "test/page.test.mjs",
+      "bytes": 27222,
+      "sha256": "18bdca5878718400d6f8a69724e41d567d4515b0797b9d6911571d8ee1a5be4e"
+    },
+    {
+      "path": "test/parity.test.mjs",
+      "bytes": 11598,
+      "sha256": "24c13f1dddd2ab18e783ee83df901c7cdb7ce1d72f709217c62ee0e580765931"
+    },
+    {
+      "path": "test/refresh-warning.test.mjs",
+      "bytes": 8318,
+      "sha256": "d2b30068b3dedf4d275a8a9c0e3d9c04b62bcaf8b5a1a938b8614c7053591a7c"
+    },
+    {
+      "path": "test/server.test.mjs",
+      "bytes": 9495,
+      "sha256": "8f40091c93df1500ffa6f7d74743d3788bffc2baa8bfe27d63c0d44c81f7e0e8"
+    },
+    {
+      "path": "test/usage.test.mjs",
+      "bytes": 6942,
+      "sha256": "63099f19ca2d27b80908701cbb5f1a1a7de52ad74ec12a3ab71f969b79b18578"
+    },
+    {
+      "path": "ui/app.html",
+      "bytes": 4250,
+      "sha256": "4cd61bb39a6ac16f7b57a720281b2dd15e3f37f2a8e87439ab35d18f590f6022"
+    },
+    {
+      "path": "ui/app.js",
+      "bytes": 38899,
+      "sha256": "7ee1f1d646f74f33296134a6804f6b4bb485c805f04e4fb0311ab26fbed5a7ba"
+    },
+    {
+      "path": "ui/i18n.js",
+      "bytes": 6620,
+      "sha256": "4026601eeed18e69eca995205fbc6c3b75c06bb67cf3ca4d6570469c680fac1c"
+    },
+    {
+      "path": "ui/style.css",
+      "bytes": 20609,
+      "sha256": "87e782ccf8ee2224c10f61d495a5fad052ff851653d3b0f9e267babdf0805d1f"
+    },
+    {
+      "path": "ui/view.js",
+      "bytes": 11273,
+      "sha256": "6aad64ebf330faed28d55e7b2c5edd69242c5971fe6302b7eea8f6aea8d0498f"
+    }
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "upstreamLicense": "MIT"
+}

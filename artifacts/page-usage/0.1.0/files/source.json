@@ -1,0 +1,56 @@
+{
+  "sourcePackage": "@magpie-community/page-usage",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/usage/",
+  "version": "0.1.2",
+  "sourceTreeSha256": "0cfe4f4a54b892f8359aa5e2e52c296ea7bb94cb85af3cc0b31d2d09e5f7e525",
+  "digestFormat": "sha256(JSON.stringify(sorted inventory [{path,bytes,sha256}]))",
+  "relationship": "studied-source behavioral adaptation; OFM implementation is new",
+  "inventory": [
+    {
+      "path": "README.md",
+      "bytes": 1850,
+      "sha256": "42f9413a436caff219e6845f3c9188f02bf36307941197e27142c27ea68751d6"
+    },
+    {
+      "path": "package.json",
+      "bytes": 831,
+      "sha256": "cfbcb24d8eb19d46cc7caef088d7729e1655e8da99b2cf67af400b1c161c037c"
+    },
+    {
+      "path": "page/app.js",
+      "bytes": 3537,
+      "sha256": "677cbb88d4f2e6fb33f44d9175c07e790f390675f9b022be58238ec7cdbcf4b1"
+    },
+    {
+      "path": "page/icon.svg",
+      "bytes": 177,
+      "sha256": "705611cf9b3bfb4e852d75158afd2596b88566a92ce599c40be31e348c4f44f5"
+    },
+    {
+      "path": "page/index.html",
+      "bytes": 1324,
+      "sha256": "f7b2dae33af1dd9d1152127cc654bf2e33b76f6ed0a557094e563c88d5730f2a"
+    },
+    {
+      "path": "page/style.css",
+      "bytes": 2930,
+      "sha256": "c8ccdaa2621d0cdb6a93d598adf40effcaa8b790faf83b74f3fda364bd0df4d7"
+    },
+    {
+      "path": "page/view.js",
+      "bytes": 4716,
+      "sha256": "c2b66a5186d83bfb0d404dfe4c88aa7c92638bfe1a4eddbb50a6b2dcd14dabe9"
+    },
+    {
+      "path": "usage.test.mjs",
+      "bytes": 6113,
+      "sha256": "41540e5095e7dc2ada0d1411d2a42634368e26a7fa61dacdd21258df2aec05e4"
+    }
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

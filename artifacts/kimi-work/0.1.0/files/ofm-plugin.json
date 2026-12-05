@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "kimi-work",
+  "version": "0.1.0",
+  "kind": "provider",
+  "name": "Kimi Work",
+  "description": "Independent desktop Work subscription adapter with explicit selected-source import, live models, per-account Fast speed and shared membership usage.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json"
+  ],
+  "permissions": {
+    "network": [
+      "https://agent-gw.kimi.com",
+      "https://www.kimi.com",
+      "https://auth.kimi.com"
+    ],
+    "secrets": [
+      "selection",
+      "userId",
+      "workKey",
+      "membershipMode",
+      "deviceId",
+      "webAccess",
+      "webRefresh",
+      "membershipRetryAt",
+      "membershipProblem"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "kimi-work",
+        "name": "Kimi Work",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "desktop-import",
+            "label": "Import your selected Kimi desktop Work sign-in",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "selection": {
+                  "type": "string"
+                },
+                "importMembership": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "selection"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "extensions": {
+          "maxConcurrency": 1,
+          "contextMode": "standard",
+          "membershipDoesNotExpireWork": true
+        }
+      }
+    ]
+  },
+  "homepage": "https://github.com/magpie-community/plugins/tree/d065859462647722214164d5112279815d70d0c5/packages/kimi-work",
+  "extensions": {
+    "sourcePackage": "@magpie-community/opencode-kimi-work-auth",
+    "verification": "real upstream NOT_RUN"
+  }
+}

@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "tools-layerfs",
+  "version": "0.1.0",
+  "kind": "tool",
+  "name": "LayerFS",
+  "description": "Independent OFM LayerFS tool implementation using explicit trusted host ports.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "0.1.0",
+  "apiVersion": "3.0.0",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE.md",
+    "host.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": true
+  },
+  "config": [
+    {
+      "key": "exec",
+      "type": "toggle",
+      "label": "Allow workspace shell execution (requires separate host authorization)",
+      "default": false
+    }
+  ],
+  "contributes": {
+    "tools": [
+      {
+        "id": "provision",
+        "name": "provision",
+        "description": "Import an explicitly authorized source once; provision or reuse a stable branch workspace, preserving stale work.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "source": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "project",
+            "source"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": false,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "checkpoint",
+        "name": "checkpoint",
+        "description": "Save a deduplicated checkpoint with file deltas and byte accounting.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "message": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": false,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "fork",
+        "name": "fork",
+        "description": "Create a new branch pointer without copying file bytes.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "from": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          "required": [
+            "project",
+            "branch"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": false,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "publish",
+        "name": "publish",
+        "description": "Fast-forward main to a branch head; force explicitly permits replacing newer main work.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "force": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "project",
+            "branch"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": false,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "exec",
+        "name": "exec",
+        "description": "Opt-in host-authorized workspace command; checkpoint changes even after a nonzero exit. No automatic retry.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "command": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 20000
+            },
+            "message": {
+              "type": "string",
+              "maxLength": 4000
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 100,
+              "maximum": 55000
+            }
+          },
+          "required": [
+            "project",
+            "command"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": false,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "history",
+        "name": "history",
+        "description": "Read newest-first branch checkpoint summaries without mutating state.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          "required": [
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "resolve",
+        "name": "resolve",
+        "description": "Resolve a branch workspace or safe relative file to a stable host path and head metadata.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "project": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 63
+            },
+            "branch": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            },
+            "path": {
+              "type": "string",
+              "maxLength": 4000
+            }
+          },
+          "required": [
+            "project"
+          ],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "status",
+        "name": "status",
+        "description": "Read backend, projects, branches and deduplicated storage accounting.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {},
+          "required": [],
+          "additionalProperties": false
+        },
+        "outputSchema": {
+          "type": "object"
+        },
+        "permissions": [
+          "storage"
+        ],
+        "accountRequired": false,
+        "idempotent": true,
+        "source": {
+          "version": "0.1.0",
+          "source": "@magpie-community/tools-layerfs 0.10.3 behavior; independent OFM implementation",
+          "verifiedAt": null
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/tools-layerfs",
+    "hostPortContract": "ofm-tools-layerfs-host/1",
+    "toolTimeouts": {
+      "default": 60000
+    }
+  }
+}

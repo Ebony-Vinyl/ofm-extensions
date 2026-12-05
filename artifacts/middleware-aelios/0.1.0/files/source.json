@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/gateway-aelios",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/aelios/",
+  "version": "0.1.1",
+  "sourceTreeSha256": "ace724479d6dd45183d9e0ce7299d19855d4d79a0f5915d95ba5726b918481b5",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied-source host/page implementation; slim.mjs retained from the frozen MIT source",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

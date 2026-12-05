@@ -1,0 +1,71 @@
+{
+  "taskId": "X066",
+  "upstream": {
+    "package": "@magpie-community/gateway-agentcompass",
+    "version": "0.2.1",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/agentcompass",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "src/middleware.js",
+        "bytes": 37086,
+        "gitBlobSha": "e3755de2de77fcb7f62827f724eb382eeda89b0a",
+        "sha256": "be61253f8847896d9e769c94917c887be0e64614d5a472f64b665d57b552bdfd"
+      },
+      {
+        "path": "src/profiler-core.js",
+        "bytes": 19389,
+        "gitBlobSha": "ddbbc00c27f4b90a9b6e43ba7fe6dfdfec8db425",
+        "sha256": "bf2c03b6128927f0a2ad1edfe4a58314750ee83af5632f84ce409062287ca4fe"
+      },
+      {
+        "path": "src/candidate-ranking.js",
+        "bytes": 6647,
+        "gitBlobSha": "9ef82be91eb9637c6e1e28c9db741e635fbcfb43",
+        "sha256": "fcee04e4b37eddd416f7c35f6695d7d93624540771f685a7ff4802bbc0647c7f"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2024,
+        "gitBlobSha": "3335311c5348e07b49877eaa9920f63f3ecee1d4",
+        "sha256": "1ea8e6f9b8e8306e7bd4bdf4f17cf3eeec6affc7d2333026ba9e068b2f4147da"
+      }
+    ]
+  },
+  "verification": {
+    "method": "Offline review of supplied local source; SHA-256 and Git-blob SHA-1 locally computed, not compared to remote Git objects",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Pure bounded transforms and per-instance state behind standard API3 hook descriptors; optional trusted delivery injection is not a worker capability."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "SDK spec.mjs:171-175 has no routing strategy, provider-refinement or account-allocation contribution; spec.mjs:131-134 has no onProvider/onAccount event. Upstream src/middleware.js:731-956 provider/account/pool strategies and /v1/systemone server are not installed or emulated.",
+    "Local selection uses explicitly configured four-axis scores, price, latency and quota availability; it does not copy the upstream benchmark catalog, full standard-deviation/economy optimizer, quota files or classifier. Upstream src/candidate-ranking.js:17-29,59-129 uses a substantially richer net-score model. Configured numeric metadata is administrator supplied, not independently verified provider evidence.",
+    "As upstream src/profiler-core.js:4-7 and src/middleware.js:7-12 require, no text-based task classifier is fabricated: absent structured axis_demand means no reroute. Nonvirtual models stay fixed unless explicitly opted in. Partial simplified profiles are a local interface, not upstream classifier-schema parity.",
+    "OFM sets a bare configured model id plus protocol effort fields; it does not invent gateway colon suffix parsing (upstream src/middleware.js:166-218). Current product-models.mjs:79 only resolves a changed model within the already selected provider, not global cross-provider routing.",
+    "Continuity is bounded session/account-local memory, not upstream warm-cache/token-watermark/economic hold logic. A failed response invalidates affinity; cleanup/session-end/close release state. No live quota polling, external classification, signed approval or persistent continuity port is exposed by loader.mjs:60-62,93,134.",
+    "No npm archive is used; integrity/shasum are null, not fabricated. npmRegistry records the task-supplied HTTP_404_NOT_PUBLISHED status, not a network request performed in this offline implementation task.",
+    "Local source hashes are recomputed; commit and anonymous sparse-checkout retrieval facts are supplied by the task. No remote Git object comparison or network access was performed.",
+    "Current loader.mjs:93 calls createPlugin without configuration and loader.mjs:134 passes only signal/accountRef/requestId to worker methods. Operational hooks require the trusted host service registration carrying config, hostDerived, phase and scope; package worker load success alone is not production integration.",
+    "The package accepts bounded plain JSON (4 MiB, depth 64, 100000 nodes). loader.mjs:11,65-72 applies a stricter 1 MiB RPC envelope limit. Transport keys at selected envelope roots, recursive pollution keys, accessors, cycles and non-JSON objects are rejected. Limits do not turn this worker into an OS security sandbox (loader.mjs:58-62).",
+    "SDK spec.mjs:131-134 contains only the declared legal lifecycle events. No custom gateway contribution was fabricated. Production registration, locked bundle and registry changes are outside this six-package-only task; realUpstream remains NOT_RUN."
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "gemini-web",
+  "version": "1.1.0",
+  "kind": "provider",
+  "name": "Gemini Web",
+  "description": "Independent Gemini web temporary-chat protocol, explicit cookies or visitor account, live account picker and prompt tools.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "native.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "legacy-main.mjs",
+    "legacy-ofm-plugin.json",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "native.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://gemini.google.com",
+      "https://accounts.google.com",
+      "http://127.0.0.1:19281"
+    ],
+    "secrets": [
+      "mode",
+      "psid",
+      "psidts",
+      "bridgeToken"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "gemini-web",
+        "name": "Gemini Web",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "manual-cookies",
+            "label": "Import your own Gemini session cookies",
+            "kind": "manual",
+            "resumable": true,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "psid": {
+                  "type": "string",
+                  "format": "password"
+                },
+                "psidts": {
+                  "type": "string",
+                  "format": "password"
+                }
+              },
+              "required": [
+                "psid"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "visitor",
+            "label": "Use Gemini as a visitor",
+            "kind": "form",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "extensions": {
+          "maxConcurrency": 2,
+          "toolMode": "prompt-emulated",
+          "temporaryChat": true
+        }
+      }
+    ]
+  },
+  "homepage": "https://github.com/magpie-community/plugins/tree/d065859462647722214164d5112279815d70d0c5/packages/gemini-web",
+  "extensions": {
+    "legacyEntry": "legacy-main.mjs",
+    "legacyManifest": "legacy-ofm-plugin.json",
+    "legacyCompatibility": "Former localhost bridge retained explicitly; native factory never uses bridgeToken or localhost.",
+    "verification": "real upstream NOT_RUN",
+    "sourcePackage": "@magpie-community/opencode-gemini-web-auth"
+  }
+}

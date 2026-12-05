@@ -1,0 +1,58 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-junie",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/junie"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "d5747da076566ee9f7c8632054640aba0109947c8f09a9383dc2f6cff466d1a6",
+        "junie.agent.js": "0888ce3a4342608edbe00b299c06c30f8afec70d8aaca5eaa7677b93da542614",
+        "seed.mjs": "c85a7dc9ccd0fba7eb3fe8e631005d3fdf572c2a51da3703c30af3f8d109c0c2",
+        "junie.test.mjs": "d9b70c4c32c1b36f93948cda657462ecb568bf5958a9acc2581e822ce1fe73a0",
+        "README.md": "e962c43952100cdf35cfd40fcedc09400bac095ad416f419f22bb85436ca3e6e",
+        "LICENSE": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "junie.agent.js",
+      "seed.mjs",
+      "junie.test.mjs",
+      "README.md",
+      "LICENSE"
+    ]
+  },
+  "taskId": "X033",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "junie.agent.js:3-27 and seed.mjs:147-218: retains connection metadata outside discovery, complete native profiles, original wire IDs, deterministic SHA256 profile names, discovery locations, string launch settings and per-model ECO preferences. Host supplies a normalized complete visible catalog; no network discovery or seed CLI is shipped.",
+    "seed.mjs:149-164,193-211: empty, duplicate or missing-selected catalogs are rejected before effects. Pure-JS SHA256 is independently written and checked against public empty/abc vectors, not copied from upstream.",
+    "Upstream durability limitation, seed.mjs:212-217: profile/default/ECO/prune effects are individually committed, not one transaction. OFM emits a multi-target plan only. Native port must journal all effects, verify ownership and filenames, reject edited profiles, prune recorded obsolete profiles/ECO entries, preserve native edits and never restore dangling custom selectors (README.md:58-82).",
+    "README.md:84-101: saved ECO preferences do not enable native ECO for custom profiles in Junie 3893.6. Project/CLI overrides remain. JUNIE_HOME relocation, native discovery/credential binding and actual application behavior are NOT_RUN."
+  ]
+}

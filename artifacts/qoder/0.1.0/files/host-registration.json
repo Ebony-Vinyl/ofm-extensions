@@ -1,0 +1,34 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createQoderHostServices",
+  "providerIds": [
+    "qoder",
+    "qoder-cn",
+    "qoder-team",
+    "qwenwork",
+    "qwenwork-enterprise"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson",
+    "context.state"
+  ],
+  "optionalPorts": [
+    "authInput.host.browser.open"
+  ],
+  "configuration": {
+    "enterpriseOrigins": "Exact trusted enterprise HTTPS origins; separate assembly grants required",
+    "vpcInstances": "Qoder CN VPC instance names; three exact origins each require assembly grants"
+  },
+  "requiredNetworkOrigins": "Returned from factory for explicit configuration",
+  "responseTransforms": [
+    "qoder-cosy"
+  ],
+  "modelMetadata": "RequestEnvelope.extensions.ofmModelMetadata <- ModelDescriptor.extensions",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

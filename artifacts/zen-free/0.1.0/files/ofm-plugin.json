@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "zen-free",
+  "version": "0.1.0",
+  "name": "OpenCode Zen Free",
+  "description": "Anonymous OpenCode Zen free inference using dynamic model discovery and native protocols.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "official-assets.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://opencode.ai",
+      "https://models.opencode.ai"
+    ],
+    "secrets": [
+      "publicKey"
+    ],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "opencode-zen-free",
+        "name": "OpenCode Zen Free",
+        "operationKinds": [
+          "chat",
+          "responses",
+          "messages"
+        ],
+        "authMethods": [
+          {
+            "id": "public",
+            "label": "Enable anonymous free access",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "extensions": {
+              "keyless": true,
+              "single": true
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.1.31",
+          "source": "npm:@magpie-community/opencode-zen-free-auth@0.1.31",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "quota": "unknown",
+          "anonymous": true
+        }
+      }
+    ]
+  }
+}

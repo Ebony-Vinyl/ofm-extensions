@@ -1,0 +1,84 @@
+{
+  "upstream": {
+    "package": "@magpie-community/page-feishu-sidebar",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/feishu-sidebar/",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "verified": {
+      "sha512": false,
+      "sha1": false
+    },
+    "sourceTreeSha256": "58817aa3e93041f598f3e689448be49446fd8d57be7a615157b4f9970a543a49",
+    "inventory": [
+      {
+        "path": "applink.test.mjs",
+        "bytes": 1569,
+        "sha256": "b0c83453d4d3ee59a666f59c4a405820117e81d5541f4cc41217f6526c9cedaf"
+      },
+      {
+        "path": "package.json",
+        "bytes": 589,
+        "sha256": "b493ed83ac88fbf2768ce1720ec8cac825399064e2b9b012f80a65f12165aa55"
+      },
+      {
+        "path": "page/app.js",
+        "bytes": 2952,
+        "sha256": "6f8f9fc06efef5e470d5b05780d6ea29637a3af93a351d21eea5d06c92671b38"
+      },
+      {
+        "path": "page/applink.js",
+        "bytes": 721,
+        "sha256": "2dd026207c029a5bc9900e34af569cd94505d2cbab547201c113e462c612c7e4"
+      },
+      {
+        "path": "page/index.html",
+        "bytes": 1444,
+        "sha256": "17bebda4087873adefa9789e10cb9affc37585b127f0279cb5c892496b80f863"
+      },
+      {
+        "path": "page/style.css",
+        "bytes": 473,
+        "sha256": "aa75ed44cbd4be15ffe38be523b273e30a5f97db3c30d6b495e8b11980c60dbd"
+      },
+      {
+        "path": "README.md",
+        "bytes": 1084,
+        "sha256": "5410f6b87ba214f0d9eaab8a1459ab9e3cb473f364b1c8280119dffc3d07cb65"
+      }
+    ]
+  },
+  "taskId": "X046",
+  "implementation": "Independent studied-source page, algorithm and visual design; no upstream code/assets redistributed.",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "evidence": "Task-supplied retrieval, commit and npm status; no network revalidation. Local source inventory SHA256 recorded.",
+    "digestFormat": "sha256 UTF-8 compact JSON sorted relative-path inventory, Unicode literal"
+  },
+  "hostContract": {
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?}); one-time MessageChannel.",
+    "settings": "For persisted packages: read({signal})->{revision,value}; compareAndSwap(expectedRevision,value,{signal})->{revision:expectedRevision+1}. Owner/package-private atomic CAS, no commits after abort.",
+    "cleanup": "16 pending max, bounded timeout, close aborts operations."
+  },
+  "independentDesign": {
+    "method": "Compare observable inputs, outputs and algorithms, not line count. Independent projection, transport and visual design; no upstream code/assets copied.",
+    "differences": [
+      "No destination request or reachability verification. Requires only standard page RPC, no data/network/storage capability.",
+      "Explicit loopback HTTP authority only; numeric shorthand is rejected before normalization. No upstream source or assets."
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_RUN",
+    "productionConnection": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "No destination request or reachability verification. Requires only standard page RPC, no data/network/storage capability.",
+    "Explicit loopback HTTP authority only; numeric shorthand is rejected before normalization. No upstream source or assets.",
+    "Package-only scope: host registration, ports, SDK, registry, default bundle and real product lifecycle integration not changed."
+  ]
+}

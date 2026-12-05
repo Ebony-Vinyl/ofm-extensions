@@ -19,3 +19,14 @@ sdk/** -text
 # `consumer.lock.json`. A CRLF checkout makes the copy drift from the authority
 # with no content change, which the SDK suite reports as VERIFIER_CONSUMER_DRIFT.
 scripts/artifact-lib/** -text
+
+# The native index and the artifacts it points at are digest-addressed: every
+# `artifact.json` records the byte length and sha256 of each file under
+# `files/`, and `native-registry.json` records the artifact descriptor's own
+# digest. A CRLF checkout would rewrite those bytes while the digests stayed
+# fixed, so `verifyArtifact` would reject all 137 packages on Windows. The host
+# fetches these over HTTP from the committed tree, so what is committed is what
+# users download — it must be the exact bytes that were built.
+artifacts/** -text
+native-registry.json -text
+native-registry.sig -text

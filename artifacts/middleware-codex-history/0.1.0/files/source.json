@@ -1,0 +1,143 @@
+{
+  "upstream": {
+    "package": "@magpie-community/middleware-codex-history",
+    "version": "0.1.2",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/codex-history",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "LICENSE",
+        "bytes": 1090,
+        "gitBlobSha": "a2a7261c8d42fcfd91e9c37cb20eed0889b02158",
+        "sha256": "3ce553a5ba020d6cbae538031d05c0700d67ad4d673d832d51022566a9ead2e1"
+      },
+      {
+        "path": "PROVENANCE.json",
+        "bytes": 2073,
+        "gitBlobSha": "319317d49cd71307007cc0188d2abc6498fd7573",
+        "sha256": "f11dafb3b556b4266a1166be9daf37632e21e6df6b470ec2688e135c6d6f6038"
+      },
+      {
+        "path": "README.md",
+        "bytes": 9774,
+        "gitBlobSha": "7a8dbbf16bdc0cbda7e9101e394335b0a82de751",
+        "sha256": "97cbb2a1179e4f801b9e50b177a963d5297388c48dbf1ee27a628e3507117c83"
+      },
+      {
+        "path": "cases.json",
+        "bytes": 54807,
+        "gitBlobSha": "3bc0b515ee84f211e8b90462931842970afabbfc",
+        "sha256": "1e9a312ce68941b827b33e6300064f8b80727bd48b4398f6c3a7f568205d9898"
+      },
+      {
+        "path": "codex-history.middleware.js",
+        "bytes": 7459,
+        "gitBlobSha": "d5b3907d2fac1468da397f3e7378eef9704c376e",
+        "sha256": "155522beab703641b4ba57f43f347b5a50aeab191463cfcdb0a93cb7e91f56f5"
+      },
+      {
+        "path": "codex-history.test.mjs",
+        "bytes": 135,
+        "gitBlobSha": "09bf9b0fce61528ad7c763480fc11803f65d74e5",
+        "sha256": "33de0b07ae844277c578008928a9a540f26b612e5ea5252108a9912cb1fcff98"
+      },
+      {
+        "path": "group-routing.test.mjs",
+        "bytes": 2842,
+        "gitBlobSha": "2c787faed0e10c14b9619e9a3a612fcc75f6543d",
+        "sha256": "1d807c5fd6508bced39e1e13f52a66423abff86a8e1042fe6d4e76dd19703544"
+      },
+      {
+        "path": "history/portable-web-search.mjs",
+        "bytes": 548,
+        "gitBlobSha": "df08fd9a41b8d9a4c92b9aca52a90791fce3d037",
+        "sha256": "3ba488941254df46f4ea3aeda5fa0e325d6cb579f2f504a13c005f7f657c5f9d"
+      },
+      {
+        "path": "package.json",
+        "bytes": 708,
+        "gitBlobSha": "f26c25edbac2d37fb6cb60ca029fcc75e449fefb",
+        "sha256": "e0552938d8c2e3352c5b512b5f135d6696b82c228f896d6fba3449aa66a1db42"
+      },
+      {
+        "path": "web-search.test.mjs",
+        "bytes": 6448,
+        "gitBlobSha": "213f2c5d1e2695ae97d7521d5f99b67f05cc03cb",
+        "sha256": "a75b213ee1ca22b98ff6037f809983027856d65fb48510bb4fd77d6a145ee151"
+      }
+    ],
+    "provenance": {
+      "source": "https://github.com/unisong/magpie-codex-history-filter",
+      "commit": "43e0b5c8d5e1542a4bb58054f1c3c7f6ee0e7120",
+      "version": "0.1.2",
+      "license": "MIT",
+      "files": {
+        "codex-history.middleware.js": {
+          "sha256": "155522beab703641b4ba57f43f347b5a50aeab191463cfcdb0a93cb7e91f56f5"
+        },
+        "history/portable-web-search.mjs": {
+          "sha256": "3ba488941254df46f4ea3aeda5fa0e325d6cb579f2f504a13c005f7f657c5f9d"
+        },
+        "README.md": {
+          "sha256": "97cbb2a1179e4f801b9e50b177a963d5297388c48dbf1ee27a628e3507117c83"
+        },
+        "package.json": {
+          "sha256": "e0552938d8c2e3352c5b512b5f135d6696b82c228f896d6fba3449aa66a1db42"
+        },
+        "LICENSE": {
+          "sha256": "3ce553a5ba020d6cbae538031d05c0700d67ad4d673d832d51022566a9ead2e1"
+        }
+      },
+      "derivedFrom": {
+        "source": "https://github.com/unisong/codex-filter-manager",
+        "commit": "40f98308f364ca8533c30c11a2cede4ea00542f3",
+        "version": "v1.0.5",
+        "files": {
+          "magpie-plugin/history-filter.mjs": {
+            "sha256": "45d969daf0a6185fba2cbf8b76910d7bcb63e012d4767c46863b520f17c80925"
+          },
+          "magpie-plugin/history.middleware.js": {
+            "sha256": "b4da0d27961861904ba8577633717c6e14c36e78508ff95074fa24fb98d76a06"
+          }
+        }
+      },
+      "changes": [
+        "Inlined the shared history algorithm and request hook into one import-free middleware file.",
+        "No model detection, guard, dashboard, proxy service or provider configuration is included.",
+        "Version 0.1.1 adds history/portable-web-search.mjs, inlined into the middleware to convert historical native web_search_call items to labeled text after reasoning is removed.",
+        "Version 0.1.2 exports onProvider: a request through a Magpie group or fallback is filtered on each provider try with the tried provider's rule. onRequest and onProvider are the only exports.",
+        "The files above are byte-identical to the pinned commit in the source repository. derivedFrom names the original baseline; that commit is no longer on a branch or tag since the source repository's public history was rebuilt."
+      ]
+    }
+  },
+  "verification": {
+    "method": "provided GitHub Contents API downloader; locally recomputed Git blob SHA-1 and SHA-256",
+    "gitBlobs": true,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "inheritedProvenance": "Recorded verbatim as upstream evidence; not a second source fetch or an independent verification of historical repositories"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "No npm archive exists for this task; integrity/shasum are null, not fabricated.",
+    "Host factory is not registered in production. Current product chat hook does not supply Responses request bodies or final-provider attempt context; integrator must wire those trusted paths.",
+    "Unlike upstream Magpie provider attempts that fail open, OFM intentionally fails closed for unportable history on every selected provider to avoid silently forwarding foreign references.",
+    "No decryption, compaction, historical search reconstruction, model detection, live provider validation, account credential or history-file access.",
+    "prepareRequest transforms an already supplied body; it is not an HTTP transport plan. responseEvents validates native event sequences rather than parsing vendor bytes.",
+    "No model or quota capability is invented; model list is empty and usage is unknown."
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-nowledge-mem",
+    "version": "0.1.1",
+    "license": "MIT",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/nowledge-mem-agent"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "d8766319ab85a8acaac219eabe774a1c0ba1193fdef790aae1c0ba6c12516bf3",
+        "nowledge-mem.agent.js": "b79ee96e824e7a838a98378af5695bf05cbd9b8c968e553e385dfbd9cd14a737",
+        "README.md": "f820c739e99d72c744823873d049e65042df0bd149d7e71419552af586330a82",
+        "lib/selection.mjs": "be98bb0ac62283cad1002cd910e9b1bb35f2a48805f9c26c6989449bd77b05d4",
+        "lib/sync.mjs": "6f6a77b6d56ced067b6c41132e7f66a954cdee4ef9d79a961ef0bc2ee690e4f5",
+        "lib/api.mjs": "d6dc08565aa0a2c7c03db475365a5b714b43289ad233353f7cda5598794e4a9d",
+        "lib/runtime.mjs": "6d8881acda18355f088b33dfe686b5f29d8a4017f491160e258e62f4c0f9590c"
+      },
+      "localSourceRecovery": "Offline same-commit archive cache: D:/our free model/ofm-extensions/.verify/ofm-market-01/C004-20261128T054545Z-efd1a75a/source-extract/plugins-d065859462647722214164d5112279815d70d0c5/packages/nowledge-mem-agent",
+      "suppliedWrongPackageJsonSha256": "03b87fea90475c216e0d23b02dda5813d70853bd04c85071b24002d653f40937"
+    },
+    "reviewedFiles": [
+      "package.json",
+      "nowledge-mem.agent.js",
+      "README.md",
+      "lib/selection.mjs",
+      "lib/sync.mjs",
+      "lib/api.mjs",
+      "lib/runtime.mjs"
+    ]
+  },
+  "taskId": "X016",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "Input-source defect: supplied wave2/upstream/agent-nowledge-mem/package.json:2,29-33 is @magpie-community/gateway-nowledge-mem, not this agent. Correct offline same-commit source: cached packages/nowledge-mem-agent/package.json:2-10,42. README.md:7 distinguishes these packages. The supplied hooks are not repackaged.",
+    "nowledge-mem.agent.js:6-21 and lib/selection.mjs:13-24: preserves detection/selection metadata, native magpie:nowledge-agent identity, unchanged wire IDs and Default/AI Now/Background assignments. Other purposes remain untouched. No polling bridge or backend client is shipped.",
+    "README.md:62-86 and lib/sync.mjs:25-137: trusted port must validate private REST schema, reserve provider ID, journal effects, verify readback, retain edited/referenced providers and unresolved recovery records, and restore original Remote mode. Backend credentials remain entirely in that port.",
+    "Upstream limitation, README.md:66: masked has_api_key cannot detect credential replacement and no conditional-write API exists. Local CAS/journaling cannot make remote writes atomic; a remote race remains. lib/selection.mjs:17-23 defaults unknown max_tokens to 8192; OFM omits unknown capacity. Windows desktop-only detection remains unverified (README.md:86)."
+  ]
+}

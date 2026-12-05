@@ -1,0 +1,17 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createMimoHostServices",
+  "providerIds": [
+    "mimo-app"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapText with redirectMode:manual",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestStream"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

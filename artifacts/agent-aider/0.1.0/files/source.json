@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X023",
+  "packageId": "agent-aider",
+  "kind": "agent",
+  "upstream": {
+    "package": "@magpie-community/agent-aider",
+    "version": "0.1.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@magpie-community/agent-aider/-/agent-aider-0.1.1.tgz",
+    "integrity": "sha512-seMdxfxZPfmwy4qRs1RgvL6TY4tRg6Tte+El8PdkT7uMQqx5VAVJUouxA/VTK72LGMAKKsTfK7frLDOur+gwNw==",
+    "shasum": "64433e53d242072b5d1a33215d8a4af1268df925",
+    "repository": {
+      "url": "git+https://github.com/magpie-community/plugins.git",
+      "type": "git",
+      "directory": "packages/aider"
+    },
+    "gitHead": "bcc94e593339539fbe4c074ea666846455b6c167",
+    "verification": {
+      "sha512": true,
+      "shasum": true,
+      "bytes": 1195
+    },
+    "reviewedFiles": [
+      "package.json",
+      "aider.agent.js",
+      "README.md"
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstreamRuntime": false,
+    "protocol": "ofm-aider-configuration/1",
+    "modelCatalog": "Host-selected model only; no static models or limits supplied upstream.",
+    "worker": "Session event handling and pure configuration planning only.",
+    "host": "Explicit authorize and configuration.execute ports; no filesystem, process, credential or network access."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "nativeApplication": "NOT_RUN",
+    "productionIntegration": "NOT_CONNECTED",
+    "runtimeDependency": "NOT_READY"
+  },
+  "gaps": [
+    "上游仅含元数据/清单，无协议实现；agent 声明之外仅有 connect 的网关配置字段映射，无会话、模型推理或网络传输实现。",
+    "Session handling and host receipt records are independent OFM contracts, not upstream model response protocols.",
+    "NOT_READY: production must supply reviewed authorize and configuration.execute ports for fixed-target discovery, platform/install checks, ACL/symlink protection, per-account recovery journal, atomic idempotent updates, revision checks, private credential binding and cancellation-safe commit.",
+    "Aider YAML parsing, comment-preserving updates and original-value restoration are mandatory native-port responsibilities. Restart is required after changes.",
+    "No coding-agent execution, voice transcription, CLI launch, tools, hooks, model enumeration, token counts or quota endpoint is claimed. Models are empty; usage is unknown/null.",
+    "Gateway URL and opaque credentialRef are trusted-host inputs; caller URL/header/key/path injection is rejected. Only HTTPS or loopback HTTP /v1 endpoints are accepted.",
+    "Real installation, application behavior, gateway authentication and model calls are NOT_RUN. No private user data was read."
+  ]
+}

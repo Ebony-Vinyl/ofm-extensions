@@ -1,0 +1,56 @@
+{
+  "taskId": "C026",
+  "packageId": "opendesign",
+  "kind": "provider",
+  "distribution": "bundled-and-market",
+  "upstream": {
+    "package": "@magpie-community/opencode-opendesign-auth",
+    "version": "0.1.14",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/@magpie-community/opencode-opendesign-auth/-/opencode-opendesign-auth-0.1.14.tgz",
+    "integrity": "sha512-bLKUsylGsaQ6iClVVQnNEiU/tLJtGmmKOtx3mJF4ZMZ8pJ9HRKJcZcSIuEnAdSEg6Mde2i2d4txp1qI/h4WvLg==",
+    "shasum": "5de2f7273bd6b16ee4317fe8a0269a38aacbce31",
+    "sha512Verified": true,
+    "shasumVerified": true,
+    "gitHead": "f1b682c630856cb4fd01c3465a6a3ff3bc9ba79b"
+  },
+  "entrypoints": {
+    "main": "opencode.mjs",
+    "exportsDot": "opencode2.mjs",
+    "mainRole": "OpenCode 1 function re-export from index.mjs",
+    "exportsRole": "Generic OpenCode 2 bridge importing opencode.mjs; not the vendor protocol",
+    "protocolImplementation": "index.mjs",
+    "reviewed": ["package.json", "opencode.mjs", "opencode2.mjs", "index.mjs", "models.mjs", "rates.mjs", "README.md"]
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "runtimeDependencies": [],
+    "controlOrigin": "https://amr-api.open-design.ai",
+    "modelOrigin": "https://amr-link.open-design.ai",
+    "authentication": ["device authorization with private controlKey and runtimeKey", "manually supplied runtime key"],
+    "requestProtocols": ["openai-chat", "openai-responses", "anthropic-messages"],
+    "modelEvidence": "12 seeds in upstream models.mjs; live /v1/models is authoritative for account entitlement. Published seed capacities are source facts, not OFM live measurements. Unknown models retain null limits. GLM and Gemini output caps follow upstream index.mjs observations.",
+    "quotaMultiplierEvidence": "Upstream rates.mjs cites https://open-design.ai/zh/model-credits/ as read 2026-11-06. Multipliers are not token prices; pricing remains null.",
+    "credentialPolicy": "Endpoint-specific host bindings: Bearer runtimeKey for chat/responses/models, x-api-key runtimeKey for messages, Bearer controlKey for workspace/billing, deviceSecret body binding for private login polling. No secret is inserted by prepareRequest.",
+    "hostFactory": "createOpenDesignHostServices({authPorts:{bootstrapJson,withCredential},hostname?,configuration?:{deviceHost},clock?}); device login requires a hostname port or an explicit deviceHost", 
+    "registrationFactory": "createOpenDesignProviderRegistration({artifactDigest,...ports})",
+    "hostReadMethods": ["models.list", "models.refresh", "usage.read"],
+    "streaming": "Incremental bounded UTF-8 SSE parsing; text/reasoning/token usage; AMR plain-thinking block normalization preserves genuine redacted blocks and signatures; cancellation races pending reads and closes the iterator."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN",
+    "defaultBundle": "NOT_RUN",
+    "fixtures": "Run tests/contract.test.mjs and the five BRIEF commands; fixture results do not establish live availability."
+  },
+  "gaps": [
+    "No authorized upstream credentials were supplied. Device authorization, actual account entitlements, billing values, model identity/capacity and live requests are NOT_RUN.",
+    "Upstream's unconditional tools=true is not independently demonstrated by a published per-model tool contract. OFM advertises tools=false and rejects tool request parameters and streamed tool calls.",
+    "File/PDF attachment transport is not verified; ambiguous upstream input kind 'file' is not advertised. Images/audio/video listed in the public seed may pass through only in the caller's native API format; no uploads or cross-protocol message conversion are implemented.",
+    "Non-expiring dual keys are an upstream assertion, not an OFM expiry guarantee. No undocumented refresh or revocation endpoint is invented; reauthenticate after a rejected key.",
+    "Only the upstream documented https://open-design.ai/cloud/cli/activate page is accepted. Other activation hosts, localized paths and control-plane workspace identifier formats need explicit source review before admission.",
+    "Static quota multipliers and seed capacities can become stale. Dynamic catalog failures are surfaced rather than claiming static seeds are current account entitlements. Unknown catalog capacities stay null.",
+    "Production factory table, locked bundled profile, market catalog, installation and real product acceptance are outside this package-only task and are not changed. Device login requires the host to inject its hostname port or a user-configured deviceHost; this package never imports node:os or reads local configuration files."
+  ]
+}

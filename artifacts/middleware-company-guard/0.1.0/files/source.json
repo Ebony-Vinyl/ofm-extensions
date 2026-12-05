@@ -1,0 +1,71 @@
+{
+  "taskId": "X013",
+  "upstream": {
+    "package": "@magpie-community/middleware-company-guard",
+    "version": "0.4.8",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/company-guard",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "files": [
+      {
+        "path": "src/company-guard.js",
+        "bytes": 21458,
+        "gitBlobSha": "7842953d4079fe6e61e9a1ec231b2fe3d6f83805",
+        "sha256": "eb04c141baa584b05c810961318905eca7a64c1a75d6ddb89af00540da75eead"
+      },
+      {
+        "path": "src/policy.js",
+        "bytes": 15454,
+        "gitBlobSha": "5b98a6d2bc63f250338c1a3d19979631d514e748",
+        "sha256": "924a01d848f466c0fdb9110c172c603d7f07a22e12597ecb55b8d5463054db34"
+      },
+      {
+        "path": "src/protocols.js",
+        "bytes": 7641,
+        "gitBlobSha": "66ea439dcecc2482930e1b715f17440f785d188f",
+        "sha256": "51ce440793dd2a8c2dffbfd9e274d4c32ddc389f722f680d75e7ddd2e8407bee"
+      },
+      {
+        "path": "package.json",
+        "bytes": 1763,
+        "gitBlobSha": "ba7c944c96f17f34f464d5561c21a25c21a00d47",
+        "sha256": "d13884ad570a1384c41f95ae3188f8c3a49ef391361d7378ec48f84bb576bc68"
+      }
+    ]
+  },
+  "verification": {
+    "method": "Offline review of supplied local source; SHA-256 and Git-blob SHA-1 locally computed, not compared to remote Git objects",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "NOT_APPLICABLE",
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "design": "Pure bounded transforms and per-instance state behind standard API3 hook descriptors; optional trusted delivery injection is not a worker capability."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Upstream src/company-guard.js:85-95 generates keyed HMAC aliases; OFM instead keeps opaque ordinal labels in bounded account/session-local memory. Labels are not cryptographic or compatible with NERO tokens, and must not be treated as authenticated proofs. No upstream cryptographic implementation is copied.",
+    "Recognition is intentionally bounded to configured names/aliases and conservative legal-name suffixes. The complete task-alias inference and generic-role heuristics in upstream src/policy.js:90-214 are not reproduced; rule-based matching can miss names and is not a complete DLP boundary.",
+    "Signed grants, local receipt pages, authorization stores and prepared-result MAC handoffs (upstream src/company-guard.js:22-57,263-309) need an authenticated local approval/storage bridge. SDK spec.mjs:131-134 and loader.mjs:93,134 expose no such port. OFM never treats request text or client metadata as authorization; legacy proof fields are rejected.",
+    "Native streamed text restoration preserves ExecuteEvent identity. A finish with a partial label fails RESTORATION_INCOMPLETE rather than adding text to a finish event; SDK spec.mjs:216-224 and product-models.mjs:95-99 bind type/requestId/sequence. Full wire events are available through an explicit events array, not automatic wire interception.",
+    "Signed thinking that would require masking is refused, not rewritten. Images/opaque media/identifiers are preserved and may contain unrecognized names. Session-end and close remove aliases; cleanup removes request carries but deliberately retains session aliases.",
+    "No npm archive is used; integrity/shasum are null, not fabricated. npmRegistry records the task-supplied HTTP_404_NOT_PUBLISHED status, not a network request performed in this offline implementation task.",
+    "Local source hashes are recomputed; commit and anonymous sparse-checkout retrieval facts are supplied by the task. No remote Git object comparison or network access was performed.",
+    "Current loader.mjs:93 calls createPlugin without configuration and loader.mjs:134 passes only signal/accountRef/requestId to worker methods. Operational hooks require the trusted host service registration carrying config, hostDerived, phase and scope; package worker load success alone is not production integration.",
+    "The package accepts bounded plain JSON (4 MiB, depth 64, 100000 nodes). loader.mjs:11,65-72 applies a stricter 1 MiB RPC envelope limit. Transport keys at selected envelope roots, recursive pollution keys, accessors, cycles and non-JSON objects are rejected. Limits do not turn this worker into an OS security sandbox (loader.mjs:58-62).",
+    "SDK spec.mjs:131-134 contains only the declared legal lifecycle events. No custom gateway contribution was fabricated. Production registration, locked bundle and registry changes are outside this six-package-only task; realUpstream remains NOT_RUN."
+  ]
+}

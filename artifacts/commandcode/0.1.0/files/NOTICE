@@ -1,0 +1,26 @@
+OFM Command Code native provider
+
+Reference: @magpie-community/opencode-commandcode-auth 0.1.26, declared MIT,
+repository magpie-community/plugins packages/commandcode, source index.mjs.
+Exact frozen npm archive SHA-256:
+f8646272b23f6493773f62c665cf66f5d1587d53b9a274ff78a3b36c9981b4a4.
+The archive contains no separate LICENSE/copyright file; its package metadata
+declares MIT. The MIT terms are supplied in LICENSE.
+
+compatibility.mjs adapts the bounded Go model/plan/free tables and the
+googleSchema/noSurrogatePatterns compatibility helpers from that source.
+The OFM worker, trusted host, request conversions and stream event adapter
+are local implementations. The reference plugin is not imported at runtime.
+No Magpie, OpenCode runtime, local bridge, CLI executable or personal auth
+file is needed. CLI imports require an explicitly selected host resource.
+
+Go requests use /alpha/generate. Other plans use the live model's declared
+Messages/Chat/Responses endpoint. Jev uses only /provider/v1/systemone as
+a decision operation. Go/GOAT/Pro monthly usage-value credits are kept
+separate from bought/free USD balances. ZDR is opt-in (or CMD_ZDR=1).
+
+Real sign-in, all actual plan keys, live streams and billing are NOT_RUN.
+See SOURCE.json for known behavior differences. Command Code and model
+names belong to their owners; no affiliation is claimed.
+
+Adapted community helpers retain Copyright (c) 2026 magpie-community contributors; full frozen MIT permission notice is included in LICENSE.magpie-community.

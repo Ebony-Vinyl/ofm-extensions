@@ -1,0 +1,58 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-gcp-ai-auth",
+    "version": "0.2.5",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/gcp-ai"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+  },
+  "taskId": "C034",
+  "registryTaskId": "C034",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-supplied fact; no network request in this task.",
+    "localFilesSha256": {
+      "index.mjs": "1f5138d75f03f19611632cd4f1ab15d5ae8cf16521b25a305e43568990adc846",
+      "lib/browser.mjs": "12b09001a594bdd89762bbaabce708f002f046ba3f71e4f60f1845bc19c68ee5",
+      "lib/cdp.mjs": "9c32bd2abe73184ce6eec83240f292cc4899382cd9718fb7fd357e4b6642eef2",
+      "lib/credentials.mjs": "29e5adc4a5d0393d4fadabaa050dac896d2f9f09f2ee344fcc26cca872ecf3fd",
+      "lib/credits.mjs": "ecef301fb6ed6e580b5795cb942ae64cd5865bf1dae4e4498dbd8784c5325d76",
+      "lib/endpoint.mjs": "d16f3ac1f083be504efd36f7a258eecdf8f86f05490439705de21b454e45d084",
+      "lib/fetch_credits.mjs": "d67e12dd45b4c7373b662af5d3393ee1c8a7b89fdeed43755e9c502673a4bec5",
+      "lib/history.mjs": "6ea3f820e784f76c511aa150f0906eb77e582c98561103261eb8473124ca5fe7",
+      "lib/lock.mjs": "5664edd3805f3e793c77336056d11ab75c05365c508aaf82c77ddeb3d627f0fc",
+      "lib/models.mjs": "196e3df781f99ac066c551b327636fc814433af52590869b44b4ddf9ed3ad7a4",
+      "lib/proc.mjs": "1df62fb0344ba19334523191a9df764f18ce85d40612e030e48c2a74bc24b5e2",
+      "opencode.mjs": "613e6ef3bf662180fd8a010f61d6becfdbd22b1a3fe3e9561d79f42446dd0dd8",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+    },
+    "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": "host ports only",
+    "credentials": "host-owned scoped references and private auth adapter"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "index.mjs:24-57 environment and profile selection become explicit config plus gcloudLogin/googleToken/withCredential ports.",
+    "lib/models.mjs:117-121 keeps all models when every probe is 404; OFM rejects that wrong-location/project outcome.",
+    "lib/models.mjs:74-90 only 404 proves absence; permission/rate/network errors do not.",
+    "index.mjs:273-328 credits need identity-checked googleCredits port; absent port returns unknown.",
+    "index.mjs:71-75 regional origins need reviewed host permission grants; manifest grants global by default.",
+    "index.mjs:261-269 401 replay requires refreshAccount/googleToken host authority. No ADC, process or browser runtime is bundled.",
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability."
+  ]
+}

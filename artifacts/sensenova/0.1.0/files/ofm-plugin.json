@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "sensenova",
+  "version": "0.1.0",
+  "name": "SenseNova 商汤 Token Plan",
+  "description": "Independent SenseNova Token Plan provider with browser PKCE, headless JWE and API-key authentication, plan-filtered models, three inference wires, scoped key lifecycle and credit-pool usage.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://platform.sensenova.cn",
+      "https://token.sensenova.cn",
+      "https://iam.sensecoreapi.cn",
+      "https://signin.sensecore.cn"
+    ],
+    "secrets": [
+      "apiKey",
+      "accessToken",
+      "refreshToken",
+      "tokenHost",
+      "username",
+      "uid"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [
+    "sse",
+    "tools",
+    "vision",
+    "reasoning"
+  ],
+  "provides": [
+    "sensenova-token-plan"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {
+      "key": "create_key",
+      "type": "toggle",
+      "label": "浏览器登录时创建 API Key",
+      "default": true
+    },
+    {
+      "key": "prune_old_keys",
+      "type": "toggle",
+      "label": "清理本账号本机的旧 Key（保留最新两个）",
+      "default": false
+    },
+    {
+      "key": "protocol",
+      "type": "select",
+      "default": "chat",
+      "options": [
+        "chat",
+        "anthropic",
+        "responses"
+      ]
+    },
+    {
+      "key": "quotaTtlMs",
+      "type": "number",
+      "default": 60000
+    },
+    {
+      "key": "loginTimeoutMs",
+      "type": "number",
+      "default": 480000
+    }
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "sensenova-token-plan",
+        "name": "SenseNova Token Plan（商汤）",
+        "regions": [
+          "cn"
+        ],
+        "plans": [
+          "Token Plan"
+        ],
+        "operationKinds": [
+          "chat",
+          "responses",
+          "messages"
+        ],
+        "authMethods": [
+          {
+            "id": "browser-pkce",
+            "label": "浏览器登录（默认创建 API Key）",
+            "kind": "oauth-pkce",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "resumable": true,
+            "expiresInMs": 480000
+          },
+          {
+            "id": "account-password",
+            "label": "控制台账号登录（JWE 无头回退）",
+            "kind": "form",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "username": {
+                  "type": "string"
+                },
+                "password": {
+                  "type": "string"
+                },
+                "apiKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "username",
+                "password"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false
+          },
+          {
+            "id": "api-key",
+            "label": "仅 API Key（无积分池）",
+            "kind": "api-key",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [
+          "sse",
+          "tools",
+          "vision",
+          "reasoning"
+        ],
+        "evidence": {
+          "version": "0.2.6",
+          "source": "@magpie-community/opencode-sensenova-auth at d065859462647722214164d5112279815d70d0c5; local static review only",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "distribution": "builtin-20",
+          "hostContract": "ofm-sensenova-host/1",
+          "refreshLeadMs": 600000,
+          "rotating": true,
+          "maxConcurrency": 1,
+          "realUpstream": "NOT_RUN"
+        }
+      }
+    ]
+  },
+  "summary": "内置20候选；双凭据、模型目录与积分池，真实上游未验。",
+  "tags": [
+    "builtin-20",
+    "sensenova",
+    "token-plan",
+    "sensetime"
+  ],
+  "changelog": [
+    "Independent API3 protocol with explicit authentication capability ports and private vault bindings."
+  ],
+  "extensions": {
+    "distribution": "builtin-20",
+    "taskId": "C029",
+    "production": "NOT_CONNECTED",
+    "realUpstream": "NOT_RUN"
+  }
+}

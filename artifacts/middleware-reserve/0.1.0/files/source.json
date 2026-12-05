@@ -1,0 +1,54 @@
+{
+  "taskId": "X034",
+  "upstream": {
+    "package": "@magpie-community/middleware-reserve",
+    "version": "0.1.0",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/reserve",
+    "commit": null,
+    "tarball": "https://registry.npmjs.org/@magpie-community/middleware-reserve/-/middleware-reserve-0.1.0.tgz",
+    "integrity": "sha512-rFtHdBSdRFYnZQCLAHRq6NZYAfl0VhXSSvTAdNU/3qK6zzyzwpt1qpwlIKbYQNvV2ZjcOwoN8Fhh60/BWUjx3A==",
+    "shasum": "5e19a3ffe2609bf449e4f981414aee2cd2488c6b",
+    "files": [
+      {"path": "reserve.gateway.js", "bytes": 2412, "gitBlobSha": null, "sha256": "1661ccdc0ad1d371815b052c2953aac5cf506f4814cd6f1e5bb7677c95c0ce2f"},
+      {"path": "package.json", "bytes": 664, "gitBlobSha": null, "sha256": "401119a0e6290366b81498880f553f3f18794e547046d482753ffe4e1d0272d5"},
+      {"path": "README.md", "bytes": 2378, "gitBlobSha": null, "sha256": "8386e6ff8e88c5518cb01e46f56017d804f9e2c80074f2142bcec49a611f1fbd"}
+    ]
+  },
+  "verification": {
+    "method": "Read the supplied verified npm extraction; independently recomputed SHA-512 integrity and SHA-1 shasum of its existing archive and SHA-256 of all three reference files. No download or upstream execution.",
+    "gitBlobs": false,
+    "packageName": true,
+    "license": true,
+    "npmTarball": "VERIFIED",
+    "sha512": true,
+    "sha1": true
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false,
+    "strategyExports": ["ceiling", "accounts-first"],
+    "manifestContribution": "tools/order",
+    "design": "Snapshot seat comparison fields, assign priority tiers, then sort decorated rows with strategy-specific peer comparisons and original-index tie breaking. Pure functions never mutate seats or options.",
+    "limits": {"seats": 10000, "payloadNodes": 100000, "payloadDepth": 32, "stringCodeUnits": 1048576},
+    "seatDefaults": "Missing or nonnumeric used/tokens compare as 0; missing or nonnumeric weight compares as 1. Weight 0 also compares as 1, preserving upstream behavior. Unknown quota stays unknown on the input and is not published as a usage snapshot."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Routing contribution gap: dsh-our-free-model/packages/plugin-sdk/src/spec.mjs:5-7 lists providers, channels, enhancements, tools, hooks, pages, panels, menus and agents, but no routing strategies. Lines 131-134 define only message/lifecycle HookDescriptor events; lines 171-175 make enhancements a HookDescriptor array. A seat-order strategy must not be claimed as a hook.",
+    "An empty contributes object is not valid either: dsh-our-free-model/packages/plugin-sdk/src/spec.mjs:171-176 sets minProperties:1. The nearest honest supported contribution is tools/order, an implemented, read-only calculation tool with the ToolDescriptor contract at spec.mjs:126-130. It returns indexes but never changes automatic routing.",
+    "Host evidence: dsh-our-free-model/src/plugin-platform/loader.mjs:93-98 requires an actual handler for each nonstatic manifest contribution, and lines 129-139 allow invocation only through a declared contribution. src/plugin-platform/tools.mjs:25-32 calls tools/order with {input,context} and validates its JSON output. src/plugin-platform/candidate.mjs:326-336 supports services.tools.call({toolId,input},context), which this package actually implements. Pure strategies remain exported from protocol.mjs for a future reviewed routing contract, not a fabricated contribution type.",
+    "Automatic gateway routing and production host-factory registration remain NOT_CONNECTED. This task does not modify the SDK, the host, registries or the active bundle. A successful build or VM load must not be described as an active routing policy.",
+    "The supplied npm metadata has no verified Git commit; commit and gitBlobSha values are null rather than invented. Provenance is pinned to the verified npm archive and extracted reference-file hashes.",
+    "Bounded-input differences: more than 10000 seats, sparse arrays, non-record seats, cyclic/deep payloads, custom object prototypes, accessors and prototype-pollution keys are rejected. Missing/nonnumeric comparison fields use the documented defaults; these are defensive extensions outside the well-formed upstream seat contract.",
+    "Upstream option defect: reserve.gateway.js:13-16 coerces values with Number and accepts any finite value greater than zero through 100. Thus a string such as 50, booleans, singleton arrays and 0.5 can become valid thresholds despite README.md:34 specifying 1-100. X034 explicitly requires numeric-only 1-100 with fallback 80; this implementation deliberately enforces that requirement without coercion.",
+    "Mixed resting account/key peers deliberately keep the upstream comparator behavior: unlike active seats, both share tier 2; comparisons between different seat kinds preserve listed order, while comparisons between like kinds may still use usage or weight/tokens. No extra subscription priority is imposed in tier 2.",
+    "No live upstream verification was performed; acceptance.realUpstream is NOT_RUN."
+  ]
+}

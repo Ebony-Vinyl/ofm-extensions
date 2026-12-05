@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-model-quota",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "模型剩余额度",
+  "description": "Independent historical token allowance estimator: minimum five-call rounds, median calibration, longest nested rate window, aggregate-credit replacement and exact account identity.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "rpc.mjs",
+    "host.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "page/view.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "model-quota",
+        "title": "模型剩余额度",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "quota.query"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Independent historical token allowance estimator: minimum five-call rounds, median calibration, longest nested rate window, aggregate-credit replacement and exact account identity.",
+  "tags": [
+    "page",
+    "owner-rpc",
+    "model-quota"
+  ],
+  "changelog": [
+    "Independent API3 page; actual product integration NOT_CONNECTED."
+  ],
+  "extensions": {
+    "sourcePackage": "@magpie-community/page-model-quota",
+    "ownerOnly": true,
+    "hostPort": "quotaReadModel",
+    "integration": "NOT_CONNECTED"
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "muse",
+  "version": "0.1.0",
+  "name": "Muse (Meta)",
+  "description": "Meta device-code OAuth and DCA key minting with text Responses streaming.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "host.mjs",
+    "protocol.mjs",
+    "runtime.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs",
+    "tests/sandbox-runner.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://auth.meta.com",
+      "https://api.meta.ai"
+    ],
+    "secrets": [
+      "accessToken",
+      "dcaToken",
+      "deviceCode"
+    ],
+    "storage": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "muse",
+        "name": "Muse (Meta)",
+        "operationKinds": [
+          "chat",
+          "responses"
+        ],
+        "models": [
+          {
+            "id": "muse/muse-wonder-1.0",
+            "upstreamId": "muse-wonder-1.0",
+            "providerId": "muse",
+            "name": "Muse Wonder 1.0",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-wonder-1.0-contributor",
+            "upstreamId": "muse-wonder-1.0-contributor",
+            "providerId": "muse",
+            "name": "Muse Wonder 1.0 (Contributor)",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-wonder-full-1.0",
+            "upstreamId": "muse-wonder-full-1.0",
+            "providerId": "muse",
+            "name": "Muse Wonder Full 1.0",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-wonder-full-1.0-contributor",
+            "upstreamId": "muse-wonder-full-1.0-contributor",
+            "providerId": "muse",
+            "name": "Muse Wonder Full 1.0 (Contributor)",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-spark-1.3",
+            "upstreamId": "muse-spark-1.3",
+            "providerId": "muse",
+            "name": "Muse Spark 1.3",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-spark-1.3-contributor",
+            "upstreamId": "muse-spark-1.3-contributor",
+            "providerId": "muse",
+            "name": "Muse Spark 1.3 (Contributor)",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-spark-1.2",
+            "upstreamId": "muse-spark-1.2",
+            "providerId": "muse",
+            "name": "Muse Spark 1.2",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-spark-1.2-contributor",
+            "upstreamId": "muse-spark-1.2-contributor",
+            "providerId": "muse",
+            "name": "Muse Spark 1.2 (Contributor)",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          },
+          {
+            "id": "muse/muse-spark-1.1",
+            "upstreamId": "muse-spark-1.1",
+            "providerId": "muse",
+            "name": "Muse Spark 1.1",
+            "wire": "openai-responses",
+            "operationKinds": [
+              "chat",
+              "responses"
+            ],
+            "contextWindow": null,
+            "maxOutput": null,
+            "tools": false,
+            "inputModalities": [
+              "text"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "source": {
+              "version": "0.1.14",
+              "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            }
+          }
+        ],
+        "requiredCapabilities": [],
+        "evidence": {
+          "version": "0.1.14",
+          "source": "Static review of magpie-muse-auth@0.1.14; live entitlement NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "authMethods": [
+          {
+            "id": "device",
+            "label": "Meta Muse device-code OAuth",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "dca-token",
+            "label": "Paste a Meta DCA token",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string",
+                  "format": "password",
+                  "minLength": 5
+                }
+              },
+              "required": [
+                "token"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "extensions": {
+          "realUpstream": "NOT_RUN",
+          "productionRegistration": "NOT_RUN",
+          "usage": "subscription_usage events only; account/revision-scoped volatile cache",
+          "tools": "not exposed; subscription namespace and attestation unverified",
+          "subscriptionTerms": "Upstream warns this external-client path may be restricted by Meta subscription terms or client attestation."
+        }
+      }
+    ]
+  },
+  "summary": "Independent Meta Muse text provider with device OAuth, key refresh and stream-derived allowance; real upstream NOT_RUN.",
+  "tags": [
+    "provider",
+    "meta",
+    "muse",
+    "oauth"
+  ],
+  "changelog": [
+    "0.1.0 Adds independently implemented API3 protocol and contract/VM regression fixtures."
+  ]
+}

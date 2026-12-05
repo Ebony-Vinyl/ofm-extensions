@@ -1,0 +1,384 @@
+{
+  "id": "page-usage-board",
+  "taskId": "X068",
+  "pageId": "usage-board",
+  "prefix": "USAGE_BOARD",
+  "factory": "createUsageBoardHostServices",
+  "port": "usageBoardReadModel",
+  "method": "board.query",
+  "input": {
+    "period": "7d"
+  },
+  "raw": {
+    "asOf": 1000,
+    "timeZone": "UTC",
+    "range": {
+      "from": 0,
+      "to": 1000
+    },
+    "gateway": {
+      "calls": 2,
+      "errors": 1,
+      "input": null,
+      "output": 20,
+      "cacheRead": 30,
+      "cacheWrite": 5,
+      "costs": [
+        {
+          "currency": "USD",
+          "amount": 1
+        },
+        {
+          "currency": "CNY",
+          "amount": 2
+        }
+      ]
+    },
+    "providers": [
+      {
+        "id": "provider-a",
+        "calls": 1,
+        "input": 90,
+        "output": 10,
+        "cacheRead": 20,
+        "cacheWrite": 0
+      }
+    ],
+    "days": [
+      {
+        "day": "2026-11-29",
+        "providerId": "provider-a",
+        "tokens": 100
+      }
+    ],
+    "hourly": [
+      {
+        "at": 0,
+        "input": 70,
+        "cacheRead": 30
+      }
+    ],
+    "quotas": [
+      {
+        "subscriptionId": "subscription-a",
+        "accountId": "account-a",
+        "label": "Monthly",
+        "providerId": "provider-a",
+        "used": null,
+        "limit": 100,
+        "unit": "credits",
+        "resetsAt": null
+      }
+    ],
+    "remote": {
+      "state": "disabled"
+    }
+  },
+  "samples": [
+    {
+      "name": "gateway ledger and attribution stay separate",
+      "raw": {
+        "asOf": 1000,
+        "timeZone": "UTC",
+        "range": {
+          "from": 0,
+          "to": 1000
+        },
+        "gateway": {
+          "calls": 2,
+          "errors": 1,
+          "input": null,
+          "output": 20,
+          "cacheRead": 30,
+          "cacheWrite": 5,
+          "costs": [
+            {
+              "currency": "USD",
+              "amount": 1
+            },
+            {
+              "currency": "CNY",
+              "amount": 2
+            }
+          ]
+        },
+        "providers": [
+          {
+            "id": "provider-a",
+            "calls": 1,
+            "input": 90,
+            "output": 10,
+            "cacheRead": 20,
+            "cacheWrite": 0
+          }
+        ],
+        "days": [
+          {
+            "day": "2026-11-29",
+            "providerId": "provider-a",
+            "tokens": 100
+          }
+        ],
+        "hourly": [
+          {
+            "at": 0,
+            "input": 70,
+            "cacheRead": 30
+          }
+        ],
+        "quotas": [
+          {
+            "subscriptionId": "subscription-a",
+            "accountId": "account-a",
+            "label": "Monthly",
+            "providerId": "provider-a",
+            "used": null,
+            "limit": 100,
+            "unit": "credits",
+            "resetsAt": null
+          }
+        ],
+        "remote": {
+          "state": "disabled"
+        }
+      },
+      "checks": [
+        {
+          "path": [
+            "gateway",
+            "calls"
+          ],
+          "value": 2
+        },
+        {
+          "path": [
+            "providers",
+            0,
+            "calls"
+          ],
+          "value": 1
+        },
+        {
+          "path": [
+            "gateway",
+            "input"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "quotas",
+            0,
+            "remaining"
+          ],
+          "value": null
+        },
+        {
+          "path": [
+            "quotas",
+            0,
+            "expiry"
+          ],
+          "value": "unknown"
+        },
+        {
+          "path": [
+            "remote",
+            "state"
+          ],
+          "value": "disabled"
+        },
+        {
+          "path": [
+            "gateway",
+            "costs",
+            0,
+            "currency"
+          ],
+          "value": "USD"
+        },
+        {
+          "path": [
+            "gateway",
+            "costs",
+            1,
+            "currency"
+          ],
+          "value": "CNY"
+        }
+      ]
+    },
+    {
+      "name": "failed remote source remains visible",
+      "raw": {
+        "asOf": 1000,
+        "timeZone": "UTC",
+        "range": {
+          "from": 0,
+          "to": 1000
+        },
+        "gateway": {
+          "calls": 2,
+          "errors": 1,
+          "input": null,
+          "output": 20,
+          "cacheRead": 30,
+          "cacheWrite": 5,
+          "costs": [
+            {
+              "currency": "USD",
+              "amount": 1
+            },
+            {
+              "currency": "CNY",
+              "amount": 2
+            }
+          ]
+        },
+        "providers": [
+          {
+            "id": "provider-a",
+            "calls": 1,
+            "input": 90,
+            "output": 10,
+            "cacheRead": 20,
+            "cacheWrite": 0
+          }
+        ],
+        "days": [
+          {
+            "day": "2026-11-29",
+            "providerId": "provider-a",
+            "tokens": 100
+          }
+        ],
+        "hourly": [
+          {
+            "at": 0,
+            "input": 70,
+            "cacheRead": 30
+          }
+        ],
+        "quotas": [
+          {
+            "subscriptionId": "subscription-a",
+            "accountId": "account-a",
+            "label": "Monthly",
+            "providerId": "provider-a",
+            "used": null,
+            "limit": 100,
+            "unit": "credits",
+            "resetsAt": null
+          }
+        ],
+        "remote": {
+          "state": "error"
+        }
+      },
+      "checks": [
+        {
+          "path": [
+            "remote",
+            "state"
+          ],
+          "value": "error"
+        }
+      ]
+    },
+    {
+      "name": "expiry uses supplied time",
+      "raw": {
+        "asOf": 1000,
+        "timeZone": "UTC",
+        "range": {
+          "from": 0,
+          "to": 1000
+        },
+        "gateway": {
+          "calls": 2,
+          "errors": 1,
+          "input": null,
+          "output": 20,
+          "cacheRead": 30,
+          "cacheWrite": 5,
+          "costs": [
+            {
+              "currency": "USD",
+              "amount": 1
+            },
+            {
+              "currency": "CNY",
+              "amount": 2
+            }
+          ]
+        },
+        "providers": [
+          {
+            "id": "provider-a",
+            "calls": 1,
+            "input": 90,
+            "output": 10,
+            "cacheRead": 20,
+            "cacheWrite": 0
+          }
+        ],
+        "days": [
+          {
+            "day": "2026-11-29",
+            "providerId": "provider-a",
+            "tokens": 100
+          }
+        ],
+        "hourly": [
+          {
+            "at": 0,
+            "input": 70,
+            "cacheRead": 30
+          }
+        ],
+        "quotas": [
+          {
+            "subscriptionId": "subscription-a",
+            "accountId": "account-a",
+            "label": "Monthly",
+            "providerId": "provider-a",
+            "used": 20,
+            "limit": 100,
+            "unit": "credits",
+            "resetsAt": 3601000
+          }
+        ],
+        "remote": {
+          "state": "disabled"
+        }
+      },
+      "checks": [
+        {
+          "path": [
+            "quotas",
+            0,
+            "expiry"
+          ],
+          "value": "urgent"
+        },
+        {
+          "path": [
+            "quotas",
+            0,
+            "remaining"
+          ],
+          "value": 80
+        }
+      ]
+    }
+  ],
+  "rejections": [
+    {
+      "name": "unbounded period rejected",
+      "method": "board.query",
+      "input": {
+        "period": "all"
+      }
+    }
+  ]
+}

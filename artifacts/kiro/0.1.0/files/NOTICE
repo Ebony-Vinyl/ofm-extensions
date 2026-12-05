@@ -1,0 +1,21 @@
+OFM Kiro native provider
+
+Independent API 3 implementation informed by the behavior of
+@magpie-community/opencode-kiro-auth 0.1.44 (MIT), from
+https://github.com/magpie-community/plugins/tree/main/packages/kiro .
+The exact reference npm archive SHA-256 is
+f4e6770254bf86cd58373a181c1fab2537424489689e6044b380dddae3efcded.
+No reference runtime, Magpie account database, private local credentials, or
+OpenCode adapter is bundled or read. Kiro/AWS/Google/GitHub names belong to
+their owners. This package is not affiliated with those providers.
+
+Implemented: social PKCE, Builder ID / Identity Center PKCE, explicit selected
+import and supplied session refresh, API-key control-plane operations, regional
+profile discovery, account-scoped live models and credit usage, native reasoning
+fields, text/image/tool history, binary AWS event-stream to OpenAI streaming.
+
+Acceptance: contract/mechanism fixtures only until actual host installation
+and a real authorized Kiro account run are performed. No private local
+credential discovery is supported. Region can be explicitly pinned; automatic
+cross-region quota failover, hosted search, encrypted reasoning replay and
+experimental CreateResponse routing are not claimed by this candidate.

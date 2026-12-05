@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "taskId": "X059",
+  "kind": "agent",
+  "upstream": {
+    "package": "magpie-vetta",
+    "version": "0.2.1",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-vetta/-/magpie-vetta-0.2.1.tgz",
+    "integrity": "sha512-B2ORGvd87xCqvNs8djOPe1hLxD8PZUzfJ6sHkbv7CIWYkmWatRqqoVBAo/P8H324PGubbMvdmCy1NfzmEeONYA==",
+    "shasum": "608dbaacc850e44034e1ece7400e2fd1076cbec8",
+    "repository": {
+      "url": "git+https://github.com/openvetta/magpie-vetta.git",
+      "type": "git"
+    },
+    "verification": {
+      "sha512": true,
+      "shasum": true
+    },
+    "evidenceDirectory": "D:/our free model/.ofm-task-data/wave1/agent-vetta/",
+    "archive": "archive-uMdbPp/upstream.tgz",
+    "extracted": "extracted-apyy8Y/package",
+    "reviewedFiles": [
+      "dist/index.js"
+    ]
+  },
+  "implementation": {
+    "independent": true,
+    "runtimeImportsUpstream": false,
+    "configurationMapping": "Vetta writes providers.ofm in ~/.vetta/agent/models.json. Transform supplied metadata, clamp output to known context, filter none/off reasoning levels, convert known per-token prices to per-million prices, and deduplicate routing groups. source=magpie is only the documented Vetta 0.6.27+ read-only ownership compatibility marker; no Magpie runtime is required. Restore the owned provider unit, preserving other providers.",
+    "requiredPort": "ofm-vetta-configuration/1",
+    "production": "NOT_CONNECTED"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "上游仅含外部应用配置接入逻辑，无会话协议；实际配置写入需宿主提供原生配置端口",
+    "Production configuration port is NOT_CONNECTED; no private files, credentials or upstream application have been accessed.",
+    "No chat/model execution, tools, filesystem watchers or background synchronizer. Quota and usage remain unknown.",
+    "No limits, prices or model capabilities are inferred from upstream defaults; only supplied metadata is mapped.",
+    "Native port must supply authorization, account-private recovery journals, idempotency, cross-instance target locks, symlink/ACL checks, revision/conflict checks and atomic cancellable writes.",
+    "Vetta writes providers.ofm in ~/.vetta/agent/models.json. Transform supplied metadata, clamp output to known context, filter none/off reasoning levels, convert known per-token prices to per-million prices, and deduplicate routing groups. source=magpie is only the documented Vetta 0.6.27+ read-only ownership compatibility marker; no Magpie runtime is required. Restore the owned provider unit, preserving other providers."
+  ]
+}

@@ -1,0 +1,599 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "qoder",
+  "version": "0.1.0",
+  "name": "Qoder and QwenWork",
+  "description": "Independent Qoder, Qoder CN, Teams and QwenWork subscriptions, device/PAT authentication, live models and COSY streaming.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "LICENSE-CLIProxyAPI",
+    "LICENSE-Channel-Pack",
+    "NOTICE",
+    "crypto.mjs",
+    "host-registration.json",
+    "host.mjs",
+    "legacy-import.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "qoder-auth-wasm.wasm",
+    "source.json",
+    "stream.mjs",
+    "tests/contract.test.mjs",
+    "tests/legacy-import.test.mjs",
+    "wasm.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://qoder.com",
+      "https://openapi.qoder.sh",
+      "https://api3.qoder.sh",
+      "https://qoder.cn",
+      "https://openapi.qoder.com.cn",
+      "https://gateway.qoder.com.cn",
+      "https://qoder.com.cn",
+      "https://gateway.qwenwork.cn"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "deviceToken",
+      "deviceRefresh",
+      "usageToken",
+      "machineId",
+      "machineToken",
+      "userId",
+      "pat",
+      "accountData"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "qoder",
+        "name": "Qoder",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "qoder-device",
+            "label": "Sign in to Qoder",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qoder-pat",
+            "label": "Sign in with a Personal Access Token",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "pat": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pat"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qoder-import",
+            "label": "Import explicitly supplied session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deviceToken": {
+                  "type": "string"
+                },
+                "deviceRefresh": {
+                  "type": "string"
+                },
+                "machineId": {
+                  "type": "string"
+                },
+                "organizationId": {
+                  "type": "string"
+                },
+                "organizationName": {
+                  "type": "string"
+                },
+                "machineToken": {
+                  "type": "string"
+                },
+                "machineType": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Claim daily credits",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "claim-campaign-benefit"
+            ]
+          }
+        ],
+        "evidence": {
+          "version": "0.2.79",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "experimentalEnterpriseOrigin": false
+        }
+      },
+      {
+        "id": "qoder-cn",
+        "name": "Qoder CN",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "qoder-cn-device",
+            "label": "Sign in to Qoder CN",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qoder-cn-pat",
+            "label": "Sign in with a Personal Access Token",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "pat": {
+                  "type": "string"
+                },
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pat"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qoder-cn-import",
+            "label": "Import explicitly supplied session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deviceToken": {
+                  "type": "string"
+                },
+                "deviceRefresh": {
+                  "type": "string"
+                },
+                "machineId": {
+                  "type": "string"
+                },
+                "organizationId": {
+                  "type": "string"
+                },
+                "organizationName": {
+                  "type": "string"
+                },
+                "machineToken": {
+                  "type": "string"
+                },
+                "machineType": {
+                  "type": "string"
+                },
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Claim daily credits",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "claim-campaign-benefit"
+            ]
+          }
+        ],
+        "evidence": {
+          "version": "0.2.79",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "experimentalEnterpriseOrigin": false
+        }
+      },
+      {
+        "id": "qoder-team",
+        "name": "Qoder Teams",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "qoder-team-device",
+            "label": "Sign in to Qoder Teams",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qoder-team-pat",
+            "label": "Sign in with a Personal Access Token",
+            "kind": "api-key",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "pat": {
+                  "type": "string"
+                },
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "pat"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qoder-team-import",
+            "label": "Import explicitly supplied session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deviceToken": {
+                  "type": "string"
+                },
+                "deviceRefresh": {
+                  "type": "string"
+                },
+                "machineId": {
+                  "type": "string"
+                },
+                "organizationId": {
+                  "type": "string"
+                },
+                "organizationName": {
+                  "type": "string"
+                },
+                "machineToken": {
+                  "type": "string"
+                },
+                "machineType": {
+                  "type": "string"
+                },
+                "instance": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Claim daily credits",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "claim-campaign-benefit"
+            ]
+          }
+        ],
+        "evidence": {
+          "version": "0.2.79",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "experimentalEnterpriseOrigin": false
+        }
+      },
+      {
+        "id": "qwenwork",
+        "name": "QwenWork",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "qwenwork-device",
+            "label": "Sign in to QwenWork",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qwenwork-import",
+            "label": "Import explicitly supplied session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deviceToken": {
+                  "type": "string"
+                },
+                "deviceRefresh": {
+                  "type": "string"
+                },
+                "machineId": {
+                  "type": "string"
+                },
+                "organizationId": {
+                  "type": "string"
+                },
+                "organizationName": {
+                  "type": "string"
+                },
+                "machineToken": {
+                  "type": "string"
+                },
+                "machineType": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.79",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "experimentalEnterpriseOrigin": false
+        }
+      },
+      {
+        "id": "qwenwork-enterprise",
+        "name": "QwenWork Enterprise",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "qwenwork-enterprise-device",
+            "label": "Sign in to QwenWork Enterprise",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "origin": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "origin"
+              ],
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qwenwork-enterprise-import",
+            "label": "Import explicitly supplied session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deviceToken": {
+                  "type": "string"
+                },
+                "deviceRefresh": {
+                  "type": "string"
+                },
+                "machineId": {
+                  "type": "string"
+                },
+                "organizationId": {
+                  "type": "string"
+                },
+                "organizationName": {
+                  "type": "string"
+                },
+                "machineToken": {
+                  "type": "string"
+                },
+                "machineType": {
+                  "type": "string"
+                },
+                "origin": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.79",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "experimentalEnterpriseOrigin": true
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "retainedAssets": [
+      {
+        "path": "qoder-auth-wasm.wasm",
+        "sha256": "6419471effa631519def7797d76d7ede38b9fcfa9a83c2148c8ef5d43355b43d",
+        "source": "OFM retained designated Qoder asset"
+      }
+    ]
+  }
+}

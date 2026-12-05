@@ -1,0 +1,62 @@
+{
+  "taskId": "X068",
+  "upstream": {
+    "package": "@magpie-community/page-usage-board",
+    "version": "0.1.2",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/page-usage-board",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "reviewedFiles": [
+      "package.json",
+      "docs/data-semantics.md",
+      "test/aggregate.test.mjs"
+    ]
+  },
+  "implementation": "Independent source-informed reimplementation, not a clean-room claim. No upstream code, runtime, bundle, icon or data is copied or imported. Owner-only quota expiry cards, daily and 24-hour token/cache charts and provider totals, keeping gateway accounting separate from optional remote attribution.",
+  "hostContract": {
+    "factory": "createUsageBoardHostServices({usageBoardReadModel,timeoutMs?})",
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?})",
+    "data": "query({period:today|7d|30d}) -> asOf/timeZone/range/gateway(calls,errors,input,output,cacheRead,cacheWrite,costs:[currency,amount])/providers(id,calls,input,output,cacheRead,cacheWrite)/days(day,providerId,tokens)/hourly(at,input,cacheRead)/quotas(subscriptionId,accountId,label,providerId,used,limit,unit,resetsAt)/remote(state:disabled|ready|error|unknown). Nullable counts remain null; range.to equals asOf.",
+    "fixture": "tests/fixtures.json is an executable synthetic DTO example, never real upstream evidence.",
+    "errors": "Missing ports fail closed. Stable prefixed safe errors; dispatched mutations with unconfirmed outcomes are OUTCOME_UNKNOWN, never automatically retried. Explicit CONFLICT/NOT_FOUND/TARGET_DENIED may be reported by the port. Calls have abort/timeout/cleanup; the application owns the injected port."
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-provided provenance value; no network access in this turn.",
+    "sourceTreeSha256": "e36b5e46a89642c17ae2fa078af88a336bace6e2ecf1a477ca2ea38d8f2d3a69",
+    "digestFormat": "sha256(JSON.stringify(path-sorted [{path,bytes,sha256}]))",
+    "sourceFileCount": 21,
+    "reviewedInventory": [
+      {
+        "path": "docs/data-semantics.md",
+        "bytes": 3251,
+        "sha256": "71b229ab00e396e82909112db09a9794f8f169486740ccab2cf35f2b30244154"
+      },
+      {
+        "path": "package.json",
+        "bytes": 3483,
+        "sha256": "ac2f0657fb2e9976a38752c212f392af8ac6167ad1781564cba536c7d57c8872"
+      },
+      {
+        "path": "test/aggregate.test.mjs",
+        "bytes": 2308,
+        "sha256": "2d4a9364874b3c4767128b8bcaad1edc78020a992bcf76c060af6fed4e679e9a"
+      }
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_CONNECTED",
+    "privateFiles": "NOT_READ"
+  },
+  "gaps": [
+    "No private ledger/config/vault or remote URL is opened. Host handles caller filtering, probe removal and authorized optional remote aggregation.",
+    "Stable subscription/account identities must already be canonical and unique. No display-name deduplication or alias guessing.",
+    "No raw-request account drilldown, heatmap, TTFT remote panel or ECharts dependency. Costs remain separate by currency and are host accounting, not actual payments.",
+    "Package-only task: no SDK, production factory registry, default bundle or market entry changes. Real browser visual/product lifecycle acceptance NOT_RUN."
+  ]
+}

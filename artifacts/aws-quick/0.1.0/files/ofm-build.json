@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "codec.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "tests/contract.test.mjs"
+  ],
+  "licenseFiles": [
+    "LICENSE"
+  ],
+  "noticeFiles": [
+    "NOTICE.md"
+  ]
+}

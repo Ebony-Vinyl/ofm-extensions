@@ -1,0 +1,250 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "trae",
+  "version": "0.1.0",
+  "name": "Trae",
+  "description": "Trae CN and Global account authentication, live models, SOLO streaming and account maintenance.",
+  "author": "OFM contributors",
+  "license": "MIT",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "host-registration.json",
+    "host.mjs",
+    "legacy-import.mjs",
+    "main.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "stream.mjs",
+    "tests/contract.test.mjs",
+    "tests/legacy-import.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://www.trae.cn",
+      "https://api.trae.cn",
+      "https://trae-api-cn.mchost.guru",
+      "https://console.enterprise.trae.cn",
+      "https://www.trae.ai",
+      "https://growsg-normal.trae.ai",
+      "https://coresg-normal.trae.ai",
+      "https://coreva-normal.trae.ai",
+      "https://api-sg-central.trae.ai",
+      "https://api-us-east.trae.ai",
+      "https://console.enterprise.trae.ai"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "devicePrivateKey",
+      "devicePublicKey",
+      "deviceId",
+      "machineId",
+      "userId",
+      "accountData"
+    ],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "providers": [
+      {
+        "id": "trae-cn",
+        "name": "Trae CN",
+        "regions": [
+          "CN"
+        ],
+        "plans": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "trae-cn-browser",
+            "label": "Trae CN personal browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "trae-cn-enterprise-browser",
+            "label": "Trae CN enterprise browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "trae-cn-import",
+            "label": "Import explicitly supplied Trae session",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "enum": [
+                    "CN",
+                    "SG",
+                    "US"
+                  ]
+                },
+                "enterprise": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [
+          {
+            "id": "checkin",
+            "label": "Daily check-in",
+            "kind": "checkin",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            },
+            "outputSchema": {
+              "type": "object"
+            },
+            "idempotent": true,
+            "reentrant": false,
+            "sideEffects": [
+              "claim-daily-credits"
+            ]
+          }
+        ],
+        "evidence": {
+          "version": "0.2.60",
+          "source": "npm:@magpie-community/opencode-trae-auth@0.2.60",
+          "verifiedAt": null
+        }
+      },
+      {
+        "id": "trae-global",
+        "name": "Trae Global",
+        "regions": [
+          "SG",
+          "US"
+        ],
+        "plans": [
+          "Free",
+          "Pro",
+          "Enterprise"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "trae-global-browser",
+            "label": "Trae Global personal browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "trae-global-enterprise-browser",
+            "label": "Trae Global enterprise browser sign-in",
+            "kind": "browser",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "trae-global-import",
+            "label": "Import explicitly supplied Trae session",
+            "kind": "manual",
+            "resumable": false,
+            "expiresInMs": 600000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string",
+                  "enum": [
+                    "CN",
+                    "SG",
+                    "US"
+                  ]
+                },
+                "enterprise": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.60",
+          "source": "npm:@magpie-community/opencode-trae-auth@0.2.60",
+          "verifiedAt": null
+        }
+      }
+    ]
+  }
+}

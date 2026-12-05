@@ -1,0 +1,25 @@
+{
+  "upstream": {
+    "package": "@magpie-community/tools-calc",
+    "version": "0.1.0",
+    "tarball": "https://registry.npmjs.org/@magpie-community/tools-calc/-/tools-calc-0.1.0.tgz",
+    "license": "MIT",
+    "integrity": "sha512-9qTkmGQcckIfnQSXMxAJsL7L2hvBCJ+eBhMCrOqKnR88EPSS8QiiRgCJJAABX78jSnlAXFsbnjXre+vILz5B0w==",
+    "shasum": "a036123ae9e466ce4221d157be8eae5f0d76a7c5"
+  },
+  "verification": {
+    "sha512": "VERIFIED",
+    "shasum": "VERIFIED"
+  },
+  "implementation": "Independent implementation. No upstream runtime dependency or import.",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Production factory/bundle/market integration is outside this package-only task and is NOT_RUN.",
+    "Safety budgets intentionally restrict expression length to 4096 characters, rational parts to 4096 digits, recursion to 96 and factorial to 1000.",
+    "Ambiguous/nonexistent IANA wall times are rejected; specify an explicit ISO offset. IANA data is supplied by host Intl.",
+    "No approximate transcendental functions or radians are claimed.",
+    "Local request.prepare returns an honest local plan, not an HTTP PreparedRequest. Quota is unknown, not zero."
+  ]
+}

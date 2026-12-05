@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "packageId": "grok",
+  "taskId": "C016",
+  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "reference": {
+    "package": "@magpie-community/opencode-grok-auth",
+    "version": "0.2.8",
+    "license": "MIT",
+    "archiveSha256": "331de2234151da9c4dfe3f445f9540b47935f99c48001ec5f543327fa46b5b96",
+    "integrity": "sha512-0hDd6pFlqHETXOkX8l0WgNSLeOwaBJOJU0Z9PRMQ77Dew0IEAeWHOkwXmo7nAm0ibgbWDnOgMOjACbSTdtNHPg=="
+  },
+  "implementation": "Independent OFM worker and trusted host, no upstream runtime imports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "helper": "NOT_READY"
+  },
+  "gaps": [
+    "Automatic force-renew and retry after an early 401",
+    "Rate-limit response-header persistence",
+    "Automatic helper-version probing",
+    "Hosted image/tool resource presentation",
+    "Existing OpenAI HTTP audio route integration"
+  ]
+}

@@ -1,0 +1,17 @@
+import { fail } from './protocol.mjs'
+export async function* anthropicEvents(source, signal) {
+  const decoder = new TextDecoder('utf-8', { fatal: true }); let buffer = '', data = [], terminal, seen = false, tools = false, count = 0; const tokens = {}
+  const frame = raw => { if (!raw || raw === '[DONE]') return []; let value; try { value = JSON.parse(raw) } catch { fail('MINIMAX_INVALID_STREAM_JSON', 502) }; const out = [], text = (type, value) => { if (typeof value === 'string' && value) { seen = true; out.push({ type, payload: { text: value } }) } }
+    if (value.type === 'error' || value.error) { const message = JSON.stringify(value.error ?? {}), quota = /insufficient|balance|credit|quota|exhaust|limit|余额|积分|额度|不足|用完|上限/i.test(message); fail(quota ? 'MINIMAX_QUOTA' : 'MINIMAX_STREAM_FAILED', quota ? 429 : 502) }
+    if (value.type === 'message_start') Object.assign(tokens, { inputTokens: value.message?.usage?.input_tokens ?? 0, cacheReadTokens: value.message?.usage?.cache_read_input_tokens ?? 0, cacheWriteTokens: value.message?.usage?.cache_creation_input_tokens ?? 0 })
+    if (value.type === 'content_block_start') { const block = value.content_block; if (block?.type === 'tool_use') { seen = tools = true; out.push({ type: 'tool-call', payload: { index: value.index ?? 0, toolId: block.id, name: block.name, fragment: block.input && Object.keys(block.input).length ? JSON.stringify(block.input) : '' } }) }; if (block?.type === 'text') text('text', block.text); if (block?.type === 'thinking') text('reasoning', block.thinking) }
+    if (value.type === 'content_block_delta') { text('text', value.delta?.text); text('reasoning', value.delta?.thinking); if (value.delta?.type === 'input_json_delta') out.push({ type: 'tool-call', payload: { index: value.index ?? 0, fragment: value.delta.partial_json ?? '' } }); if (value.delta?.type === 'signature_delta') out.push({ type: 'progress', payload: { reasoningSignature: value.delta.signature, index: value.index ?? 0 } }) }
+    if (value.type === 'message_delta') { if (value.usage?.output_tokens !== undefined) tokens.outputTokens = value.usage.output_tokens; if (value.delta?.stop_reason) terminal = { reason: value.delta.stop_reason === 'tool_use' ? 'tool_calls' : value.delta.stop_reason === 'max_tokens' ? 'length' : 'stop' } }
+    if (value.type === 'message_stop' && !terminal) terminal = { reason: tools ? 'tool_calls' : 'stop' }
+    return out
+  }
+  const line = value => { if (value.startsWith('data:')) { data.push(value.slice(5).trimStart()); return [] }; if (!value.trim() && data.length) { const raw = data.join('\n'); data = []; return frame(raw) }; return [] }
+  for await (const chunk of source) { if (signal?.aborted) fail('CANCELLED'); buffer += decoder.decode(chunk, { stream: true }); if (buffer.length > 4 * 1024 * 1024) fail('MINIMAX_FRAME_TOO_LARGE'); let at; while ((at = buffer.indexOf('\n')) >= 0) { if (++count > 1000000) fail('MINIMAX_TOO_MANY_FRAMES'); yield* line(buffer.slice(0, at).replace(/\r$/, '')); buffer = buffer.slice(at + 1) } }
+  buffer += decoder.decode(); if (buffer) yield* line(buffer); if (data.length) yield* frame(data.join('\n')); if (signal?.aborted) fail('CANCELLED'); if (!terminal) fail('MINIMAX_STREAM_TRUNCATED', 502); if (!seen && !Object.keys(tokens).length) fail('MINIMAX_STREAM_EMPTY', 502)
+  yield { type: 'tokens', tokens }; yield { type: 'finish', reason: terminal.reason }
+}

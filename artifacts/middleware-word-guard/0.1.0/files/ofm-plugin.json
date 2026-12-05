@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "apiVersion": "3.0.0",
+  "id": "middleware-word-guard",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Word Guard",
+  "description": "Rejects or masks case-insensitive sensitive words and patterns in user-owned Chat, Anthropic, Responses and Gemini text, with optional whole and streamed reply masking.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": ["ofm-plugin.json", "ofm-build.json", "main.mjs", "protocol.mjs", "host.mjs", "source.json", "LICENSE", "NOTICE.md", "tests/contract.test.mjs"],
+  "permissions": {"network": [], "secrets": [], "storage": false},
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [
+    {"key": "words", "type": "text", "label": "Sensitive words (JSON array)", "description": "A JSON array of literal words. Matching ignores case and trims surrounding whitespace. Programmatic configuration also accepts arrays.", "default": "[]"},
+    {"key": "patterns", "type": "text", "label": "Patterns (JSON array)", "description": "A JSON array of trusted JavaScript regular-expression fragments, matched ignoring case. Invalid expressions are rejected.", "default": "[]"},
+    {"key": "action", "type": "select", "label": "Action", "options": ["reject", "mask"], "default": "reject"},
+    {"key": "check", "type": "select", "label": "User messages to check", "options": ["last", "all"], "default": "last"},
+    {"key": "mask", "type": "text", "label": "Replacement string", "description": "Uses JavaScript replacement-string semantics, including captures.", "default": "***"},
+    {"key": "replies", "type": "toggle", "label": "Also mask reply text", "description": "Only active in mask mode for successful responses. Split words across streamed events are not combined.", "default": false},
+    {"key": "message", "type": "text", "label": "Custom rejection message", "default": ""}
+  ],
+  "contributes": {"enhancements": [
+    {"id": "guard", "event": "messages", "priority": 0, "errorPolicy": "fail-closed", "cancellable": false},
+    {"id": "mask-replies", "event": "response", "priority": 0, "errorPolicy": "fail-closed", "cancellable": false}
+  ]},
+  "summary": "Independent local API3 word guard; never searches system prompts, tool results or tool calls for request matches, and has no network or provider surface.",
+  "tags": ["middleware", "guardrails", "sensitive-words", "masking"],
+  "changelog": ["0.1.0 Independent immutable text-path filtering with literal words, regex fragments, reply masking, bounded payload validation and sandbox coverage."],
+  "extensions": {"taskId": "X012", "hookPhases": {"guard": ["request"], "mask-replies": ["response", "stream", "cleanup"]}, "hookTimeouts": {"guard": 1000, "mask-replies": 1000}, "acceptance": {"realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN"}}
+}

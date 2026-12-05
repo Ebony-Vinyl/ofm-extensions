@@ -1,0 +1,30 @@
+{
+  "upstream": {
+    "package": "magpie-search-mix",
+    "version": "0.2.0",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-search-mix/-/magpie-search-mix-0.2.0.tgz",
+    "integrity": "sha512-a7O08/hrFcUOQbSJ5ukxwPlr6a1IONbla5KtArdlW1aJCAuaiaxr8xohULyoTNpcOZmSa/Mdrf9oE6pZFN/JBw==",
+    "shasum": "4bbd3a9d7f89edcb832c4fe7cc79e19dd2fb37d2",
+    "verification": {
+      "sha512": true,
+      "shasum": true
+    }
+  },
+  "taskId": "X037",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED.",
+    "Real upstream behavior NOT_RUN.",
+    "Upstream is configuration-ingress only; actual writes require a native host port."
+  ]
+}

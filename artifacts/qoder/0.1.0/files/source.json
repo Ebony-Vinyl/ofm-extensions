@@ -1,0 +1,43 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-qoder-auth",
+    "version": "0.2.79",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
+  },
+  "taskId": "C012",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+  ],
+  "thirdPartyBinaries": [
+    {
+      "file": "qoder-auth-wasm.wasm",
+      "sha256": "6419471effa631519def7797d76d7ede38b9fcfa9a83c2148c8ef5d43355b43d",
+      "bytes": 298606,
+      "origin": "OFM vendor/channel-pack/src/qoder-auth-wasm.wasm",
+      "license": "UNRESOLVED",
+      "redistributionBasis": "NOT_CLEARED",
+      "note": "Retained at the owner’s direction; the redistribution basis for this binary has not been established. Not covered by this package's MIT grant."
+    }
+  ]
+}

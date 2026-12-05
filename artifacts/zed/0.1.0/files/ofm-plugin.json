@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 3, "providerApi": 3, "id": "zed", "version": "0.1.0", "kind": "provider", "name": "Zed", "description": "Zed browser sign-in, organization-aware account models and native four-family cloud inference.", "author": "OFM Extensions maintainers", "license": "MIT", "main": "main.mjs",
+  "files": ["main.mjs", "protocol.mjs", "normalize.mjs", "wire-input.mjs", "host.mjs", "stream.mjs", "LICENSE", "NOTICE.md", "source.json"],
+  "permissions": { "network": ["https://zed.dev", "https://cloud.zed.dev"], "secrets": ["accessToken", "userId", "systemId", "organizationId", "plan", "modelToken"], "storage": false }, "requires": ["private-provider-services"],
+  "contributes": { "providers": [{ "id": "zed", "name": "Zed", "regions": ["global"], "plans": ["Free", "Pro", "Pro Trial", "Student", "Business", "VIP"], "operationKinds": ["chat", "messages", "responses"], "authMethods": [
+    { "id": "browser", "label": "Sign in with Zed", "kind": "browser", "resumable": false, "expiresInMs": 600000, "inputSchema": { "type": "object", "properties": {}, "additionalProperties": false } },
+    { "id": "manual-import", "label": "Import explicitly supplied Zed sign-in", "kind": "manual", "resumable": true, "inputSchema": { "type": "object", "properties": { "accessToken": { "type": "string", "format": "password" }, "userId": { "type": "string" }, "systemId": { "type": "string" }, "organizationId": { "type": "string" } }, "required": ["accessToken", "userId"], "additionalProperties": false } }
+  ], "actions": [], "evidence": { "version": "0.1.19", "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/zed", "verifiedAt": null } }] },
+  "extensions": { "sourcePackage": "@magpie-community/opencode-zed-auth", "verification": "synthetic mechanisms only; real Zed NOT_RUN" }
+}

@@ -1,0 +1,419 @@
+{
+  "upstream": {
+    "package": "@magpie-community/page-chat",
+    "version": "0.1.15",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/chat/",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "verified": {
+      "sha512": false,
+      "sha1": false
+    },
+    "sourceTreeSha256": "cb3a2f2f82802021e910ca0e6329013ab9d835de6ea2079b5a9fca9c1cf4983a",
+    "inventory": [
+      {
+        "path": "assets/icon.svg",
+        "bytes": 415,
+        "sha256": "8cc8d9f0b8b2a697961999d4dccb790a037bb6ce3acc006e3df69bd008f9b8e0"
+      },
+      {
+        "path": "chat/app.js",
+        "bytes": 112238,
+        "sha256": "ca5cea9d2af62924205fdff3b11596457e4d9f505f9a88d5389f93c4419f1f92"
+      },
+      {
+        "path": "chat/epub-reader.js",
+        "bytes": 12217,
+        "sha256": "531f304689a0205ae61ed33aba48db9b51d0cdabcb39c2c062d48d4f2f8dd01a"
+      },
+      {
+        "path": "chat/icons/models/anthropic.svg",
+        "bytes": 368,
+        "sha256": "e833fdfa7e7187a86a05b870925067556a506dcd4239089aed73e1e58c9366a3"
+      },
+      {
+        "path": "chat/icons/models/baichuan.svg",
+        "bytes": 571,
+        "sha256": "7d49311206402734850ed9dc112759780429bb363dcee31eccb5a92f428532a6"
+      },
+      {
+        "path": "chat/icons/models/baidu.svg",
+        "bytes": 1384,
+        "sha256": "1059750a2069aec6080ff48732931e87a99bd3d22db3e8471cebe255b6014b75"
+      },
+      {
+        "path": "chat/icons/models/bytedance.svg",
+        "bytes": 953,
+        "sha256": "3d37647be262c79b044e293bb1a4993202537e9f9ffdbd2bbe7e9fc5378d1005"
+      },
+      {
+        "path": "chat/icons/models/claude.svg",
+        "bytes": 1701,
+        "sha256": "365a70a7eb3956d9b9a96086058ebe04e1dbd8e291a756ad964e8a283fbd6d38"
+      },
+      {
+        "path": "chat/icons/models/cohere.svg",
+        "bytes": 769,
+        "sha256": "84d0ee3cbe66f030e5a18cb2c86da9166ab2137c7a98781693bb1fbf31e392b9"
+      },
+      {
+        "path": "chat/icons/models/deepseek.svg",
+        "bytes": 2164,
+        "sha256": "deba5f98a5c1796e20fcac3149bcd7eb8a32f0bdd04d048819400b1f28bd1439"
+      },
+      {
+        "path": "chat/icons/models/google.svg",
+        "bytes": 920,
+        "sha256": "4e6aa8892ef15a6b431f40f2c9045979bf7e2357524e7bbb89b353cf4f32a5ac"
+      },
+      {
+        "path": "chat/icons/models/grok.svg",
+        "bytes": 756,
+        "sha256": "9175fc90c22655160231976c849f25a03b888d7cc0e04c5f1b987b659bb07c95"
+      },
+      {
+        "path": "chat/icons/models/groq.svg",
+        "bytes": 568,
+        "sha256": "078d5cf6e7a54905040c15ddacf5ea33c13042fe7739e820cedc2096e4406651"
+      },
+      {
+        "path": "chat/icons/models/kimi.svg",
+        "bytes": 786,
+        "sha256": "ed08131b46acf70e6e2144eceb775e74098b58ea65fa21eaee04be7b05cfe63b"
+      },
+      {
+        "path": "chat/icons/models/meta.svg",
+        "bytes": 6022,
+        "sha256": "adf9f2c1a646ccd3a37ca8c2e7e5985d64630cd633f4b95fba393d1d44e0578c"
+      },
+      {
+        "path": "chat/icons/models/microsoft.svg",
+        "bytes": 399,
+        "sha256": "5cfb0ffa3231313c2968b5e3fedfcce8e2e96c61bde4572384c3889a77a80350"
+      },
+      {
+        "path": "chat/icons/models/minimax.svg",
+        "bytes": 1570,
+        "sha256": "7f7187fa6d9b341ac5f22f6c5a970523afb439dc45566d64eb4f4b9b604d6b01"
+      },
+      {
+        "path": "chat/icons/models/mistral.svg",
+        "bytes": 655,
+        "sha256": "722f74b289d95486b43662fe24fa883b333701296f618406cd0ed502299170b6"
+      },
+      {
+        "path": "chat/icons/models/moonshot.svg",
+        "bytes": 4028,
+        "sha256": "435f41b74e6a87639b6bf860e9628f20cbe7d6229bece412d548f4cea3081852"
+      },
+      {
+        "path": "chat/icons/models/NOTICE",
+        "bytes": 1222,
+        "sha256": "42470f3de153924c02850c44245950eb4f3e2ccaece558e22ac7bf480b11e4eb"
+      },
+      {
+        "path": "chat/icons/models/nvidia.svg",
+        "bytes": 1025,
+        "sha256": "8c941e4eb8b782eccaaea1240c059d20be33ab8eda28d7c9ed9b53ac802fe683"
+      },
+      {
+        "path": "chat/icons/models/openai.svg",
+        "bytes": 1687,
+        "sha256": "a595df6b423920c67a7f8f73c063e4bfb72d415948097b6cac063a2366bb5186"
+      },
+      {
+        "path": "chat/icons/models/qwen.svg",
+        "bytes": 1016,
+        "sha256": "a158a0e3ed5b541e4f91384ece02c3acf0a0d81b7b11a46d77bafb248b09e32c"
+      },
+      {
+        "path": "chat/icons/models/sensenova.svg",
+        "bytes": 1559,
+        "sha256": "bd2e0f8e310ff6a5edcc56a85560221923262767ba76b660a193f45c40c123fa"
+      },
+      {
+        "path": "chat/icons/models/xai.svg",
+        "bytes": 372,
+        "sha256": "89eb7de9f0d02a41cfecd9109e253d7fd3529e27467dee4254faa67f3ac21451"
+      },
+      {
+        "path": "chat/icons/models/xiaomimimo.svg",
+        "bytes": 2544,
+        "sha256": "b04ad7dad52af2212c4567daf0ee6856f2c4625c92c680a27f9880295d558b71"
+      },
+      {
+        "path": "chat/icons/models/yi.svg",
+        "bytes": 786,
+        "sha256": "d78b1ce0eeb7a7d1a6132785dfa0218be48d6d1ccd3751ca3f9240a2e3b38756"
+      },
+      {
+        "path": "chat/icons/models/zhipu.svg",
+        "bytes": 3597,
+        "sha256": "8174e65ff71647d5c705c920c953a82bd723d9e3e42887bdd4ffc9dfe51207a0"
+      },
+      {
+        "path": "chat/index.html",
+        "bytes": 10514,
+        "sha256": "223b58c8179f250d1258f4a5c2b72b0287301850a2b900ccb2ee12530764e7f8"
+      },
+      {
+        "path": "chat/style.css",
+        "bytes": 41044,
+        "sha256": "b4215d8d54ed4e71878168264b33c982817da4e33aa0905777355af7c6032de1"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_AMS-Regular.woff2",
+        "bytes": 28076,
+        "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Caligraphic-Bold.woff2",
+        "bytes": 6912,
+        "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Caligraphic-Regular.woff2",
+        "bytes": 6908,
+        "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Fraktur-Bold.woff2",
+        "bytes": 11348,
+        "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Fraktur-Regular.woff2",
+        "bytes": 11316,
+        "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Main-Bold.woff2",
+        "bytes": 25324,
+        "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Main-BoldItalic.woff2",
+        "bytes": 16780,
+        "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Main-Italic.woff2",
+        "bytes": 16988,
+        "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Main-Regular.woff2",
+        "bytes": 26272,
+        "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Math-BoldItalic.woff2",
+        "bytes": 16400,
+        "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Math-Italic.woff2",
+        "bytes": 16440,
+        "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_SansSerif-Bold.woff2",
+        "bytes": 12216,
+        "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_SansSerif-Italic.woff2",
+        "bytes": 12028,
+        "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_SansSerif-Regular.woff2",
+        "bytes": 10344,
+        "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Script-Regular.woff2",
+        "bytes": 9644,
+        "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Size1-Regular.woff2",
+        "bytes": 5468,
+        "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Size2-Regular.woff2",
+        "bytes": 5208,
+        "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Size3-Regular.woff2",
+        "bytes": 3624,
+        "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Size4-Regular.woff2",
+        "bytes": 4928,
+        "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0"
+      },
+      {
+        "path": "chat/vendor/katex/fonts/KaTeX_Typewriter-Regular.woff2",
+        "bytes": 13568,
+        "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b"
+      },
+      {
+        "path": "chat/vendor/katex/katex.min.css",
+        "bytes": 23336,
+        "sha256": "4597f0d14fe81bdcf985a0a667e2cc16d4cae413f6f1f66b5bcd6f4f32bceb96"
+      },
+      {
+        "path": "chat/vendor/katex/katex.min.js",
+        "bytes": 275414,
+        "sha256": "e6bfe5deebd4c7ccd272055bab63bd3ab2c73b907b6e6a22d352740a81381fd4"
+      },
+      {
+        "path": "chat.test.mjs",
+        "bytes": 76256,
+        "sha256": "57ef8b2d152fb42ac2d0be1abd95ab53fa59ac083e1367927ab8387dd58db63f"
+      },
+      {
+        "path": "epub-reader.test.mjs",
+        "bytes": 9357,
+        "sha256": "a11123dcf6fb5fb1d2758fd34a83cb74f925460f6f19712b773a9efdc56e7a4c"
+      },
+      {
+        "path": "index.mjs",
+        "bytes": 2138,
+        "sha256": "865e89021e99d4d0fbc95cb7ed385c324119fe80ac0378e5e4846df15f6a657b"
+      },
+      {
+        "path": "install-autostart.cmd",
+        "bytes": 332,
+        "sha256": "a89af385ebb7fc9c1a1abec443fed7769da5c47e18fb23d363746ba27c92bfbc"
+      },
+      {
+        "path": "install-autostart.ps1",
+        "bytes": 927,
+        "sha256": "8ae5e483d6ff596cde3bfe28a1a37c394a33c556285aaf97b0ac007ff418b679"
+      },
+      {
+        "path": "lib/gateway.mjs",
+        "bytes": 10548,
+        "sha256": "e979e2d2e42e1dcd892f10faac2be0ccb18dea1b7864109e463f83cef362b8f4"
+      },
+      {
+        "path": "lib/library.mjs",
+        "bytes": 9234,
+        "sha256": "8b0aa600dd7fa63b32cadb27878805365f167f433a2302efd2c5d917fab28a06"
+      },
+      {
+        "path": "lib/mcp.mjs",
+        "bytes": 17444,
+        "sha256": "e7df53bc91effe6d8a2ec9ebc6ef7e49d17a26c5e879b97612fa431a1a014f89"
+      },
+      {
+        "path": "lib/server.mjs",
+        "bytes": 42126,
+        "sha256": "c32577b0b6ad222749dcaaa2888d99874f5861e9b2f930e922bc38bb7da89ac4"
+      },
+      {
+        "path": "lib/tool-selection.mjs",
+        "bytes": 1402,
+        "sha256": "38eb45a2588235722db916fe52fdd73d2a6cbd8ed0e9761bb3b05dccc3e06faa"
+      },
+      {
+        "path": "LICENSE",
+        "bytes": 1090,
+        "sha256": "cc857b3b96d034da65d9ff9604d86d4835e939b432f3f10f84402dc5ff06da52"
+      },
+      {
+        "path": "package.json",
+        "bytes": 2266,
+        "sha256": "1ab9b466d7960e25ec2623c60836af4e714e79f08ace026ef7621c0fa333db2f"
+      },
+      {
+        "path": "page/boot.js",
+        "bytes": 6123,
+        "sha256": "c719422b96ff1da60c4fd75009a35d88297e25e096d597e401df4a30ed7341bb"
+      },
+      {
+        "path": "page/index.html",
+        "bytes": 1039,
+        "sha256": "e1992441bb39065881711b47d69aea198e0fc9295566f86c023c4d7478785daf"
+      },
+      {
+        "path": "pop-clamp.gui.mjs",
+        "bytes": 2980,
+        "sha256": "7ae104124936a58226073d3d9de02797cd568dd6208d9c90ddd0ae8ba0c5b674"
+      },
+      {
+        "path": "README.md",
+        "bytes": 9657,
+        "sha256": "da2bc98f36ef62d6f9abe401e97cda4ad9f012afb4da712b68f5548ab1ae9d53"
+      },
+      {
+        "path": "SERVE.md",
+        "bytes": 2425,
+        "sha256": "18bf1a0a33e2326a0429f84c5d88a57f0c60d2328213cd9f9a964ee46ed8efd2"
+      },
+      {
+        "path": "serve.mjs",
+        "bytes": 1771,
+        "sha256": "69eb540c4c9755727cbab9a8d83bbb4a075fc1baf4c4eac4a4f074148a89135c"
+      },
+      {
+        "path": "start-server.cmd",
+        "bytes": 216,
+        "sha256": "7a1601e8c3b7eabd18f81bd8b357416ade57317e8bacd1e0b37f6be53799a85e"
+      },
+      {
+        "path": "start-server.vbs",
+        "bytes": 346,
+        "sha256": "ab88c64e1990487f2bf9fbc0f2e235286ba7ca88964beb3aa38aabe11f94ef32"
+      },
+      {
+        "path": "tool-calls.test.mjs",
+        "bytes": 1653,
+        "sha256": "ef1080b87c7489af5dbcbbd1df8d423fb698a88653e61abbb69a0d3cee94d054"
+      },
+      {
+        "path": "tool-selection.test.mjs",
+        "bytes": 2327,
+        "sha256": "b7fea205bb739fa4fbb0d5db0daebbc68053bfa45d1b6f647ae1d4d1b5ebc975"
+      }
+    ]
+  },
+  "taskId": "X047",
+  "implementation": "Independent studied-source page, algorithm and visual design; no upstream code/assets redistributed.",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "evidence": "Task-supplied retrieval, commit and npm status; no network revalidation. Local source inventory SHA256 recorded.",
+    "digestFormat": "sha256 UTF-8 compact JSON sorted relative-path inventory, Unicode literal"
+  },
+  "hostContract": {
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?}); one-time MessageChannel.",
+    "settings": "For persisted packages: read({signal})->{revision,value}; compareAndSwap(expectedRevision,value,{signal})->{revision:expectedRevision+1}. Owner/package-private atomic CAS, no commits after abort.",
+    "cleanup": "16 pending max, bounded timeout, close aborts operations."
+  },
+  "independentDesign": {
+    "method": "Compare observable inputs, outputs and algorithms, not line count. Independent projection, transport and visual design; no upstream code/assets copied.",
+    "differences": [
+      "Requires native modelCatalog, authorized library, chatEngine and private CAS settings ports. No gateway-key file, vault, local config, stdio spawning or localhost service. Engine authorizes selected MCP tools with max 8 rounds.",
+      "Finite native event stream is buffered until valid finish and EOF. Progressive UI streaming, LaTeX/Markdown, EPUB and upstream visual assets are not included. Data images only; no remote image URLs. Max 50 conversations and 80 messages each."
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_RUN",
+    "productionConnection": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Requires native modelCatalog, authorized library, chatEngine and private CAS settings ports. No gateway-key file, vault, local config, stdio spawning or localhost service. Engine authorizes selected MCP tools with max 8 rounds.",
+    "Finite native event stream is buffered until valid finish and EOF. Progressive UI streaming, LaTeX/Markdown, EPUB and upstream visual assets are not included. Data images only; no remote image URLs. Max 50 conversations and 80 messages each.",
+    "Package-only scope: host registration, ports, SDK, registry, default bundle and real product lifecycle integration not changed."
+  ]
+}

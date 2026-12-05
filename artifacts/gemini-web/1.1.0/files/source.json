@@ -1,0 +1,14 @@
+{
+  "sourcePackage": "@magpie-community/opencode-gemini-web-auth",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "directory": "packages/gemini-web/",
+  "version": "0.1.0",
+  "sourceTreeSha256": "6f0ca6cdcdbd0255db4d3c3a47762568c54bb4bdd77cb0066bd4640cb9622ba7",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "relationship": "studied protocol; independent API3 implementation; no source-module runtime imports",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

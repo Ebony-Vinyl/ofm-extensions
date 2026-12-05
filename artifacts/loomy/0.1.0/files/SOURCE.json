@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "packageId": "loomy",
+  "taskId": "C028",
+  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "reference": {
+    "package": "@magpie-community/opencode-loomy-auth",
+    "version": "0.1.12",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "revision": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/loomy",
+    "files": {
+      "index.mjs": "8d712a79a1dcd6dd368dc6bf63247d045c7bae099dc342458f7a3eaef19cffb4",
+      "package.json": "d8f9da83b3d91d5d6c5d7c28fcb877963c94e55e5caf6b9fc81494bffc4419b6",
+      "README.md": "a0e9be171e93739b8f6a23a042869f78450395314149efaa2a8a182679fcc59b"
+    },
+    "npmStatus": "404 on 2026-11-28; frozen repository source used"
+  },
+  "implementation": "Independent OFM API3 implementation of the locked MIT community reference protocol. No runtime imports from Magpie, another package, a bridge, or a user home directory.",
+  "secondarySourceReview": {
+    "name": "aimod-cc/agent2api",
+    "claimedByReference": "MIT",
+    "currentRevision": "52451d369aee3215411a30abfad22304395cf0e1",
+    "currentLicense": "AGPL-3.0",
+    "usedCodeOrAssets": false,
+    "note": "No agent2api implementation or asset is incorporated. Protocol facts are independently implemented from the frozen MIT community reference."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No authorized Loomy phone/session supplied; no paid upstream calls made"
+  },
+  "gaps": [
+    "Session renewal is not provided upstream; sign in again when refused",
+    "Image edits and multipart uploads are unsupported, matching reference",
+    "Three reviewed image-generation model IDs supplement the live chat catalog and are marked upstreamAvailability NOT_RUN; runtime requests are real, not simulated",
+    "Returned CDN image origins require explicit exact host network grants; no wildcard CDN authorization",
+    "No static chat-model fallback or automatic local credential discovery"
+  ]
+}

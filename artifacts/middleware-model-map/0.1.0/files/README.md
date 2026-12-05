@@ -1,0 +1,13 @@
+# Model Map
+
+API3 native middleware. Open package Settings and save a New API `model_mapping` JSON object, either flat or under `mapping`. Empty configuration leaves requests unchanged. Exact model names take precedence over the first matching `/pattern/flags` rule; replacements accept JavaScript `$1` groups. The source's chain limit is 16, with cycles stopping before a name repeats. `keep_upstream_name: true` disables reply name restoration.
+
+`createModelMapHostServices` supplies native messages/response hooks, owner MessagePort RPC, initialize-time persisted settings, local preview and private `middleware.transformRequest` / `restore`. JSON settings use revision CAS. No network, secrets, Magpie runtime, old bridge or sibling package runtime import is needed.
+
+The host sets trusted `hostDerived`, `requestId`, `sessionId`, `origin`, `phase`, `model`, `originalModel`, `protocol`, `path`, `stream`, and `agent`. A trustworthy request id is required to use stateful hook mapping. The messages hook maps the body (also supporting `{request: body}` or `{body}`). The host must resolve a changed model against its visible same-provider catalog and the selected account's model allowlist. Cross-provider routing and adding aliases to the model catalog are not implemented by the current host.
+
+For streaming, call response hooks with `{executeEvent}` and `phase:'stream'`. Only JSON payload model fields and finish-result output are restored; request id, sequence, account, tools and event type remain intact. Anthropic message_start.message.model, Chat model, Responses response.model and Gemini modelVersion follow the retained source behavior. Non-stream replies use `{response}` or the body itself with `phase:'response'`; error status >=400 keeps the upstream name. Always call `phase:'cleanup'` in finally, including cancellation and error. Native event payloads expose only what the upstream adapter retained; raw wire fields discarded before the hook cannot be restored.
+
+Restoration state is private per origin/session/request id, capped at 1024 concurrent requests and one hour. Duplicate active request ids cannot overwrite state. Configuration is snapshotted for each mapped request. Cleanup also invalidates in-flight mapping work so state cannot resurrect. Mapping regex evaluation runs in disposable workers (400ms hard deadline, 16 concurrent, bounded inputs and memory); failure leaves the original request. Cancellation propagates.
+
+Verification: `node --test packages/middleware-model-map/tests/native.test.mjs`. These package fixtures do not replace platform candidate installation, gateway and real upstream acceptance.

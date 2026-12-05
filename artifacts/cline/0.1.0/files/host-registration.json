@@ -1,0 +1,24 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createClineHostServices",
+  "providerIds": [
+    "cline"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson",
+    "context.transport.requestStream"
+  ],
+  "configuration": {
+    "pinUpstream": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "upstream": {
+    "package": "@magpie-community/page-day-card",
+    "version": "0.3.5",
+    "license": "MIT",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/day-card/",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "verified": {
+      "sha512": false,
+      "sha1": false
+    },
+    "sourceTreeSha256": "1a741ad8a87123f66774463797861a2fb104635644d37a2f3e2c9603475c19f4",
+    "inventory": [
+      {
+        "path": "bg-delete.gui.mjs",
+        "bytes": 6059,
+        "sha256": "4aa252f7598af57b0178f6c27d55e8551ab10ef572ae19d8f763ba7032fde99b"
+      },
+      {
+        "path": "day-card.test.mjs",
+        "bytes": 20783,
+        "sha256": "6bd6cd5cc9283329c36659b7ea0eaa5982ef92750368b4b30a2a6af59af746c4"
+      },
+      {
+        "path": "day-menu.gui.mjs",
+        "bytes": 4475,
+        "sha256": "97f0261b56eab6dd4c9198d34727197f1a0b1ee375322a0747d34209b007b961"
+      },
+      {
+        "path": "NOTICE",
+        "bytes": 321,
+        "sha256": "ad414ed9963b5a88fe18538387fbfd126a664cb02848936ee7019518106b885a"
+      },
+      {
+        "path": "package.json",
+        "bytes": 919,
+        "sha256": "055f9a91fc645602f53137d467659afa31d7d82051e56baa54a852d09dbcec29"
+      },
+      {
+        "path": "page/app.js",
+        "bytes": 31991,
+        "sha256": "b8ef44f793b69c210b55837fac281dfe520b61b4d656e9a8603f55f33d4be953"
+      },
+      {
+        "path": "page/backgrounds.js",
+        "bytes": 10581,
+        "sha256": "51f8bc71bd66b93d5701f570f126278552b54ec72c44457c186ab8b8fd2351cf"
+      },
+      {
+        "path": "page/bg/alpine.js",
+        "bytes": 171768,
+        "sha256": "18f962c87af52ddf2fa2ff57ffc8e64de7ac5bc64709f1175f1835b3ba56fd9e"
+      },
+      {
+        "path": "page/bg/dunes.js",
+        "bytes": 132834,
+        "sha256": "28cae08de42822458029b0f7845818ee119715b71e7e24ffbcd4cc1f8715afd3"
+      },
+      {
+        "path": "page/bg/lake.js",
+        "bytes": 214652,
+        "sha256": "05e41ee50e51f7f533e28d2e31a7ef7abca69d1b8f95cd9d15784adb20e59f9a"
+      },
+      {
+        "path": "page/bg/sea.js",
+        "bytes": 135850,
+        "sha256": "a29fa07fbaf44df4f46c8151c8d3aa6c325efa02a10e2a2c8de4caeec318b138"
+      },
+      {
+        "path": "page/bg/thumbs.js",
+        "bytes": 13189,
+        "sha256": "f44c4c6e60345113d41e1101462870bd1c5d0495ef1a3ebb033a2cc9d8d8e124"
+      },
+      {
+        "path": "page/fonts.js",
+        "bytes": 54910,
+        "sha256": "aef0048c05ee48c54032aa512e3464bdfd5c6b2f156a747832c3aad329ff2d46"
+      },
+      {
+        "path": "page/fonts.LICENSE.txt",
+        "bytes": 4492,
+        "sha256": "3d5fbb2d0e83919c8d9c6aa7a30e9554ef3448b0270f52a7520d49cc9ffa588f"
+      },
+      {
+        "path": "page/icon.svg",
+        "bytes": 287,
+        "sha256": "d18e0e095d17604076b0d4fc42daf3601be562335a61b0982c03660dcd487682"
+      },
+      {
+        "path": "page/icons.js",
+        "bytes": 2547,
+        "sha256": "4370ee8897da09fb4fcd9d59b312377884a1a204d583c475a29fe5eb14d51dfd"
+      },
+      {
+        "path": "page/index.html",
+        "bytes": 2871,
+        "sha256": "f5faa6f33c4111ca098b1cea033b6f90e9f882d54f10cac2c327d7b00c0dea8a"
+      },
+      {
+        "path": "page/style.css",
+        "bytes": 6240,
+        "sha256": "8a0aefc5144b72e5fd8778246868ea5b35da12409127553df5a72d168624cf89"
+      },
+      {
+        "path": "page/view.js",
+        "bytes": 24329,
+        "sha256": "3c023749f634e9ba74de46de0a55e4ecf466e9fd8fc73b866f40157ba57a199b"
+      },
+      {
+        "path": "README.md",
+        "bytes": 4613,
+        "sha256": "35b8c5bc0414880495feba50fa127a6f438eebcb6698b3f224edaaf396c6729e"
+      }
+    ]
+  },
+  "taskId": "X044",
+  "implementation": "Independent studied-source page, algorithm and visual design; no upstream code/assets redistributed.",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "evidence": "Task-supplied retrieval, commit and npm status; no network revalidation. Local source inventory SHA256 recorded.",
+    "digestFormat": "sha256 UTF-8 compact JSON sorted relative-path inventory, Unicode literal"
+  },
+  "hostContract": {
+    "rpc": "services.pages.rpc({pageId,method,input},{owner:true,signal?}); one-time MessageChannel.",
+    "settings": "For persisted packages: read({signal})->{revision,value}; compareAndSwap(expectedRevision,value,{signal})->{revision:expectedRevision+1}. Owner/package-private atomic CAS, no commits after abort.",
+    "cleanup": "16 pending max, bounded timeout, close aborts operations."
+  },
+  "independentDesign": {
+    "method": "Compare observable inputs, outputs and algorithms, not line count. Independent projection, transport and visual design; no upstream code/assets copied.",
+    "differences": [
+      "Local package.json 0.3.5 and NOTICE say MIT, not the AGPL-3.0 warning in the task. No upstream code or bundled assets copied regardless of discrepancy.",
+      "New canvas layout; no upstream custom backgrounds, photos, logos, typefaces or receipt design. Export requires owner image port. Incomplete history yields unknown streak and baseline. Currencies stay separate."
+    ]
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productIntegration": "NOT_RUN",
+    "productionConnection": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Local package.json 0.3.5 and NOTICE say MIT, not the AGPL-3.0 warning in the task. No upstream code or bundled assets copied regardless of discrepancy.",
+    "New canvas layout; no upstream custom backgrounds, photos, logos, typefaces or receipt design. Export requires owner image port. Incomplete history yields unknown streak and baseline. Currencies stay separate.",
+    "Package-only scope: host registration, ports, SDK, registry, default bundle and real product lifecycle integration not changed."
+  ],
+  "licenseDiscrepancy": {
+    "taskWarning": "AGPL-3.0",
+    "localPackageJson": "MIT",
+    "localNotice": "MIT",
+    "decision": "Record supplied facts; no code/assets copied under either license."
+  }
+}

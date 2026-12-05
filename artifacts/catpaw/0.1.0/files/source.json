@@ -1,0 +1,48 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-catpaw-auth",
+    "version": "0.2.6",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/catpaw"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+  },
+  "taskId": "C027",
+  "registryTaskId": "C027",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-supplied fact; no network request in this task.",
+    "localFilesSha256": {
+      "fake.mjs": "ca87b15a62b43b0fbedd4fefad82a15df508db7dfef7bfa21adb1cbf44f64a9e",
+      "index.mjs": "d1f5bb7400c39b2207296827da1deae536b33805d700ca72d9450f80dea1f010",
+      "index.test.mjs": "7c7cc180007bf11d627fe65f0adeb187a59977192620e872634305098c0187c0",
+      "opencode.mjs": "7e19b258b9d26f70b5ac775aa65d153bdd0d891c377ed01d9575df875e81b957",
+      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+    },
+    "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": "host ports only",
+    "credentials": "host-owned scoped references and private auth adapter"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "index.mjs:1372-1396 references unimported createHash in manual fallback; OFM uses host-owned AccountRef.",
+    "index.mjs:35-44 claims used:0 with only a balance; OFM uses used:null.",
+    "index.mjs:837-841 treats nonempty EOF as success; OFM requires terminal evidence.",
+    "index.mjs:265-325,1265-1404 desktop/web auth need readSelected/requestJson ports, never automatic credential-file reads.",
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability."
+  ]
+}

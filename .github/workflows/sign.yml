@@ -28,8 +28,18 @@ jobs:
       - name: validate packages
         run: node scripts/validate.mjs
 
-      - name: rebuild the registry
+      - name: rebuild the legacy registry
         run: node scripts/build-registry.mjs
+
+      # The native index is what the host reads first: every entry carries its
+      # own file digests, runtime digest and SDK lock, so the console can show
+      # the whole shelf with per-file integrity. It is built from the artifacts,
+      # which are themselves produced from packages/ here rather than committed.
+      - name: rebuild the artifacts
+        run: node scripts/build-artifacts.mjs
+
+      - name: rebuild the native index
+        run: node scripts/build-registry.mjs --native --artifacts artifacts --out native-registry.json
 
       - name: write the signing key to a temp file
         if: env.SIGNING_KEY_SET == 'true'
@@ -37,20 +47,28 @@ jobs:
           OFM_EXTENSIONS_SIGNING_KEY_PEM: ${{ secrets.OFM_EXTENSIONS_SIGNING_KEY }}
         run: printf '%s' "$OFM_EXTENSIONS_SIGNING_KEY_PEM" > "$RUNNER_TEMP/signing-key.pem"
 
-      - name: sign the registry
+      - name: sign the legacy registry
         if: env.SIGNING_KEY_SET == 'true'
         run: node scripts/sign-registry.mjs --key "$RUNNER_TEMP/signing-key.pem"
 
-      - name: commit the signed registry
+      - name: sign the native index
+        if: env.SIGNING_KEY_SET == 'true'
+        run: node scripts/sign-registry.mjs --key "$RUNNER_TEMP/signing-key.pem" --registry native-registry.json
+
+      # The artifacts are the payload the index points at, so they are committed
+      # alongside it. They are derived, but the host fetches them over HTTP from
+      # this repository — a signed index whose artifacts exist only on a runner
+      # is a shelf of 404s.
+      - name: commit the signed registries and artifacts
         if: env.SIGNING_KEY_SET == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add registry.json registry.sig
+          git add registry.json registry.sig native-registry.json native-registry.sig artifacts
           if git diff --cached --quiet; then
             echo "the registry is already in sync; nothing to commit"
           else
-            git commit -m "chore: rebuild and sign the extension registry"
+            git commit -m "chore: rebuild and sign the extension registries"
             git push
           fi
 

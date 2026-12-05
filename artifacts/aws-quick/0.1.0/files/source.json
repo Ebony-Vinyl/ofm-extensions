@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "packageId": "aws-quick",
+  "taskId": "C042",
+  "distribution": "bundled-and-market",
+  "implementation": "Independent protocol implementation; no upstream runtime imports or dependencies",
+  "upstream": {
+    "package": "magpie-aws-quick",
+    "version": "0.1.14",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-aws-quick/-/magpie-aws-quick-0.1.14.tgz",
+    "integrity": "sha512-wBdSySDhJnWQW0pPJmH7eKbi831FZxk826Bh4d/SPE/pPJB23oQbCfMxxCR4ve+Ow+3nvs9ct4B+nsLBBDYx8g==",
+    "shasum": "b85631025f3d46d7801308239891af10b5ed9534",
+    "repository": {
+      "url": "git+https://github.com/httpdone/magpie-aws-quick.git",
+      "type": "git"
+    },
+    "gitHead": "426e40a4cc2bfbd19e2d16bd8171db88d3408ae7"
+  },
+  "verification": {
+    "sha512": true,
+    "shasum": true,
+    "download": "D:/our free model/.ofm-task-data/wave1/aws-quick/upstream.tgz",
+    "extraction": "D:/our free model/.ofm-task-data/wave1/aws-quick/extracted",
+    "reviewedFiles": [
+      "package/index.mjs",
+      "package/PROTOCOL.md",
+      "package/lib/quickws.mjs",
+      "package/lib/oauth.mjs",
+      "package/lib/usage.mjs",
+      "package/lib/translate.mjs"
+    ],
+    "framingSpecification": "https://smithy.io/2.0/aws/amazon-eventstream.html"
+  },
+  "protocol": {
+    "origin": "https://cell001.dp.appintegrations.us-east-1.prod.plato.ai.aws.dev",
+    "webSocketPath": "/streaming/quickwork-chat-bidirectional-stream",
+    "authentication": "Social/AIDP: private query token binding to idToken. Enterprise SigV4 unsupported and rejected, not emulated.",
+    "handshake": "session_connect with private actor/outpost metadata; wait for session_established/connected before user_message",
+    "stream": "binary rawInputEvent uplink; CRC-checked Amazon EventStream rawOutputEvent downlink with base64 inner JSON",
+    "termination": "message_complete without continuation_expected=true or stream_ended; text_complete is not terminal",
+    "sessionPolicy": "New socket, workingSessionId, threadId and messageId per invocation. Full caller transcript is explicit; no disk cache or cross-account server thread reuse.",
+    "correlationIds": "Pure JavaScript UUID-shaped correlation IDs (Math.random plus local sequence); not used as secrets, OAuth state or authentication nonces. No unsupported randomId host port is required.",
+    "workerCompatibility": "Entire entry graph uses only relative imports and injected standard globals. Package-local Uint8Array/base64/SHA-256 primitives; published empty-string and abc SHA-256 vectors are tested. No node imports, Buffer, fetch, crypto, atob/btoa or setInterval.",
+    "terminalConsumerContract": "The host stops consuming and closes its dedicated socket on the first terminal event. The pure parser rejects duplicate terminal events if the caller continues consuming the source; errors and empty EOF never become successful finishes.",
+    "usage": "POST /integration/quick-work/qbs-event getAvailableEntitlementUnits; minutes remain distinct from optional turn token telemetry",
+    "refresh": "Regional /token refresh_token request with host-private client and refresh bindings; rotated token returned only to host vault",
+    "limits": {
+      "maxEncodedUplinkBytes": 61440,
+      "maxDownlinkFrameBytes": 33554432,
+      "handshakeTimeoutMs": 30000,
+      "defaultTurnTimeoutMs": 300000,
+      "maxTurnTimeoutMs": 600000
+    }
+  },
+  "hostPortContract": {
+    "name": "credential-bound-websocket/1",
+    "factory": "createAwsQuickHostServices({authPorts,webSocket,clock?,handshakeTimeoutMs?})",
+    "privateCredentials": "authPorts.withCredential(accountRef,callback,{credentialRef,expectedRevision,signal}) must resolve exactly the requested account and credential revision.",
+    "bootstrap": "authPorts.bootstrapJson({endpointId,body},{credential,signal}) must enforce requestProfiles and apply their credentialBindings. Tokens must never appear in logs or public plans.",
+    "webSocket": "webSocket.open(prepared,{signal,credentialBindings,profile}) must validate exact origin/path/method/queryKeys, resolve credentialRef with account/revision scope, inject token only via declared query binding, prevent redirects, redact the final URL and honor cancellation even during open. Returns {send(Uint8Array),events:AsyncIterable<Uint8Array>,close()}. No global network fallback.",
+    "usage": "context.transport.requestJson uses the trusted aws-quick.usage request profile, including its authorization binding."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_RUN",
+    "fixtureOnly": true
+  },
+  "gaps": [
+    "The public production transport currently reports websocket:false and throws WEBSOCKET_NOT_READY; this candidate requires the declared trusted WebSocket port and production factory registration by the integrator. No public host, SDK, catalog or registry files were changed.",
+    "Only the reviewed production social data-plane cell001 in us-east-1 is granted. Other tenant cells, regions, beta channels and enterprise IAM/SigV4 paths are rejected or not advertised.",
+    "Browser discovery/OIDC authorization-code PKCE enrollment is not implemented. The auth method accepts only an explicitly user-supplied authorized session; no local Credential Manager, browser database, upstream config, desktop app or helper reads are performed.",
+    "OIDC refresh is available through the host adapter/vault lifecycle, with rotated refresh-token preservation; transparent refresh/retry during a chat is not claimed. Expired sessions fail closed.",
+    "Model IDs represent fast/balanced/smart/advanced agent modes, not promises about underlying model vendors or entitlement. contextWindow/maxOutput are null; upstream capacity observations are not treated as verified capabilities.",
+    "No native client-tool bridge, prompt-simulated tool calls, attachments, image uploads, server tool approvals, permission-review agent, desktop sandbox or MCP claims. tools=false, text-only.",
+    "No persisted server-thread reuse; each request has a new cloud thread. system/developer instructions use custom_prompt as documented by the locked reference, not a replacement of the Quick platform policy.",
+    "No real upstream account, expiry/rotation behavior, quota accuracy, exact current model routing, production installation or default bundle/market availability has been validated.",
+    "Imported sessions are structurally validated, not JWT signature-verified locally; possession/entitlement is verified only by upstream when used.",
+    "Cancellation sends stop_generation best-effort and closes the socket. Delivery of a remote cancellation frame cannot be guaranteed if the connection has already failed."
+  ]
+}

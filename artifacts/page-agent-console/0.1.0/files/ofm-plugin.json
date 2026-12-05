@@ -1,0 +1,72 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "page-agent-console",
+  "version": "0.1.0",
+  "kind": "page",
+  "name": "Agent 控制台",
+  "description": "Owner-only Agent session catalogue, structured timeline, explicit send and cancel through a reviewed host port; no CLI launcher or automatic approval.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "rpc.mjs",
+    "host.mjs",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs",
+    "page/view.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": false
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "pages": [
+      {
+        "id": "agent-console",
+        "title": "Agent 控制台",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "sessions.list",
+          "sessions.read",
+          "sessions.start",
+          "sessions.send",
+          "sessions.cancel"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "summary": "Owner-only Agent session catalogue, structured timeline, explicit send and cancel through a reviewed host port; no CLI launcher or automatic approval.",
+  "tags": [
+    "page",
+    "owner-rpc",
+    "agent-console"
+  ],
+  "changelog": [
+    "Independent API3 page; actual product integration NOT_CONNECTED."
+  ],
+  "extensions": {
+    "sourcePackage": "@magpie-community/page-agent-console",
+    "ownerOnly": true,
+    "hostPort": "agentConsole",
+    "integration": "NOT_CONNECTED"
+  }
+}

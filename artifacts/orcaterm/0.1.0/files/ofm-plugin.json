@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "orcaterm",
+  "version": "0.1.0",
+  "name": "OrcaTerm",
+  "description": "Unofficial OrcaTerm text assistant with nine selectable model identities, product-token or explicit-cookie sign-in, safe envelope decoding and monthly Q&A allowance.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "minHost": "2.8.1",
+  "apiVersion": "3",
+  "kind": "provider",
+  "main": "main.mjs",
+  "files": [
+    "ofm-plugin.json",
+    "ofm-build.json",
+    "main.mjs",
+    "protocol.mjs",
+    "host.mjs",
+    "source.json",
+    "LICENSE",
+    "NOTICE.md",
+    "tests/contract.test.mjs"
+  ],
+  "permissions": {
+    "network": [
+      "https://lightai.cloud.tencent.com",
+      "https://api.orcaterm.cloud.tencent.com",
+      "https://orcaterm.cloud.tencent.com",
+      "https://orcaterm.com",
+      "https://open.weixin.qq.com"
+    ],
+    "secrets": [
+      "accessToken",
+      "refreshToken",
+      "sessionCookie",
+      "skey",
+      "authCode"
+    ],
+    "storage": false,
+    "helpers": [],
+    "resources": false
+  },
+  "requires": [],
+  "optionalCapabilities": [],
+  "provides": [
+    "orcaterm"
+  ],
+  "platforms": [],
+  "runtimeDependencies": [],
+  "config": [],
+  "contributes": {
+    "providers": [
+      {
+        "id": "orcaterm",
+        "name": "OrcaTerm",
+        "regions": [
+          "global"
+        ],
+        "plans": [],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "token",
+            "label": "Paste OrcaTerm product access token",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "accessToken": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                },
+                "refreshToken": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "accessToken"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "cookie",
+            "label": "Supply explicit uin and skey cookie pair",
+            "kind": "manual",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "cookie": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "cookie"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          },
+          {
+            "id": "wechat",
+            "label": "WeChat QR through a scoped host callback",
+            "kind": "qr",
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "required": [],
+              "additionalProperties": false
+            },
+            "resumable": false,
+            "expiresInMs": 600000
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [],
+        "optionalCapabilities": [],
+        "evidence": {
+          "version": "0.1.9",
+          "source": "Independent review of @magpie-community/opencode-orcaterm-auth at d065859462647722214164d5112279815d70d0c5",
+          "verifiedAt": null,
+          "evidenceRef": "source.json"
+        },
+        "extensions": {
+          "hostContract": "ofm-orcaterm-host/1",
+          "realUpstream": "NOT_RUN",
+          "distribution": "market",
+          "maxConcurrency": 1,
+          "refreshLeadMs": 5400000
+        }
+      }
+    ]
+  },
+  "summary": "Unofficial OrcaTerm text assistant with nine selectable model identities, product-token or explicit-cookie sign-in, safe envelope decoding and monthly Q&A allowance.",
+  "tags": [
+    "provider",
+    "api3",
+    "market"
+  ],
+  "changelog": [
+    "Initial independent API3 implementation; fixture-only acceptance, real upstream NOT_RUN."
+  ],
+  "extensions": {
+    "distribution": "market",
+    "sourcePackage": "@magpie-community/opencode-orcaterm-auth",
+    "sourceVersion": "0.1.9",
+    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "realUpstream": "NOT_RUN"
+  }
+}

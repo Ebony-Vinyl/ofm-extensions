@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 3,
+  "providerApi": 3,
+  "id": "middleware-param-override",
+  "version": "0.1.0",
+  "kind": "enhancement",
+  "name": "Param Override",
+  "description": "New API-compatible parameter rules: set, delete, copy, move, prune, rewrite, conditionally reject, and preserve normal response streams.",
+  "author": "OFM Extensions maintainers",
+  "license": "MIT",
+  "main": "main.mjs",
+  "files": [
+    "main.mjs",
+    "protocol.mjs",
+    "engine.mjs",
+    "worker.mjs",
+    "host.mjs",
+    "LICENSE",
+    "NOTICE.md",
+    "source.json",
+    "page/index.html",
+    "page/page.css",
+    "page/page.mjs"
+  ],
+  "permissions": {
+    "network": [],
+    "secrets": [],
+    "storage": true
+  },
+  "requires": [
+    "private-provider-services"
+  ],
+  "contributes": {
+    "hooks": [
+      {
+        "id": "rewrite",
+        "event": "messages",
+        "priority": 30,
+        "errorPolicy": "fail-open",
+        "cancellable": true
+      }
+    ],
+    "pages": [
+      {
+        "id": "settings",
+        "title": "Param Override",
+        "entry": "page/index.html",
+        "rpcMethods": [
+          "settings.load",
+          "settings.save",
+          "settings.validate",
+          "settings.preview"
+        ],
+        "csp": {
+          "connectSrc": [
+            "'none'"
+          ],
+          "scriptSrc": [
+            "'self'"
+          ]
+        }
+      }
+    ]
+  },
+  "extensions": {
+    "sourcePackage": "@magpie-community/middleware-param-override",
+    "requestModelChange": "same-provider authorized visible model resolution required",
+    "rejectionContract": "trusted hostContext.reject({status,message}); cancel when absent",
+    "verification": "local mechanisms only; actual product integration NOT_RUN"
+  }
+}

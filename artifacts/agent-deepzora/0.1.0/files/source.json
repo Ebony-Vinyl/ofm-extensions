@@ -1,0 +1,60 @@
+{
+  "upstream": {
+    "package": "@magpie-community/agent-deepzora",
+    "version": "0.2.1",
+    "license": "MIT AND AGPL-3.0-only AND BSD-2-Clause AND BSD-3-Clause",
+    "repository": {
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/deepzora"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+      "sha512": "NOT_APPLICABLE_GIT_SOURCE",
+      "shasum": "NOT_APPLICABLE_GIT_SOURCE",
+      "localSourceSha256": {
+        "package.json": "3c17c83dc589e1da0152230e0e613ccb7497a4bdc911404b6d00126128a29f18",
+        "deepzora.agent.js": "880eba2c902e25e467ab37b254e1588c6139a2be277a96bd85a5b427cfaf0b87",
+        "bridge.mjs": "bb73aa3c513dda73d381feb4ec296b590296d9fbe09fd92f514e7571b714017b",
+        "deepzora.test.mjs": "ffaaaae0d0fceff9beb1fc224fe016bdeb561484f0099fe3287dfc1965817490",
+        "index.mjs": "1d87dc2c5a0282ce9deed42f0443d1bc77bbf1abd4a1a85b5f94472bae7223d8",
+        "README.md": "ceeebf84883e06978f4ba7d69050890c4d1c8c8f6b25676e3e8ec6812a306f62",
+        "THIRD_PARTY.md": "9e505cc6fc0f9eb4a8bf21d589293403c1ef1f62c6bf4b022f1429c4e77dc150"
+      }
+    },
+    "reviewedFiles": [
+      "package.json",
+      "deepzora.agent.js",
+      "bridge.mjs",
+      "deepzora.test.mjs",
+      "index.mjs",
+      "README.md",
+      "THIRD_PARTY.md"
+    ]
+  },
+  "taskId": "X026",
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED",
+    "nativeConfiguration": "NOT_READY"
+  },
+  "gaps": [
+    "Production host wiring is NOT_CONNECTED. Real upstream and native application acceptance are NOT_RUN.",
+    "Worker onEvent only emits a configuration plan with applied:false. The package supplies no application binary, inference engine, network transport or native filesystem capability.",
+    "A trusted native port must authorize each operation, return redacted fixed-target snapshots, privately bind credentials, preserve unrelated data and implement safe idempotent recovery/restore. Missing ports fail explicitly.",
+    "Upstream package.json declares MIT AND AGPL-3.0-only AND BSD-2-Clause AND BSD-3-Clause; this independent MIT implementation carries none of the upstream icon, TOML/dotenv parsers, bridge or executable code. The upstream compound declaration is preserved verbatim in provenance.",
+    "Replaces the upstream intermediate magpie-agent.json/polling bridge with an explicit native TOML + dotenv transaction plan. Provider magpie-agent and MAGPIE_DEEPZORA_API_KEY are reserved, catalog IDs are literal object keys, and credentials never enter TOML or worker data.",
+    "Native port must implement provider/credential collision refusal, duplicate/multiline dotenv rejection, per-account private durable before/after journal, CAS, lock/recovery and exact byte restoration if untouched; merge unrelated edits without overwriting managed edits. No parser, poller or process-exit handler is bundled.",
+    "Upstream control mapping writes unknown capacities as zero; OFM omits unknown fields. Custom DEEPZORA_HOME, Windows layout and conflicting standalone integration need native validation. Restart and a new conversation are required; project/CLI/existing session precedence is retained."
+  ]
+}

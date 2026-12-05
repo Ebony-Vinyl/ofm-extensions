@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "packageId": "kiro",
+  "reference": {
+    "package": "@magpie-community/opencode-kiro-auth",
+    "version": "0.1.44",
+    "license": "MIT",
+    "archiveSha256": "f4e6770254bf86cd58373a181c1fab2537424489689e6044b380dddae3efcded"
+  },
+  "implementation": "Independent OFM API 3 worker and trusted host; no runtime dependency on the reference",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No real Kiro account authorized for this implementation task"
+  },
+  "gaps": [
+    "Automatic cross-region quota failover",
+    "Hosted web search",
+    "Encrypted reasoning replay",
+    "Experimental CreateResponse routing"
+  ]
+}

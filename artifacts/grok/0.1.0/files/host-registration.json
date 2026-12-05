@@ -1,0 +1,29 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createGrokHostServices",
+  "providerIds": [
+    "grok"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson"
+  ],
+  "importPorts": [
+    "authPorts.atomcodeCli.readSelected"
+  ],
+  "cliPorts": [
+    "processPorts.open: grok/login, grok/renew, grok/version"
+  ],
+  "actionState": [
+    "context.state.withActionLease",
+    "context.state.read",
+    "context.state.compareAndSwap"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "helper": "NOT_READY"
+  }
+}
