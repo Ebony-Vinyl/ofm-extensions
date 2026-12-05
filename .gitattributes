@@ -6,3 +6,16 @@ registry.json -text
 registry.sig -text
 packages/*/main.mjs -text
 packages/*/ofm-plugin.json -text
+
+# The SDK lock records the byte length and sha256 of every artifact it ships.
+# It is consumed byte-for-byte by both hosts (`verifySdkLock`), so a checkout
+# must not translate line endings here either: with core.autocrlf=true every
+# digest under sdk/ would read as "mismatch" even though the committed blob is
+# unchanged.
+sdk/** -text
+
+# `scripts/artifact-lib` is the verifier authority: the host copies these exact
+# bytes into `src/plugin-platform/artifacts/consumer` and pins them in
+# `consumer.lock.json`. A CRLF checkout makes the copy drift from the authority
+# with no content change, which the SDK suite reports as VERIFIER_CONSUMER_DRIFT.
+scripts/artifact-lib/** -text
