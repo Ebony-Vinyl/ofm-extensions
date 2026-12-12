@@ -11,10 +11,19 @@ const required = value => { if (typeof value !== 'string' || !value || value.len
 const actualSecrets = new Set(['accessToken', 'refreshToken', 'devicePrivateKey', 'devicePublicKey', 'deviceId', 'machineId', 'userId'])
 function unpack(secrets) { if (!secrets.accountData) return secrets; let data; try { data = JSON.parse(secrets.accountData) } catch { fail('TRAE_INVALID_AUTH_DATA') }; return { ...data, ...Object.fromEntries(Object.entries(secrets).filter(([key]) => key !== 'accountData')) } }
 function stored(credential) { const privateFields = {}, data = {}; for (const [key, value] of Object.entries(credential.secrets)) (actualSecrets.has(key) ? privateFields : data)[key] = value; return { ...credential, secrets: { ...privateFields, accountData: JSON.stringify(data) } } }
-function device(id) {
+export function generateTraeDevice(id) {
   const pair = generateKeyPairSync('ec', { namedCurve: 'prime256v1', publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } })
-  const size = id === 'trae-cn' ? 16 : 19, bytes = randomBytes(size)
-  return { deviceId: [...bytes].map((b, i) => String(i === 0 ? b % 9 + 1 : b % 10)).join(''), machineId: randomBytes(16).toString('hex'), devicePrivateKey: pair.privateKey, devicePublicKey: pair.publicKey }
+  const size = id === 'trae-cn' ? 15 : 19, bytes = randomBytes(size)
+  return { deviceId: [...bytes].map((b, i) => String(i === 0 ? b % 9 + 1 : b % 10)).join(''), machineId: randomBytes(id === 'trae-cn' ? 32 : 16).toString('hex'), devicePrivateKey: pair.privateKey, devicePublicKey: pair.publicKey }
+}
+
+function chatDevice(secrets, accountRef) {
+  const seed = typeof secrets.userId === 'string' && secrets.userId.trim() ? secrets.userId.trim() : accountRef.accountId
+  const raw = typeof secrets.deviceId === 'string' ? secrets.deviceId.trim() : ''
+  const machine = typeof secrets.machineId === 'string' ? secrets.machineId.trim().toLowerCase() : ''
+  const counter = Buffer.alloc(4)
+  const deviceId = /^\d{15}$/.test(raw) ? raw : [...createHash('sha256').update(`devid:${seed}`, 'utf8').update(counter).digest()].slice(0, 15).map(byte => String(byte % 10)).join('')
+  return { deviceId, machineId: /^[0-9a-f]{64}$/.test(machine) ? machine : createHash('sha256').update(`trae-chat-machine:${seed}`, 'utf8').digest('hex') }
 }
 
 export function createTraeHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
@@ -76,7 +85,7 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
   async function begin(input) {
     if (closed || input.signal?.aborted) fail(input.signal?.aborted ? 'TRAE_CANCELLED' : 'TRAE_CLOSED')
     const id = Object.keys(SITES).find(id => descriptor(id).authMethods.some(method => method.id === input.method?.id)); if (!id) fail('TRAE_AUTH_METHOD')
-    const site = SITES[id], values = input.input ?? {}, d = device(id)
+    const site = SITES[id], values = input.input ?? {}, d = generateTraeDevice(id)
     let secrets
     if (input.method.id.endsWith('-import')) {
       secrets = { providerId: id, accessToken: required(values.token), refreshToken: required(values.refreshToken), userId: required(values.userId), clientId: site.client, region: values.region ?? site.region, enterprise: String(values.enterprise === true), authOrigin: site.auth, ...d }
@@ -162,12 +171,14 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
     if (!s || s.providerId !== id || !SITES[id]) fail('TRAE_ACCOUNT_SCOPE')
     const allowed = Object.values(SITES[id]).filter(v => typeof v === 'string' && v.startsWith('https://'))
     if (!allowed.includes(new URL(draft.url).origin)) fail('TRAE_ORIGIN_DENIED')
-    const headers = { ...draft.headers, authorization: `Cloud-IDE-JWT ${s.accessToken}`, 'x-device-id': growth ? s.deviceId.slice(0, 15) : s.deviceId, 'x-machine-id': s.machineId, 'x-uid': s.userId, 'x-request-id': randomBytes(16).toString('hex') }
+    const url = new URL(draft.url), isChat = !growth && id === 'trae-cn' && [PATHS.chat, PATHS.models, PATHS.model].includes(url.pathname)
+    const identity = isChat ? chatDevice(s, accountRef) : s
+    const headers = { ...draft.headers, authorization: `Cloud-IDE-JWT ${s.accessToken}`, 'x-device-id': growth ? s.deviceId.slice(0, 15) : identity.deviceId, 'x-machine-id': identity.machineId, 'x-uid': s.userId, 'x-request-id': randomBytes(16).toString('hex') }
     if (!growth) { headers['x-cloudide-token'] = s.accessToken; headers['x-ide-token'] = s.accessToken }
     else { headers['x-user-region'] = 'CN'; headers['x-device-type'] = 'Windows'; headers['x-app-version'] = '3.3.104' }
-    if (new URL(draft.url).pathname === PATHS.chat) {
+    if (url.pathname === PATHS.chat) {
       const body = JSON.parse(Buffer.from(draft.body).toString('utf8'))
-      body.session_id = createHash('sha256').update([s.machineId, accountRef.accountId, body.session_id].join(':')).digest('hex')
+      body.session_id = createHash('sha256').update([identity.machineId, accountRef.accountId, body.session_id].join(':')).digest('hex')
       return { ...draft, headers, body: Buffer.from(JSON.stringify(body)) }
     }
     return { ...draft, headers }
