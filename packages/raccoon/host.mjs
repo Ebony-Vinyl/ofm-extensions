@@ -1,7 +1,7 @@
 // Trusted artifact-bound host entry. Every effect is an explicit injected port.
 // This module has no ambient fetch, filesystem, process, browser, or Node import.
 import { PACKAGE_ID, CONTRACT, authMethods } from './descriptors.mjs'
-import { RaccoonError, aborted, accountKey, beijingDay, billRecords, configuration as parseConfiguration, copy, exact, fail, finite, maskPhone, modelsFromCatalogue, parseManual, reconcileCheckin, record, tokenClaims, unwrap, usageFromObservations } from './protocol.mjs'
+import { ACCOUNT_RESTRICTED_MESSAGE, RaccoonError, aborted, accountKey, beijingDay, billRecords, configuration as parseConfiguration, copy, exact, fail, finite, maskPhone, modelsFromCatalogue, parseManual, reconcileCheckin, record, throwIfAccountRestricted, tokenClaims, unwrap, usageFromObservations } from './protocol.mjs'
 
 const binding = Object.freeze({ target: 'header', name: 'authorization', secret: 'accessToken', prefix: 'Bearer ' })
 const ORIGIN = 'https://xiaohuanxiong.com'
@@ -24,6 +24,7 @@ const cloneEmpty = () => ({ version: 1, top: null, onboarding: null, attempts: {
 function statusOf(error) { return error?.status ?? error?.details?.status }
 function safeError(error) {
   if (error instanceof RaccoonError) return error
+  throwIfAccountRestricted(error, statusOf(error))
   if (statusOf(error) === 401) return new RaccoonError('RACCOON_AUTH_EXPIRED', { status: 401 })
   if (error?.code === 'HOST_STATE_REVISION_CONFLICT') return new RaccoonError('HOST_STATE_REVISION_CONFLICT')
   if (['CANCELLED', 'AUTH_CANCELLED'].includes(error?.code)) return new RaccoonError('RACCOON_CANCELLED')
@@ -191,7 +192,7 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
   async function bills(context, forCheckin = false) {
     if (forCheckin) return billRecords(await request(context, 'bills', { query: { 'paging.limit': 20, 'paging.offset': 0 } }))
     try { return billRecords(await request(context, 'bills', { query: { type: 'income', 'paging.limit': 200, 'paging.offset': 0 } })) }
-    catch (error) { if (error.code === 'RACCOON_AUTH_EXPIRED' || error.code === 'RACCOON_CANCELLED') throw error }
+    catch (error) { if (['RACCOON_AUTH_EXPIRED', 'RACCOON_CANCELLED', 'RACCOON_ACCOUNT_RESTRICTED'].includes(error.code)) throw error }
     let parsed
     for (const limit of [1000, 5000]) { const raw = await request(context, 'bills', { query: { 'paging.limit': limit, 'paging.offset': 0 } }); parsed = billRecords(raw); if (unwrap(raw).items.length < limit) break }
     return parsed
@@ -203,7 +204,7 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
   }
   async function balance(context) {
     try { const result = await request(context, 'balance'); if (finite(unwrap(result).available_points) === null) fail('RACCOON_INVALID_BALANCE'); return { payload: result, source: 'balance' } }
-    catch (error) { if (error.code === 'RACCOON_AUTH_EXPIRED' || error.code === 'RACCOON_CANCELLED') throw error }
+    catch (error) { if (['RACCOON_AUTH_EXPIRED', 'RACCOON_CANCELLED', 'RACCOON_ACCOUNT_RESTRICTED'].includes(error.code)) throw error }
     const port = statePort(context), day = beijingDay(now())
     return port.withActionLease(`daily-${day}`, async ({ signal } = {}) => {
       const local = { ...context, signal: signal ?? context.signal }, data = await readState(port)
@@ -237,7 +238,7 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
     async 'usage.read'(input, context) {
       exact(input, ['accountRef'], ['accountRef']); scope(input, context)
       const port = statePort(context)
-      const optional = promise => promise.catch(error => { if (['RACCOON_AUTH_EXPIRED', 'RACCOON_CANCELLED'].includes(error.code)) throw error; return null })
+      const optional = promise => promise.catch(error => { if (['RACCOON_AUTH_EXPIRED', 'RACCOON_CANCELLED', 'RACCOON_ACCOUNT_RESTRICTED'].includes(error.code)) throw error; return null })
       const [points, entitlement, grantBills] = await Promise.all([balance(context), optional(request(context, 'entitlement')), optional(bills(context))])
       const at = now(), previous = await readState(port)
       const fingerprint = digest(JSON.stringify((grantBills?.items ?? []).map(row => [row.id, row.points, row.kind, row.expiresAt, row.expiresAt === null || row.expiresAt > at]).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))))
@@ -248,7 +249,7 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
   }
   function invocation(input, context, result, code) {
     const value = { requestId: input.requestId, actionId: 'checkin', accountRef: copy(context.accountRef), input: {}, idempotencyKey: input.idempotencyKey, state: code ? code === 'RACCOON_CANCELLED' ? 'cancelled' : 'failed' : 'succeeded', result }
-    if (code && value.state !== 'cancelled') value.error = { code, message: code, stage: 'checkin', retryable: false }
+    if (code && value.state !== 'cancelled') value.error = { code, message: code === 'RACCOON_ACCOUNT_RESTRICTED' ? ACCOUNT_RESTRICTED_MESSAGE : code, stage: 'checkin', retryable: false }
     return value
   }
   async function invoke(input, context) {
@@ -265,7 +266,7 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
       const update = async phase => { current.value.attempts[input.idempotencyKey] = { ...(current.value.attempts[input.idempotencyKey] ?? {}), day, phase }; current = await saveState(port, current, local.signal) }
       try {
         await update('reading-before')
-        try { before = await bills(local, true) } catch (error) { if (['RACCOON_AUTH_EXPIRED', 'RACCOON_CANCELLED'].includes(error.code)) throw error }
+        try { before = await bills(local, true) } catch (error) { if (['RACCOON_AUTH_EXPIRED', 'RACCOON_CANCELLED', 'RACCOON_ACCOUNT_RESTRICTED'].includes(error.code)) throw error }
         current.value.attempts[input.idempotencyKey].before = before
         if (current.value.dailyTouches[day] === undefined) {
           current.value.dailyTouches[day] = { state: 'dispatched', at: now() }

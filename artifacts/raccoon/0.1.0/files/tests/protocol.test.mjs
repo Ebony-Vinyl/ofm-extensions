@@ -2,12 +2,29 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   RaccoonError, billRecords, modelsFromCatalogue, parseManual, prepareChat,
-  reconcileCheckin, tokenClaims, usageFromObservations,
+  reconcileCheckin, tokenClaims, unwrap, usageFromObservations,
 } from '../protocol.mjs'
 
 const accountRef = { packageId: 'raccoon', providerId: 'raccoon', accountId: 'account-1' }
 const jwt = claims => `e30.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.signature`
 const errorCode = code => error => error instanceof RaccoonError && error.code === code
+
+test('200109 is a temporary restriction with no refresh or fabricated recovery time', () => {
+  for (const payload of [{ code: 200109 }, { code: '200109' }, { error: { data: { code: 200109 } } }, { code: 401, message: '{"code":200109}' }]) {
+    assert.throws(() => unwrap(payload), error => {
+      assert.equal(error.code, 'RACCOON_ACCOUNT_RESTRICTED')
+      assert.match(error.message, /账号暂时受限.*等待/)
+      assert.equal(error.retryable, false)
+      assert.equal(error.retryAfterMs, undefined)
+      assert.equal(error.recoverAt, undefined)
+      return true
+    })
+  }
+  assert.throws(() => unwrap({ code: 429 }), errorCode('RACCOON_UPSTREAM_REJECTED'))
+  assert.throws(() => unwrap({ code: 200003 }), errorCode('RACCOON_AUTH_EXPIRED'))
+  assert.throws(() => unwrap({ code: 2001090 }), errorCode('RACCOON_UPSTREAM_REJECTED'))
+  assert.deepEqual(unwrap({ code: 0, data: { message: 'reference 200109' } }), { message: 'reference 200109' })
+})
 
 test('JWT claims are decoded only for bounded identity and expiry hints', () => {
   const parsed = tokenClaims(`Bearer ${jwt({ sub: 'account-1', name: 'Raccoon user', exp: 1900000000 })}`)

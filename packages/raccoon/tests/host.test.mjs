@@ -93,6 +93,25 @@ test('usage fallback caches the side-effectful setting observation for the day',
   assert.equal(second.extensions.raccoon.balanceSource, 'setting-info-cache')
 })
 
+test('temporary restriction stops usage fallbacks and checkin grants', async t => {
+  for (const thrown of [false, true]) {
+    const fixture = host({ requestJson: async () => {
+      if (thrown) throw Object.assign(new Error('upstream rejected'), { status: 401, details: { error: { code: 200109 } } })
+      return { code: 200109 }
+    } })
+    t.after(() => fixture.services.close())
+    await assert.rejects(fixture.services.services.read.methods['usage.read']({ accountRef }, fixture.context()), { code: 'RACCOON_ACCOUNT_RESTRICTED', retryable: false })
+    assert.equal(fixture.calls.some(({ plan }) => /setting_info|\/auth\/refresh/.test(plan.url)), false)
+    assert.equal(fixture.calls.filter(({ plan }) => plan.url.includes('/bills')).length, 1)
+    fixture.calls.length = 0
+    const result = await fixture.services.services.actions.invoke({ requestId: 'action-restricted', actionId: 'checkin', accountRef, input: {}, idempotencyKey: 'restricted' }, fixture.context())
+    assert.equal(result.error.code, 'RACCOON_ACCOUNT_RESTRICTED')
+    assert.match(result.error.message, /账号暂时受限.*等待/)
+    assert.equal(result.error.retryable, false)
+    assert.equal(fixture.calls.length, 1)
+  }
+})
+
 test('checkin persists its receipt and replays by idempotency key without repeating grants', async t => {
   let settingCalls = 0, onboardingCalls = 0, billCalls = 0
   const created = Date.parse('2026-11-28T03:00:00.000Z')
