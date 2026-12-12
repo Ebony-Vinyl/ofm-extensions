@@ -3,7 +3,20 @@
 import { PACKAGE_ID, SOURCE_VERSION } from './descriptors.mjs'
 
 export class RaccoonError extends Error {
-  constructor(code, { status, retryable = false } = {}) { super(code); this.name = 'RaccoonError'; this.code = code; this.retryable = retryable; if (status !== undefined) this.status = status }
+  constructor(code, { status, retryable = false, message = code } = {}) { super(message); this.name = 'RaccoonError'; this.code = code; this.retryable = retryable; if (status !== undefined) this.status = status }
+}
+export const ACCOUNT_RESTRICTED_MESSAGE = '账号暂时受限，请等待上游解除限制后再试（200109）'
+export function isAccountRestricted(value, depth = 0) {
+  if (depth > 6) return false
+  if (typeof value === 'string') {
+    try { return isAccountRestricted(JSON.parse(value), depth + 1) } catch { return false }
+  }
+  if (!record(value)) return false
+  if (String(value.code) === '200109') return true
+  return ['error', 'data', 'details', 'message', 'msg'].some(key => isAccountRestricted(value[key], depth + 1))
+}
+export function throwIfAccountRestricted(value, status) {
+  if (isAccountRestricted(value)) throw new RaccoonError('RACCOON_ACCOUNT_RESTRICTED', { status, message: ACCOUNT_RESTRICTED_MESSAGE })
 }
 export const fail = code => { throw new RaccoonError(code) }
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -26,6 +39,7 @@ export function accountKey(ref) {
 }
 export function unwrap(payload) {
   if (!record(payload)) fail('RACCOON_INVALID_RESPONSE')
+  throwIfAccountRestricted(payload)
   if (Object.hasOwn(payload, 'code') && payload.code !== 0) {
     if ([200001, 200003].includes(payload.code)) throw new RaccoonError('RACCOON_AUTH_EXPIRED', { status: 401 })
     if (payload.code === 200035) fail('RACCOON_CODE_EXPIRED')
