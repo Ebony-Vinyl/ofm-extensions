@@ -5,7 +5,7 @@ import { spawnSync } from 'node:child_process'
 import { assertContract, normalizeManifestV3 } from '../../../sdk/index.mjs'
 import { descriptor, parseModels, prepare, selectOrigins, usageFromPages } from '../protocol.mjs'
 import { transformSoloStream } from '../stream.mjs'
-import { createTraeHostServices } from '../host.mjs'
+import { createTraeHostServices, generateTraeDevice } from '../host.mjs'
 
 const accountRef = { packageId: 'trae', providerId: 'trae-global', accountId: 'fixture-account' }, credentialRef = { id: 'opaque', revision: 1 }
 const selected = selectOrigins('trae-global', { region: 'US' })
@@ -66,7 +66,7 @@ test('trusted host binds device headers, separates accounts, persists claim atte
   let refreshed = 0, unavailable = false
   const services = createTraeHostServices({ clock: () => 1000, authPorts: { async withCredential(_ref, operation) { if (unavailable) throw Object.assign(new Error('expired'), { code: 'AUTH_ACCOUNT_UNAVAILABLE' }); return operation({ credential: { secrets: packed, expiresAt: 500000 } }) }, async refreshAccount() { refreshed++ } } }); t.after(() => services.close())
   const draft = await services.signers['trae-ide']({ url: 'https://trae-api-cn.mchost.guru/api/agent/v3/llm_utils_chat', method: 'POST', headers: {}, body: Buffer.from('{"session_id":"conversation"}') }, { accountRef: cn, credential: { secrets: packed } })
-  assert.equal(draft.headers.authorization, 'Cloud-IDE-JWT fixture-token'); assert.equal(draft.headers['x-device-id'], secrets.deviceId)
+  assert.equal(draft.headers.authorization, 'Cloud-IDE-JWT fixture-token'); assert.match(draft.headers['x-device-id'], /^\d{15}$/); assert.match(draft.headers['x-machine-id'], /^[0-9a-f]{64}$/)
   assert.notEqual(JSON.parse(draft.body).session_id, 'conversation')
   let value = null, revision = 0, claims = 0
   const context = { accountRef: cn, providerId: cn.providerId, expectedRevision: 1, credentialRef, artifactDigest: 'a'.repeat(64), state: { async withActionLease(_key, op) { return op() }, async read() { return { value, revision } }, async compareAndSwap(_key, expected, next) { assert.equal(expected, revision); value = next; revision++ } }, transport: { async requestJson(plan) { if (plan.url.endsWith('/claim')) { claims++; return { code: 0 } }; return { code: 0, enable: true, checked_in: false } } } }
@@ -75,6 +75,44 @@ test('trusted host binds device headers, separates accounts, persists claim atte
   assert.equal(first.result.outcome, 'unknown'); assert.equal(second.result.outcome, 'unknown'); assert.equal(claims, 1)
   unavailable = true; await services.beforeRequest({ accountRef: cn }, context); assert.equal(refreshed, 1)
   await assert.rejects(services.services.read.methods['models.list']({ accountRef }, context), { code: 'TRAE_ACCOUNT_SCOPE' })
+})
+
+test('CN device generation and real signers normalize legacy identities without changing stored login or growth identities', async t => {
+  const generated = generateTraeDevice('trae-cn'), global = generateTraeDevice('trae-global')
+  assert.match(generated.deviceId, /^[1-9]\d{14}$/); assert.match(generated.machineId, /^[0-9a-f]{64}$/)
+  assert.match(global.deviceId, /^[1-9]\d{18}$/); assert.match(global.machineId, /^[0-9a-f]{32}$/)
+  const services = createTraeHostServices(); t.after(() => services.close())
+  const cn = { ...accountRef, providerId: 'trae-cn' }
+  const base = { providerId: 'trae-cn', accessToken: 'fixture-token', refreshToken: 'fixture-refresh', userId: 'fixture-user' }
+  const signed = async (secrets, ref = cn, path = '/api/agent/v3/llm_utils_chat', signer = 'trae-ide') => services.signers[signer]({ url: `https://trae-api-cn.mchost.guru${path}`, method: 'POST', headers: {}, body: Buffer.from('{"session_id":"conversation"}') }, { accountRef: ref, credential: { secrets } })
+  const first = await signed({ ...base, deviceId: '', machineId: '' })
+  for (const [deviceId, machineId] of [['', ''], ['1234567890123456', 'a'.repeat(32)], ['b'.repeat(32), 'legacy-machine'], ['7', null], [undefined, undefined]]) {
+    const secrets = { ...base, deviceId, machineId }, before = structuredClone(secrets)
+    for (const path of ['/api/agent/v3/llm_utils_chat', '/api/ide/v1/batch_get_detail_param', '/api/ide/v1/get_detail_param']) {
+      const result = await signed(secrets, cn, path)
+      assert.equal(result.headers['x-device-id'], first.headers['x-device-id'])
+      assert.equal(result.headers['x-machine-id'], first.headers['x-machine-id'])
+      assert.match(result.headers['x-device-id'], /^\d{15}$/); assert.match(result.headers['x-machine-id'], /^[0-9a-f]{64}$/)
+    }
+    assert.deepEqual(secrets, before)
+  }
+  const second = await signed({ ...base, userId: 'second-fixture-user', deviceId: '', machineId: '' }, { ...cn, accountId: 'second-account' })
+  assert.notEqual(second.headers['x-device-id'], first.headers['x-device-id']); assert.notEqual(second.headers['x-machine-id'], first.headers['x-machine-id'])
+  const fallback = await signed({ ...base, userId: '', deviceId: '', machineId: '' })
+  const otherFallback = await signed({ ...base, userId: '', deviceId: '', machineId: '' }, { ...cn, accountId: 'other-account' })
+  assert.notEqual(fallback.headers['x-machine-id'], otherFallback.headers['x-machine-id'])
+  const renewed = await signed({ ...base, accessToken: 'renewed-token', refreshToken: 'renewed-refresh', deviceId: '', machineId: '' })
+  assert.equal(renewed.headers['x-machine-id'], first.headers['x-machine-id'])
+  const kept = await signed({ ...base, deviceId: '012345678901234', machineId: 'A'.repeat(64) })
+  assert.equal(kept.headers['x-device-id'], '012345678901234'); assert.equal(kept.headers['x-machine-id'], 'a'.repeat(64))
+  const growth = await signed({ ...base, deviceId: '1234567890123456', machineId: 'legacy-machine' }, cn, '/trae/api/v2/ug/checkin_credits/status', 'trae-growth')
+  assert.equal(growth.headers['x-device-id'], '123456789012345'); assert.equal(growth.headers['x-machine-id'], 'legacy-machine')
+  const usage = await signed({ ...base, deviceId: '1234567890123456', machineId: 'legacy-machine' }, cn, '/trae/api/v2/pay/ide_user_ent_usage')
+  assert.equal(usage.headers['x-device-id'], '1234567890123456'); assert.equal(usage.headers['x-machine-id'], 'legacy-machine')
+  const script = `import { createTraeHostServices } from ${JSON.stringify(new URL('../host.mjs', import.meta.url).href)}; const host = createTraeHostServices(); const signed = await host.signers['trae-ide']({ url: 'https://trae-api-cn.mchost.guru/api/agent/v3/llm_utils_chat', body: Buffer.from('{}') }, { accountRef: ${JSON.stringify(cn)}, credential: { secrets: ${JSON.stringify({ ...base, deviceId: '', machineId: '' })} } }); console.log(JSON.stringify([signed.headers['x-device-id'], signed.headers['x-machine-id']])); host.close()`
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, windowsHide: true })
+  assert.equal(child.status, 0, child.stderr)
+  assert.deepEqual(JSON.parse(child.stdout), [first.headers['x-device-id'], first.headers['x-machine-id']], 'separate processes use the same identity')
 })
 
 test('browser callback uses a private random path and retains token fields only inside the host', async t => {
