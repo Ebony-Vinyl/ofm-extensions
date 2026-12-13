@@ -21,7 +21,9 @@
     "protocol.mjs",
     "source.json",
     "stream.mjs",
+    "tests/context-errors.test.mjs",
     "tests/contract.test.mjs",
+    "tests/host-adapters.mjs",
     "tests/legacy-import.test.mjs"
   ],
   "permissions": {

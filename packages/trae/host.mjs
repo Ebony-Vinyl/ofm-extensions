@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto'
-import { APP_HEADERS, FUNCTIONS, PATHS, SITES, VERSION, assertUpstream, descriptor, fail, parseModels, selectOrigins, usageFromPages, when } from './protocol.mjs'
+import { APP_HEADERS, FUNCTIONS, PATHS, SITES, VERSION, assertUpstream, descriptor, fail, parseModels, selectOrigins, upstreamFailure, usageFromPages, when } from './protocol.mjs'
 import { transformSoloStream } from './stream.mjs'
 import { legacyMappings, prepareLegacyImport } from './legacy-import.mjs'
 
@@ -26,7 +26,7 @@ function chatDevice(secrets, accountRef) {
   return { deviceId, machineId: /^[0-9a-f]{64}$/.test(machine) ? machine : createHash('sha256').update(`trae-chat-machine:${seed}`, 'utf8').digest('hex') }
 }
 
-export function createTraeHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
+export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(), adapters } = {}) {
   let closed = false
   const cachedModels = new Map(), flights = new Map()
   const requestProfiles = {}
@@ -120,7 +120,8 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
     return context.transport.requestJson({ requestId: `trae-${randomBytes(8).toString('hex')}`, transport: 'http', url, method: 'POST', body, credentialRef: clone(context.credentialRef) })
   }
   async function models(input, context, refresh = false) {
-    const key = check(input, context), old = cachedModels.get(key)
+    const traeMaxContext = input.extensions?.traeMaxContext === true
+    const key = `${check(input, context)}:${traeMaxContext}`, old = cachedModels.get(key)
     if (!refresh && old && clock() - old.at < 300000) return clone(old.models)
     if (flights.has(key)) return clone(await flights.get(key))
     const work = (async () => {
@@ -131,7 +132,7 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
         for (const fn of FUNCTIONS) { const data = assertUpstream(await request(context, selected.api + PATHS.model, { function: fn, config_names: null, need_prompt: false, current_config_info: null, poly_prompt: true, mode_type: null, agent_type: null })); if (Array.isArray(data.config_info_list)) groups.push({ function: fn, config_info_list: data.config_info_list }) }
         answer = { function_configs: groups }
       }
-      const result = parseModels(answer, input.accountRef, selected, clock()); check(input, context); cachedModels.set(key, { at: clock(), models: clone(result) }); return result
+      const result = parseModels(answer, input.accountRef, selected, clock(), { traeMaxContext }); check(input, context); cachedModels.set(key, { at: clock(), models: clone(result) }); return result
     })()
     flights.set(key, work)
     try { return clone(await work) } finally { flights.delete(key) }
@@ -184,9 +185,9 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
     return { ...draft, headers }
   }
   return { legacyImports: { mappings: legacyMappings, prepare(input, options) { if (closed) fail('TRAE_CLOSED'); return prepareLegacyImport(input, options) } }, adapter: { begin, step: async () => fail('TRAE_AUTH_RESTART_REQUIRED'), refresh: ({ credential, signal }) => renew(credential, signal) }, credentialBindings: binding, requestProfiles,
-    signers: { 'trae-ide': (draft, context) => signer(draft, context), 'trae-growth': (draft, context) => signer(draft, context, true) }, responseTransforms: { 'trae-solo': transformSoloStream }, beforeRequest,
+    signers: { 'trae-ide': (draft, context) => signer(draft, context), 'trae-growth': (draft, context) => signer(draft, context, true) }, responseTransforms: { 'trae-solo': (bytes, options) => transformSoloStream(bytes, { ...options, adapters }) }, beforeRequest,
     services: { read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } }, actions: { invoke: actions } },
-    onHttpFailure({ status, diagnostic }) { const value = typeof diagnostic === 'string' ? diagnostic : JSON.stringify(diagnostic ?? {}); const quota = /4008|1005|quota|credit/i.test(value); return { code: quota ? 'TRAE_QUOTA' : status === 401 || /1001|20101/.test(value) ? 'TRAE_AUTH_EXPIRED' : 'TRAE_UPSTREAM', message: quota ? 'Trae allowance is exhausted or this model is not included in the plan.' : 'Trae rejected the request.', stage: 'request', retryable: status >= 500, details: { status } } },
+    onHttpFailure({ status, diagnostic }) { return upstreamFailure(diagnostic, { status }) },
     close() { closed = true; cachedModels.clear(); flights.clear() } }
 }
-function unwrapModels(answer) { return answer?.function_configs ?? answer?.data?.function_configs ?? answer?.Result?.function_configs }
+function unwrapModels(answer) { return assertUpstream(answer)?.function_configs }
