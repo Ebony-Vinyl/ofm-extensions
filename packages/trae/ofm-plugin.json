@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "trae",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Trae",
   "description": "Trae CN and Global account authentication, live models, SOLO streaming and account maintenance.",
   "author": "OFM contributors",

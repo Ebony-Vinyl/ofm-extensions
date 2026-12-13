@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const FUNCTIONS = ['chat_v3', 'solo_work_lite', 'solo_agent', 'solo_agent_lite', 'solo_coder']
 export const SITES = {
   'trae-cn': { name: 'Trae CN', region: 'CN', web: 'https://www.trae.cn', auth: 'https://api.trae.cn', api: 'https://trae-api-cn.mchost.guru', console: 'https://console.enterprise.trae.cn', client: 'ono9krqynydwx5', plugin: '2.3.24254', ide: '3.3.65' },

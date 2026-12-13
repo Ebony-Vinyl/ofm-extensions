@@ -15,10 +15,10 @@ const bytes = async function* (text) { const buffer = new TextEncoder().encode(t
 async function output(text) { let result = ''; for await (const chunk of transformSoloStream(bytes(text), { requestId: 'request-1', adapters })) result += new TextDecoder().decode(chunk); return result }
 
 test('both region factories and declaration validate with the shared SDK', async () => {
-  normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
+  const manifest = normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
   const { createPlugin } = await import('../main.mjs')
   for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) {
-    const plugin = await createPlugin({ packageId: 'trae', version: '0.1.0', contract })
+    const plugin = await createPlugin({ packageId: 'trae', version: manifest.version, contract })
     for (const id of ['trae-cn', 'trae-global']) assertContract('DescribeResult', plugin.providers[id].describe())
   }
   assert.equal(descriptor('trae-cn').actions[0].id, 'checkin')
@@ -138,7 +138,7 @@ test('worker modules load through the native VM local-import boundary', () => {
     const manifest = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root)))
     const modules = new Map(), context = createContext({ structuredClone, URL })
     async function load(url) { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { identifier: url.href, context }); modules.set(url.href, module); await module.link(specifier => { assert.ok(specifier.startsWith('./')); return load(new URL(specifier, url)) }); return module }
-    const module = await load(new URL(manifest.main, root)); await module.evaluate(); const plugin = await module.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'trae', version: '0.1.0' }); assert.equal(Object.keys(plugin.providers).length, 2)
+    const module = await load(new URL(manifest.main, root)); await module.evaluate(); const plugin = await module.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'trae', version: manifest.version }); assert.equal(Object.keys(plugin.providers).length, 2)
   `
   const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, windowsHide: true })
   assert.equal(result.status, 0, result.stderr || result.stdout)
