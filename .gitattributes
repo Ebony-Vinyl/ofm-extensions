@@ -7,6 +7,7 @@ registry.sig -text
 packages/*/main.mjs -text
 packages/*/ofm-plugin.json -text
 packages/trae/** text eol=lf
+packages/raccoon/** text eol=lf
 
 # The SDK lock records the byte length and sha256 of every artifact it ships.
 # It is consumed byte-for-byte by both hosts (`verifySdkLock`), so a checkout
