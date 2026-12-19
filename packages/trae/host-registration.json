@@ -11,6 +11,7 @@
     "authPorts.withCredential",
     "authPorts.refreshAccount",
     "context.transport.requestJson",
+    "adapters.sse.decodeAnthropic",
     "context.state"
   ],
   "browserPorts": [
@@ -21,6 +22,7 @@
     "trae-solo"
   ],
   "modelMetadata": "RequestEnvelope.extensions.ofmModelMetadata <- ModelDescriptor.extensions",
+  "maxContextPreference": "RequestEnvelope.extensions.traeMaxContext (boolean) overrides input.trae_max_context; models.list/models.refresh accept extensions.traeMaxContext",
   "acceptance": {
     "realUpstream": "NOT_RUN"
   }

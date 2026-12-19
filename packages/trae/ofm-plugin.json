@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "trae",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "name": "Trae",
   "description": "Trae CN and Global account authentication, live models, SOLO streaming and account maintenance.",
   "author": "OFM contributors",
@@ -21,7 +21,9 @@
     "protocol.mjs",
     "source.json",
     "stream.mjs",
+    "tests/context-errors.test.mjs",
     "tests/contract.test.mjs",
+    "tests/host-adapters.mjs",
     "tests/legacy-import.test.mjs"
   ],
   "permissions": {
