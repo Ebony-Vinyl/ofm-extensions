@@ -1,0 +1,29 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createTraeHostServices",
+  "providerIds": [
+    "trae-cn",
+    "trae-global"
+  ],
+  "requiredPorts": [
+    "authPorts.bootstrapJson",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount",
+    "context.transport.requestJson",
+    "adapters.sse.decodeAnthropic",
+    "context.state"
+  ],
+  "browserPorts": [
+    "authPorts.prepareLoopback",
+    "authPorts.authorizeLoopback"
+  ],
+  "responseTransforms": [
+    "trae-solo"
+  ],
+  "modelMetadata": "RequestEnvelope.extensions.ofmModelMetadata <- ModelDescriptor.extensions",
+  "maxContextPreference": "RequestEnvelope.extensions.traeMaxContext (boolean) overrides input.trae_max_context; models.list/models.refresh accept extensions.traeMaxContext",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

@@ -1,5 +1,9 @@
-export const VERSION = '0.1.0'
-export const FUNCTIONS = ['chat_v3', 'solo_work_lite', 'solo_agent', 'solo_agent_lite', 'solo_coder']
+export const VERSION = '0.1.2'
+export const FUNCTIONS = [
+  'solo_agent', 'solo_work_lite', 'solo_agent_remote', 'solo_work_remote', 'solo_agent_lite',
+  'chat_v3', 'builder_v3', 'solo_coder', 'solo_design_lite', 'solo_design_remote',
+  'git_ai', 'code_reviewer', 'code_review_summary', 'multimodal', 'system_diagnosis',
+]
 export const SITES = {
   'trae-cn': { name: 'Trae CN', region: 'CN', web: 'https://www.trae.cn', auth: 'https://api.trae.cn', api: 'https://trae-api-cn.mchost.guru', console: 'https://console.enterprise.trae.cn', client: 'ono9krqynydwx5', plugin: '2.3.24254', ide: '3.3.65' },
   'trae-global': { name: 'Trae Global', region: 'SG', web: 'https://www.trae.ai', auth: 'https://growsg-normal.trae.ai', api: 'https://coresg-normal.trae.ai', us: 'https://coreva-normal.trae.ai', pay: 'https://api-sg-central.trae.ai', usPay: 'https://api-us-east.trae.ai', console: 'https://console.enterprise.trae.ai', client: 'ono9krqynydwx5', plugin: '2.3.62834', ide: '3.5.51' },
@@ -11,7 +15,34 @@ const clone = v => structuredClone(v)
 const finite = v => v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null
 export const when = value => { if (typeof value === 'string' && /[-T:]/.test(value)) { const time = Date.parse(value); return Number.isFinite(time) ? time : null } const n = finite(value); return n === null || n <= 0 ? null : n < 1e12 ? Math.round(n * 1000) : Math.round(n) }
 export const unwrap = value => value?.Result ?? value?.result ?? value?.data ?? value
-export function assertUpstream(value) { const code = value?.code ?? value?.Code ?? value?.ResponseMetadata?.Error?.Code; if (code !== undefined && ![0, '0', '', 'Success'].includes(code)) fail([1001, 20101, 401].includes(Number(code)) ? 'TRAE_AUTH_EXPIRED' : [1005, 4008, 4011].includes(Number(code)) ? 'TRAE_QUOTA' : `TRAE_UPSTREAM_${String(code).replace(/[^A-Za-z0-9_]/g, '').slice(0, 32)}`); return unwrap(value) }
+const successCode = code => code === undefined || code === null || [0, '0', '', 'Success'].includes(code)
+function upstreamCode(value) {
+  if (typeof value === 'string') { try { return upstreamCode(JSON.parse(value)) } catch { return /(?:["']?(?:code|Code|error_code)["']?\s*[:=]\s*["']?)(\d{3,5})\b/.exec(value)?.[1] } }
+  return [value?.code, value?.Code, value?.error?.code, value?.error?.Code, value?.ResponseMetadata?.Error?.Code, value?.data?.code, value?.Result?.Code].find(code => !successCode(code))
+}
+export function upstreamFailure(value, { status, stage = 'request' } = {}) {
+  const original = upstreamCode(value), numeric = Number(original), known = status === 401 ? 401 : numeric
+  const failures = {
+    401: ['TRAE_AUTH_EXPIRED', 'Trae 登录授权已失效或未获授权，请重新登录该账号。'],
+    1001: ['TRAE_AUTH_EXPIRED', 'Trae 登录授权已失效，请重新登录该账号。'],
+    20101: ['TRAE_AUTH_EXPIRED', 'Trae 登录授权已失效，请重新登录该账号。'],
+    1005: ['TRAE_QUOTA_1005', 'Trae 套餐权益不包含本次请求，请检查账号套餐与模型权限。'],
+    4008: ['TRAE_QUOTA_4008', 'Trae 可用额度已耗尽，请检查用量、签到额度或额度重置时间。'],
+    4011: ['TRAE_RATE_LIMIT_4011', 'Trae 请求频率受限，请稍后重试。'],
+    4001: ['TRAE_UPSTREAM_4001', 'Trae 反代、设备校验或上游访问策略拒绝了请求，请检查渠道连通性与设备身份。'],
+  }
+  const safeCode = typeof original === 'number' && Number.isSafeInteger(original) || typeof original === 'string' && /^\d{1,10}$/.test(original)
+  const [code, message] = failures[known] ?? (status === 429 ? ['TRAE_RATE_LIMIT', 'Trae 请求频率受限，请稍后重试。'] : [safeCode ? `TRAE_UPSTREAM_${original}` : 'TRAE_UPSTREAM', 'Trae 上游拒绝了请求，请检查渠道状态。'])
+  return { code, message, stage, retryable: known === 4011 || !failures[known] && (status === 429 || status >= 500), details: { ...(Number.isInteger(status) ? { status } : {}), ...(safeCode ? { upstreamCode: original } : {}) } }
+}
+export function failUpstream(value, options) { const error = upstreamFailure(value, options); throw Object.assign(new Error(error.message), error) }
+export function assertUpstream(value) { if (!successCode(upstreamCode(value))) failUpstream(value); return unwrap(value) }
+const tokens = value => { const count = finite(value); return Number.isSafeInteger(count) && count > 0 ? count : null }
+export function contextPolicy(metadata, preference = false) {
+  const dev = tokens(metadata.contextWindowTokens ? metadata.contextWindowTokens.dev : metadata.contextWindow), max = tokens(metadata.contextWindowTokens ? metadata.contextWindowTokens.max : metadata.maxContextWindow)
+  const effectiveMaxMode = preference === true && metadata.maxMode === true && max !== null && (dev === null || max > dev)
+  return { contextWindowTokens: { dev, max }, effectiveMaxMode, contextWindow: effectiveMaxMode ? Math.min(max, 1000000) : dev }
+}
 export function selectOrigins(id, account = {}) {
   const site = SITES[id]; if (!site) fail('TRAE_PROVIDER_UNKNOWN')
   const enterprise = account.enterprise === true || account.enterprise === 'true' || account.apiOrigin === site.console
@@ -25,30 +56,76 @@ export function descriptor(id) {
     inputSchema: kind === 'import' ? { type: 'object', properties: { token: { type: 'string' }, refreshToken: { type: 'string' }, userId: { type: 'string' }, region: { type: 'string', enum: ['CN', 'SG', 'US'] }, enterprise: { type: 'boolean' } }, required: ['token', 'refreshToken', 'userId'], additionalProperties: false } : { type: 'object', properties: {}, additionalProperties: false } }))
   return { id, name: site.name, regions: id === 'trae-cn' ? ['CN'] : ['SG', 'US'], plans: ['Free', 'Pro', 'Enterprise'], operationKinds: ['chat'], authMethods: methods, actions: id === 'trae-cn' ? [checkin] : [], evidence: { version: '0.2.60', source: 'npm:@magpie-community/opencode-trae-auth@0.2.60', verifiedAt: null } }
 }
-export function parseModels(answer, accountRef, origins, now) {
+export function parseModels(answer, accountRef, origins, now, { traeMaxContext = false } = {}) {
   const body = assertUpstream(answer), groups = body?.function_configs
   if (!Array.isArray(groups)) fail('TRAE_MODELS_UNREADABLE')
+  const channelRank = name => FUNCTIONS.indexOf(name)
+  const hasReasoning = model => model?.reasoning_effort_config != null
+    && model.reasoning_effort_config.support_thinking !== false
+    && Array.isArray(model.reasoning_effort_config.options)
+    && model.reasoning_effort_config.options.length > 0
+  const routeValue = (row, key) => key === 'dev' ? tokens(row.model.context_window_tokens?.dev ?? row.detail.prompt_max_tokens)
+    : tokens(row.model.context_window_tokens?.max)
+  const betterRoute = (left, right, key) => {
+    const lv = routeValue(left, key), rv = routeValue(right, key)
+    if (lv !== rv) return (lv ?? -1) > (rv ?? -1)
+    const le = hasReasoning(left.model), re = hasReasoning(right.model)
+    if (le !== re) return le
+    const lr = channelRank(left.functionName), rr = channelRank(right.functionName)
+    if (lr !== rr) return lr < rr
+    return String(left.model.config_name).localeCompare(String(right.model.config_name)) < 0
+  }
   const rows = []
   for (const group of groups) {
     if (!FUNCTIONS.includes(group?.function)) continue
     for (const model of group.config_info_list ?? []) {
-      if (!model?.config_name || model.usage && model.usage !== 'chat_completion' || model.config_switch === false || model.status === false || accountRef.providerId === 'trae-global' && model.is_invisible_to_user === true) continue
+      if (!model?.config_name || model.usage && model.usage !== 'chat_completion' || model.config_switch === false || model.status === false || model.is_invisible_to_user === true) continue
       const enterprise = Number(model.config_source) === 2
       if (!enterprise && (model.is_custom_model || model.display_config?.is_custom_model || /^custom_model/i.test(model.config_name))) continue
-      const details = model.model_detail_list ?? [], detail = details.find(d => /__dev$/.test(d.model_name ?? '')) ?? details.find(d => d.model_name) ?? {}
-      rows.push({ model, detail, functionName: group.function, enterprise })
+      const details = model.model_detail_list ?? []
+      const detail = details.find(d => /__dev$/.test(d.model_name ?? '')) ?? details.find(d => d.model_name) ?? {}
+      const maxDetail = details.find(d => /__max$/.test(d.model_name ?? ''))
+      rows.push({ model, detail, maxDetail, functionName: group.function, enterprise })
     }
   }
-  const presets = new Set(rows.filter(r => !r.enterprise).map(r => r.model.config_name)), selected = new Map()
+  const presets = new Set(rows.filter(r => !r.enterprise).map(r => r.model.config_name)), selected = new Map(), maxRoutes = new Map()
   for (const row of rows) {
     const { model, detail, enterprise } = row
     const id = enterprise && presets.has(model.config_name) ? `${model.provider ?? detail.provider ?? 'enterprise'}//${model.config_name}` : model.config_name
-    if (selected.has(id) && (/__dev$/.test(selected.get(id).detail.model_name ?? '') || !/__dev$/.test(detail.model_name ?? ''))) continue
-    selected.set(id, row)
+    const max = tokens(model.context_window_tokens?.max)
+    const dev = tokens(model.context_window_tokens?.dev ?? detail.prompt_max_tokens)
+    if (model.display_config?.max_mode === true && max !== null && (dev === null || max > dev)) {
+      const best = maxRoutes.get(id)
+      if (!best || max > best.max || (max === best.max && betterRoute(row, best.row, 'max'))) maxRoutes.set(id, { max, row })
+    }
+    const incumbent = selected.get(id)
+    if (!incumbent) { selected.set(id, row); continue }
+    const incumbentDev = routeValue(incumbent, 'dev'), candidateDev = routeValue(row, 'dev')
+    if (candidateDev !== incumbentDev) {
+      if ((candidateDev ?? -1) > (incumbentDev ?? -1)) selected.set(id, row)
+      continue
+    }
+    if (betterRoute(row, incumbent, 'dev')) selected.set(id, row)
   }
-  return [...selected].map(([id, { model, detail, functionName, enterprise }]) => ({ id, name: model.display_config?.display_name ?? model.display_name ?? model.config_name, providerId: accountRef.providerId, accountRef: clone(accountRef), upstreamId: model.config_name,
-    wire: 'trae-solo/1', operationKinds: ['chat'], region: origins.region, contextWindow: finite(model.context_window_tokens?.dev ?? detail.prompt_max_tokens), maxOutput: finite(detail.max_tokens), inputModalities: (model.multimodal ?? model.display_config?.multimodal) === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true,
-    source: { version: '0.2.60', source: `${origins.api}${PATHS.models}`, verifiedAt: now }, extensions: { apiOrigin: origins.api, functionName, configName: model.config_name, modelName: detail.model_name ?? '', configSource: Number(model.config_source) || 1, provider: model.provider ?? detail.provider ?? '', maxOutput: finite(detail.max_tokens), contextWindow: finite(model.context_window_tokens?.dev ?? detail.prompt_max_tokens), multimodal: (model.multimodal ?? model.display_config?.multimodal) === true, enterprise, reasoning: model.reasoning_effort_config ?? null } }))
+  return [...selected].map(([id, { model, detail, functionName, enterprise }]) => {
+    const maxRoute = maxRoutes.get(id)
+    const maxModel = maxRoute?.row.model
+    const maxDetail = maxRoute?.row.maxDetail ?? maxRoute?.row.detail
+    const metadata = {
+      contextWindowTokens: {
+        dev: tokens(model.context_window_tokens?.dev ?? detail.prompt_max_tokens),
+        max: tokens(model.context_window_tokens?.max) ?? maxRoute?.max ?? null,
+      },
+      maxMode: model.display_config?.max_mode === true || maxRoute !== undefined,
+    }
+    const policy = contextPolicy(metadata, traeMaxContext)
+    const resolvedMaxOutput = policy.effectiveMaxMode
+      ? Math.min(tokens(maxDetail?.max_tokens ?? detail.max_tokens) ?? 32000, 32000, policy.contextWindow)
+      : tokens(detail.max_tokens)
+    return { id, name: model.display_config?.display_name ?? model.display_name ?? model.config_name, providerId: accountRef.providerId, accountRef: clone(accountRef), upstreamId: model.config_name,
+      wire: 'trae-solo/1', operationKinds: ['chat'], region: origins.region, contextWindow: policy.contextWindow, maxOutput: resolvedMaxOutput, inputModalities: (model.multimodal ?? model.display_config?.multimodal) === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true,
+      source: { version: '0.2.60', source: `${origins.api}${PATHS.models}`, verifiedAt: now }, extensions: { apiOrigin: origins.api, functionName, configName: model.config_name, modelName: detail.model_name ?? '', configSource: Number(model.config_source) || 1, provider: model.provider ?? detail.provider ?? '', maxOutput: resolvedMaxOutput, ...metadata, ...policy, maxContextWindow: metadata.contextWindowTokens.max, ...(maxRoute === undefined ? {} : { maxModeFunctionName: maxRoute.row.functionName, maxModeModelName: maxDetail?.model_name ?? '', maxModeConfigName: maxModel?.config_name ?? model.config_name }), multimodal: (model.multimodal ?? model.display_config?.multimodal) === true, enterprise, reasoning: model.reasoning_effort_config ?? null } }
+  })
 }
 
 function contentParts(content, sees) {
@@ -59,7 +136,7 @@ function contentParts(content, sees) {
     fail('TRAE_CONTENT_UNSUPPORTED')
   })
 }
-export function soloBody(input, { modelId, sessionId, requestId, metadata = {} }) {
+export function soloBody(input, { modelId, sessionId, requestId, metadata = {}, traeMaxContext = input.trae_max_context }) {
   const messages = []
   for (const message of input.messages ?? []) {
     const role = message.role === 'developer' ? 'system' : message.role
@@ -72,13 +149,24 @@ export function soloBody(input, { modelId, sessionId, requestId, metadata = {} }
     else messages.push(next)
   }
   const name = metadata.configName ?? modelId
-  const body = { messages, function: FUNCTIONS.includes(metadata.functionName) ? metadata.functionName : 'chat_v3', config_name: name, model: name, stream: true, session_id: sessionId, request_id: requestId }
-  if (metadata.modelName) body.model_name = metadata.modelName
+  const maxMode = contextPolicy(metadata, traeMaxContext).effectiveMaxMode
+  const selectedFunction = maxMode ? metadata.maxModeFunctionName ?? metadata.functionName : metadata.functionName
+  const selectedConfigName = maxMode ? metadata.maxModeConfigName ?? metadata.configName : metadata.configName
+  const selectedModelName = maxMode ? metadata.maxModeModelName ?? metadata.modelName : metadata.modelName
+  const body = { messages, function: FUNCTIONS.includes(selectedFunction) ? selectedFunction : 'chat_v3', config_name: selectedConfigName ?? name, model: selectedConfigName ?? name, stream: true, session_id: sessionId, request_id: requestId }
+  if (selectedModelName) body.model_name = selectedModelName
   const max = finite(input.max_completion_tokens ?? input.max_tokens), most = finite(metadata.maxOutput)
   if ((max ?? most) > 0) body.max_tokens = most > 0 && max > 0 ? Math.min(max, most) : max ?? most
+  const policy = contextPolicy(metadata, traeMaxContext)
+  if (policy.effectiveMaxMode) {
+    body.model_auto_selection = { strategy: 'max', fallback_to_advance_model: null, entitlement_id: null }
+    body.model_selection_strategy = 'max'; body.mode_type = 1; body.context_window_size = policy.contextWindow
+    body.max_tokens = Math.min(tokens(body.max_tokens) ?? 32000, 32000, policy.contextWindow)
+    body.prompt_max_tokens = policy.contextWindow - body.max_tokens
+  }
   if (typeof input.temperature === 'number') body.temperature = input.temperature
   if (typeof input.reasoning_effort === 'string') body.reasoning_effort = input.reasoning_effort
-  if (metadata.enterprise) { body.config_source = 2; body.is_custom_model = true; if (metadata.provider) body.provider = metadata.provider; body.enterprise_custom_hyper_params = { ...(body.max_tokens ? { max_tokens: body.max_tokens } : {}), ...(metadata.contextWindow ? { prompt_max_tokens: metadata.contextWindow } : {}), multimodal: metadata.multimodal === true } }
+  if (metadata.enterprise) { body.config_source = 2; body.is_custom_model = true; if (metadata.provider) body.provider = metadata.provider; body.enterprise_custom_hyper_params = { ...(body.max_tokens ? { max_tokens: body.max_tokens } : {}), ...(policy.contextWindow ? { prompt_max_tokens: body.prompt_max_tokens ?? policy.contextWindow } : {}), multimodal: metadata.multimodal === true } }
   if (Array.isArray(input.tools) && input.tool_choice !== 'none') body.tools = input.tools.map(tool => { const f = tool.function ?? tool; return { type: 'function', function: { name: f.name, description: f.description ?? '', parameters: typeof f.parameters === 'string' ? f.parameters : JSON.stringify(f.parameters ?? { type: 'object', properties: {} }) } } })
   if (input.tool_choice && input.tool_choice !== 'none') body.tool_choice = typeof input.tool_choice === 'string' ? input.tool_choice : input.tool_choice.function?.name ?? input.tool_choice.name ?? 'auto'
   return body
@@ -91,7 +179,8 @@ export function prepare(request, context = {}) {
   const allowed = [site.api, site.us, site.console].filter(Boolean)
   const api = metadata.apiOrigin ?? site.api
   if (!allowed.includes(api)) fail('TRAE_ORIGIN_DENIED')
-  return { requestId: request.requestId, transport: 'sse', url: api + PATHS.chat, method: 'POST', headers: { 'content-type': 'application/json' }, body: soloBody(request.input, { modelId: request.modelId, requestId: request.requestId, sessionId: request.sessionId ?? request.requestId, metadata }), credentialRef: clone(request.extensions.ofmCredentialRef), responseProtocol: 'openai-chat' }
+  const traeMaxContext = typeof request.extensions.traeMaxContext === 'boolean' ? request.extensions.traeMaxContext : request.input.trae_max_context
+  return { requestId: request.requestId, transport: 'sse', url: api + PATHS.chat, method: 'POST', headers: { 'content-type': 'application/json' }, body: soloBody(request.input, { modelId: request.modelId, requestId: request.requestId, sessionId: request.sessionId ?? request.requestId, metadata, traeMaxContext }), credentialRef: clone(request.extensions.ofmCredentialRef), responseProtocol: 'openai-chat' }
 }
 export function usageFromPages(accountRef, origins, pages, now) {
   const snapshot = { accountRef: clone(accountRef), fetchedAt: now, state: 'unknown', windows: [], plan: origins.enterprise ? 'Enterprise' : null, credits: null, calls: null }
