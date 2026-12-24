@@ -2,10 +2,13 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "minimax",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "provider",
   "name": "MiniMax Code",
   "description": "Native China and global MiniMax Code device authentication, chat, account credits and M Plan, daily check-in and live Matrix tools.",
+  "changelog": [
+    "0.1.1: align with Magpie 0.2.25: M4 limits and maxContext, credits fallback/free markers, reset cards, 1008 model refusal, Global check-in ineligible codes and retained model caches."
+  ],
   "author": "OFM contributors",
   "license": "MIT",
   "main": "main.mjs",
@@ -1348,8 +1351,8 @@
           }
         ],
         "evidence": {
-          "version": "0.2.11",
-          "source": "npm:@magpie-community/opencode-minimax-auth@0.2.11",
+          "version": "0.2.25",
+          "source": "npm:@magpie-community/opencode-minimax-auth@0.2.25 (git 545c080a)",
           "verifiedAt": null
         },
         "extensions": {
@@ -2656,8 +2659,8 @@
           }
         ],
         "evidence": {
-          "version": "0.2.11",
-          "source": "npm:@magpie-community/opencode-minimax-auth@0.2.11",
+          "version": "0.2.25",
+          "source": "npm:@magpie-community/opencode-minimax-auth@0.2.25 (git 545c080a)",
           "verifiedAt": null
         },
         "extensions": {

@@ -2,9 +2,12 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "doubao-work",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "豆包工作",
   "description": "Independent desktop cloud-task provider: isolated Doubao Work sign-in, account model menus, text/tool-call conversion, allowance and daily check-in through reviewed host ports.",
+  "changelog": [
+    "0.1.1: align with Magpie 0.1.32: stop acting or non-cloud tasks, persist model rate tags, robustly repair tool calls, report check-in HTTP bodies and 710010702, and deduplicate daily check-ins."
+  ],
   "author": "OFM Extensions maintainers",
   "license": "MIT",
   "minHost": "2.8.1",
@@ -126,8 +129,8 @@
           "reasoning"
         ],
         "evidence": {
-          "version": "0.1.17",
-          "source": "@magpie-community/opencode-doubao-work-auth at d065859462647722214164d5112279815d70d0c5; static review only",
+          "version": "0.1.32",
+          "source": "@magpie-community/opencode-doubao-work-auth at 545c080afdd20d38bc42181e1708f13b64064b82; static review only",
           "verifiedAt": null
         },
         "extensions": {

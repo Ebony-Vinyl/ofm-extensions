@@ -23,6 +23,7 @@ function fixture(t, options = {}) {
     if (name === 'membership') return { data: { has_token_plan: true, op_group_id: 'fixture-group', token_plan_tier: 'Explore', opcredit_balance: '9.5' } }
     if (name === 'plan' || name === 'plan-fallback') return { base_resp: { status_code: 0 }, model_remains: [{ model_name: 'general', current_interval_status: 1, current_interval_used_percent: '24%', current_interval_total_percent: '150%', start_time: at / 1000, end_time: at / 1000 + 18000, current_weekly_status: 1, current_weekly_remaining_percent: 80, weekly_boost_permille: 1500, weekly_end_time: at / 1000 + 604800 }] }
     if (name === 'title') return { current_subscribe: { current_subscribe_title: 'M Plan Explore Monthly' } }
+    if (name === 'reset-list') return { base_resp: { status_code: 0 }, cards: [], total: 0 }
     if (name === 'ledger') return { details: [{ credit_type: 1, granted_amount: '1,000', remaining_amount: '9.5', expire_at_ms: at + 3600000 }, { credit_type: 2, granted_amount: '5', remaining_amount: '-1', expire_at_ms: at + 7200000 }], total_count: 2 }
     if (name === 'checkin') return { data: { days: Array.from({ length: 7 }, (_, i) => ({ day_no: i + 1, status: i < 2 ? 3 : i === 2 ? 2 : 1, is_today: i === 2, points: 10 })) } }
     if (name === 'claim') return { data: { claim_result: 1, points: 10 } }
@@ -40,7 +41,7 @@ function fixture(t, options = {}) {
 }
 const invoke = (f, actionId, input = {}, idempotencyKey = 'fixture-action') => f.host.services.actions.invoke({ requestId: 'fixture-action', actionId, accountRef: f.context.accountRef, input, idempotencyKey, state: 'pending' }, f.context)
 test('API 3 package exposes exact two regions, 16 Matrix tools and device auth', () => {
-  const manifest = JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))); normalizeManifestV3(manifest); for (const row of descriptors) assertContract('ProviderDescriptor', row); assert.deepEqual(descriptors.map(row => row.id), ['minimax-code', 'minimax-code-global']); assert.equal(Object.keys(MATRIX_TOOLS).length, 16); assert.equal(manifest.contributes.tools.length, 21)
+  const manifest = JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))), source = JSON.parse(fs.readFileSync(new URL('../SOURCE.json', import.meta.url))); normalizeManifestV3(manifest); assert.equal(manifest.version, '0.1.1'); assert.deepEqual(manifest.contributes.providers, descriptors); assert.equal(source.reference.version, '0.2.25'); assert.match(source.registrySourceRevision, /^545c080a/); for (const row of descriptors) assertContract('ProviderDescriptor', row); assert.deepEqual(descriptors.map(row => row.id), ['minimax-code', 'minimax-code-global']); assert.equal(Object.keys(MATRIX_TOOLS).length, 16); assert.equal(manifest.contributes.tools.length, 21)
 })
 test('device PKCE binds both sites and polls only after its interval', async t => {
   for (const providerId of Object.keys(SITES)) { const f = fixture(t, { accountRef: { ...accountRef, providerId } }), method = providerId === 'minimax-code' ? 'device-cn' : 'device-global', input = { method: { id: method }, transactionId: 'fixture-login-' + method, nonce: '0123456789abcdef0123456789abcdef', input: {} }, waiting = await f.host.adapter.begin(input); assert.equal(waiting.presentation.userCode, 'ABCD-EFGH'); assert.equal(f.calls[0].draft.body.code_challenge_method, 'S256'); const first = await f.host.adapter.step({ ...input, privateState: waiting.privateState }); assert.equal(first.state, 'waiting'); assert.equal(f.calls.length, 1); f.now.value += 1000; const complete = await f.host.adapter.step({ ...input, privateState: waiting.privateState }); assert.equal(complete.state, 'completed'); assert.equal(complete.credential.secrets.site, providerId); assert.ok(f.calls.some(row => row.name === 'token' && row.draft.body.code_verifier.length >= 43)) }
@@ -112,3 +113,98 @@ test('a named Matrix action accepts a parameter newly added to the live schema',
 test('native search hook returns normalized source pages for the selected account', async t => { const f = fixture(t), pages = await f.host.services.search.execute({ query: 'fixture', count: 2 }, f.context); assert.deepEqual(pages, [{ title: 'Fixture', url: 'https://example.test/', text: 'result', age: '' }]); assert.equal(f.calls.at(-1).draft.body.count, 2) })
 test('partial membership fields preserve the personal workspace balance and tier', async t => { const f = fixture(t, { bootstrap: (name, draft, options, next) => name === 'membership' ? { data: { has_token_plan: true } } : next(name, draft, options) }), out = await f.host.services.read.methods['usage.read']({ accountRef }, f.context); assert.equal(out.credits, 9.5); assert.equal(out.plan, 'M Plan Explore Monthly'); assert.equal(out.extensions.groupId, 'fixture-group') })
 test('a successful workspace response with no personal workspace is Free rather than unknown', async t => { const f = fixture(t, { bootstrap: (name, draft, options, next) => name === 'workspace' ? { workspaces: [] } : next(name, draft, options) }), out = await f.host.services.read.methods['usage.read']({ accountRef }, f.context); assert.equal(out.plan, 'Free'); assert.ok(!f.calls.some(row => row.name === 'plan')) })
+
+test('model config reports offered maxContext only above the verified window and M4 keeps its measured limits', async t => {
+  const rows = {
+    'DeepSeek-Flash': { limit: { context: 400000, output: 128000 }, context_window_options: [400000, 1000000], modalities: { input: ['text'] } },
+    'MiniMax-M4': { limit: { context: 400000, output: 128000 }, context_window_options: [1000000], modalities: { input: ['text'] } },
+    'MiniMax-M3.1-Flash': { limit: { context: 400000, output: 128000 }, context_window_options: ['1000000', 'x', null, -1], modalities: { input: ['text'] } },
+  }
+  const f = fixture(t, { bootstrap: (name, draft, options, next) => name === 'models' ? { providers: [{ providerId: 'minimax', config: { model_order: Object.keys(rows), models: rows } }] } : next(name, draft, options) })
+  const models = await f.host.services.read.methods['models.list']({ accountRef }, f.context), byId = id => models.find(row => row.upstreamId === id)
+  assert.equal(byId('DeepSeek-Flash').contextWindow, 400000); assert.equal(byId('DeepSeek-Flash').extensions.maxContext, 1000000)
+  assert.equal(byId('MiniMax-M4').contextWindow, 1048536); assert.equal(byId('MiniMax-M4').maxOutput, 262144); assert.equal(byId('MiniMax-M4').extensions.maxContext, undefined)
+  assert.equal(byId('MiniMax-M3.1-Flash').extensions.maxContext, undefined)
+})
+
+test('usage marks free credits, lists fallback plan windows and reads sorted reset cards', async t => {
+  const quota = { base_resp: { status_code: 0 }, model_remains: [
+    { model_name: 'general', current_interval_status: 1, current_interval_used_percent: '98.5%', current_interval_total_percent: '100%', current_weekly_status: 1, current_weekly_remaining_percent: 80, weekly_end_time: at / 1000 + 604800 },
+    { model_name: 'video', current_interval_status: 1, current_interval_used_percent: '100%', current_interval_total_percent: '100%', current_weekly_status: 1, current_weekly_remaining_percent: 50, weekly_end_time: at / 1000 + 604800 },
+  ] }
+  const ledger = { details: [{ credit_type: 1, granted_amount: '100', remaining_amount: '50', expire_at_ms: at + 1000 }, { credit_type: 2, granted_amount: '50', remaining_amount: '20', expire_at_ms: at + 2000 }], total_count: 2 }
+  const cards = { base_resp: { status_code: 0 }, total: 3, cards: [
+    { source_type: 'campaign', out_biz_no: 'later', expire_time: at + 9000 }, { source_type: 'campaign', out_biz_no: 'soon', expire_time: at + 2000 }, { source_type: 'campaign', out_biz_no: 'gone', expire_time: at - 1 },
+  ] }
+  const f = fixture(t, { bootstrap: (name, draft, options, next) => name === 'plan' ? quota : name === 'ledger' ? ledger : name === 'reset-list' ? cards : next(name, draft, options) })
+  const out = await f.host.services.read.methods['usage.read']({ accountRef }, f.context)
+  assert.equal(out.extensions.creditsAside, true); assert.equal(out.extensions.creditsFree, true)
+  assert.deepEqual(out.extensions.creditsFallback, ['general-interval'])
+  assert.deepEqual(out.extensions.minimax.resets, { count: 2, until: new Date(at + 2000).toISOString(), each: [{ until: new Date(at + 2000).toISOString() }, { until: new Date(at + 9000).toISOString() }] })
+  assert.equal(out.extensions.minimax.signIn, 'renewed')
+  const reset = f.drafts.find(row => row.url.includes('/backend/account/reset_card/list')); assert.match(reset.url, /page=1/); assert.match(reset.url, /size=20/); assert.equal(reset.headers['x-group-id'], 'fixture-group')
+})
+
+test('credits fallback requires remaining credits and compares absolute windows as percentages', () => {
+  const member = { hasTokenPlan: true, tier: 'Explore', title: 'M Plan Explore Monthly', balance: 100, groupId: 'fixture-group', expiresAt: null }
+  const scenario = (used, cap, usedPercent, granted, remaining) => usageOf(member, { model_remains: [
+    { model_name: 'general', current_interval_status: 1, current_interval_used_percent: usedPercent, current_interval_used_count: used, current_interval_total_count: cap },
+  ] }, [{ credit_type: 1, granted_amount: String(granted), remaining_amount: String(remaining), expire_at_ms: at + 1000 }], accountRef, at)
+  const smallUse = scenario(100, 1000, '10%', 1000, 800)
+  assert.equal(smallUse.windows.find(w => w.id === 'credits').used, 200)
+  assert.equal(smallUse.windows.find(w => w.id === 'general-interval').unit, 'items')
+  assert.deepEqual(smallUse.extensions.creditsFallback, [])
+  const lowCreditsUse = scenario(100, 1000, '10%', 1000, 950)
+  assert.equal(lowCreditsUse.windows.find(w => w.id === 'credits').used, 50)
+  assert.deepEqual(lowCreditsUse.extensions.creditsFallback, [])
+  const nearLimit = scenario(980, 1000, '98%', 1000, 800)
+  assert.deepEqual(nearLimit.extensions.creditsFallback, ['general-interval'])
+  const largePool = scenario(980, 1000, '98%', 10000, 9900)
+  assert.equal(largePool.windows.find(w => w.id === 'credits').used, 100)
+  assert.deepEqual(largePool.extensions.creditsFallback, ['general-interval'])
+  const exhausted = scenario(980, 1000, '98%', 1000, 0)
+  assert.equal(exhausted.windows.find(w => w.id === 'credits').remaining, 0)
+  assert.deepEqual(exhausted.extensions.creditsFallback, [])
+})
+
+test('boosted 150% windows compare against their boosted limit instead of raw percent points', () => {
+  const member = { hasTokenPlan: true, tier: 'Explore', title: 'M Plan Explore Monthly', balance: 100, groupId: 'fixture-group', expiresAt: null }
+  const scenario = usedPercent => usageOf(member, { model_remains: [
+    { model_name: 'general', current_weekly_status: 1, current_weekly_used_percent: usedPercent, current_weekly_total_percent: '150%', weekly_boost_permille: 1500, weekly_end_time: at / 1000 + 604800 },
+  ] }, [{ credit_type: 1, granted_amount: '1000', remaining_amount: '900', expire_at_ms: at + 1000 }], accountRef, at)
+  const partial = scenario('100%'), partialWeekly = partial.windows.find(w => w.id === 'general-weekly')
+  assert.equal(partialWeekly.unit, '%'); assert.equal(partialWeekly.limit, 150); assert.equal(partialWeekly.used, 100)
+  assert.deepEqual(partial.extensions.creditsFallback, [])
+  const nearLimit = scenario('147%'), nearWeekly = nearLimit.windows.find(w => w.id === 'general-weekly')
+  assert.equal(nearWeekly.limit, 150); assert.equal(nearWeekly.used, 147)
+  assert.deepEqual(nearLimit.extensions.creditsFallback, ['general-weekly'])
+})
+
+test('free accounts do not read reset cards and Global check-in unavailable codes are ineligible', async t => {
+  const free = fixture(t, { bootstrap: (name, draft, options, next) => name === 'workspace' ? { workspaces: [{ workspace_id: 123, workspace_type: 0, has_token_plan: false }] } : name === 'membership' ? { data: { has_token_plan: false } } : next(name, draft, options) })
+  const freeUsage = await free.host.services.read.methods['usage.read']({ accountRef }, free.context); assert.equal(freeUsage.extensions.minimax.resets, undefined); assert.ok(!free.calls.some(row => row.name === 'reset-list'))
+  const globalRef = { ...accountRef, providerId: 'minimax-code-global' }
+  const unavailable = fixture(t, { accountRef: globalRef, bootstrap: (name, draft, options, next) => name === 'checkin' ? { status: 200, body: { base_resp: { status_code: 1406010471, status_msg: 'Daily check-in Credits are currently unavailable' } } } : next(name, draft, options) })
+  const one = await invoke(unavailable, 'checkin'); assert.equal(one.result.outcome, 'ineligible')
+  const unpaid = fixture(t, { accountRef: globalRef, bootstrap: (name, draft, options, next) => name === 'checkin' ? { status: 500, body: { base_resp: { status_code: 1406011050, status_msg: 'paid plan required' } } } : name === 'plan-fallback' ? { base_resp: { status_code: 2062 } } : next(name, draft, options) })
+  const two = await invoke(unpaid, 'checkin'); assert.equal(two.result.outcome, 'ineligible'); assert.match(two.result.message, /paid plan/i)
+})
+
+test('1008 is classified as a non-retryable model refusal while account quota stays account-wide', async t => {
+  let classifier
+  const f = fixture(t, { requestStream: async (prepared, options) => { classifier = options.trustedHttpFailure.classify; throw Object.assign(new Error('model unpaid'), { code: 'MINIMAX_MODEL_UNPAID', status: 429 }) } })
+  const events = await Array.fromAsync(f.host.services.execute(request('chat', 'MiniMax-M3.1-Flash'), f.context)); validateExecuteSequence(events)
+  assert.equal(classifier({ status: 402, diagnostic: { error: { message: 'insufficient balance (1008)' } } }).code, 'MINIMAX_MODEL_UNPAID')
+  assert.equal(classifier({ status: 403, diagnostic: { base_resp: { status_code: 1008 } } }).code, 'MINIMAX_MODEL_UNPAID')
+  assert.equal(classifier({ status: 402, diagnostic: { error: { message: '积分余额不足' } } }).code, 'MINIMAX_QUOTA')
+  const error = events.at(-1).error; assert.equal(error.code, 'MINIMAX_MODEL_UNPAID'); assert.equal(error.retryable, false); assert.deepEqual(error.details, { status: 403, model: 'MiniMax-M3.1-Flash' })
+  const streamed = fixture(t, { stream: 'data: {"type":"error","error":{"type":"permission_error","message":"insufficient balance (1008)"}}\n\n' })
+  const out = await Array.fromAsync(streamed.host.services.execute(request('chat', 'MiniMax-M3.1-Flash'), streamed.context)); assert.equal(out.at(-1).error.code, 'MINIMAX_MODEL_UNPAID'); assert.equal(out.at(-1).error.retryable, false)
+})
+
+test('a failed model refresh keeps the account-scoped last good catalogue', async t => {
+  let calls = 0
+  const f = fixture(t, { bootstrap: (name, draft, options, next) => { if (name === 'models' && ++calls > 1) throw Object.assign(new Error('catalog down'), { status: 503 }); return next(name, draft, options) } })
+  const first = await f.host.services.read.methods['models.list']({ accountRef }, f.context), second = await f.host.services.read.methods['models.refresh']({ accountRef }, f.context)
+  assert.ok(first.length > 0); assert.deepEqual(second.map(row => row.id), first.map(row => row.id)); assert.equal(calls, 2)
+})

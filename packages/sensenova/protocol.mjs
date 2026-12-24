@@ -1,9 +1,9 @@
 export const ID = 'sensenova'
 export const PROVIDER = 'sensenova-token-plan'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const HOST_CONTRACT = 'ofm-sensenova-host/1'
 export const ORIGINS = Object.freeze({ console: 'https://platform.sensenova.cn', api: 'https://token.sensenova.cn', iam: 'https://iam.sensecoreapi.cn', signin: 'https://signin.sensecore.cn' })
-export const evidence = { version: '0.2.6', source: '@magpie-community/opencode-sensenova-auth at d065859462647722214164d5112279815d70d0c5; local static review only', verifiedAt: null }
+export const evidence = { version: '0.3.7', source: '@magpie-community/opencode-sensenova-auth at 545c080afdd20d38bc42181e1708f13b64064b82; local static review only', verifiedAt: null }
 const emptyInput = { type: 'object', properties: {}, additionalProperties: false }
 export const descriptor = {
   id: PROVIDER, name: 'SenseNova Token Plan（商汤）', regions: ['cn'], plans: ['Token Plan'], operationKinds: ['chat', 'responses', 'messages'],
@@ -139,14 +139,26 @@ export function cookieHeader(jar, targetUrl, now = Date.now()) {
     return (!c.secure || url.protocol === 'https:') && (url.hostname === c.domain || !c.hostOnly && url.hostname.endsWith('.' + c.domain)) && (url.pathname === c.pathname || url.pathname.startsWith(c.pathname.endsWith('/') ? c.pathname : c.pathname + '/'))
   }).sort(([, a], [, b]) => b.pathname.length - a.pathname.length).map(([, c]) => `${c.name}=${c.value}`).join('; ')
 }
-const tiers = { 'glm-5.3': ['low', 'high', 'max'], 'deepseek-flash': ['none', 'low', 'high', 'max'], 'deepseek-v4-flash': ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'], 'kimi-k3': ['low', 'medium', 'high', 'max'] }
-const measured = { 'deepseek-flash': 393216, 'deepseek-v4-flash': 384000 }
+const tiers = {
+  'sensenova-6.9-flash': ['none', 'low', 'high', 'max'],
+  'sensenova-6.8-flash-lite': ['none', 'low', 'medium', 'high', 'max'],
+  'sensenova-6.8-flash': ['none', 'low', 'high', 'max'],
+  'deepseek-flash': ['none', 'low', 'high', 'max'],
+  'glm-5.3': ['low', 'high', 'max'],
+  'kimi-k3': ['low', 'medium', 'high', 'max'],
+}
+const defaultEfforts = ['none', 'low', 'high', 'max']
+const measured = { 'deepseek-flash': 393216 }
+const responsesModels = new Set(['sensenova-6.9-flash', 'sensenova-6.8-flash-lite', 'deepseek-flash', 'kimi-k3'])
 const bootstrap = [
+  ['sensenova-6.9-flash', 'SenseNova 6.9 Flash', 1048576, 393216, ['text', 'image']],
   ['sensenova-6.8-flash-lite', 'SenseNova 6.8 Flash Lite', 262144, 65536, ['text', 'image']],
-  ['deepseek-v4-flash', 'DeepSeek V4 Flash', 1048576, 384000, ['text']],
+  ['sensenova-6.8-flash', 'SenseNova 6.8 Flash', 1048576, 131072, ['text', 'image']],
   ['deepseek-flash', 'DeepSeek V4.1 Flash', 1048576, 393216, ['text', 'image', 'video']],
-  ['glm-5.2', 'GLM-5.2', 1048576, 131072, ['text']], ['kimi-k3', 'Kimi K3', 1048576, 65536, ['text', 'image']],
+  ['glm-5.3', 'GLM-5.3', 1048576, 131072, ['text']],
+  ['kimi-k3', 'Kimi K3', 1048576, 131072, ['text', 'image']],
 ]
+const curated = new Set([...Object.keys(tiers), 'sensenova-u1.6-lite'])
 const positive = v => Number.isSafeInteger(Number(v)) && Number(v) > 0 ? Number(v) : null
 export function modelsFromCatalog(payload, accountRef, covered = null, protocol = 'chat', fallback = false) {
   accountKey(accountRef); safe(payload)
@@ -156,13 +168,21 @@ export function modelsFromCatalog(payload, accountRef, covered = null, protocol 
   const wire = protocol === 'responses' ? 'openai-responses' : protocol === 'anthropic' ? 'anthropic-messages' : 'openai-chat'
   for (const r of rows) {
     if (!record(r) || typeof r.id !== 'string' || !r.id || r.id.length > 256 || r.id === 'deepseek-v4.1-flash' || accepted && !accepted.has(r.id)) continue
+    if (protocol === 'responses' && !responsesModels.has(r.id)) continue
+    if (Array.isArray(r.businesses) && r.businesses.length && !r.businesses.includes('tokenplan')) continue
     const output = Array.isArray(r.output_modalities) ? r.output_modalities.filter(x => typeof x === 'string') : ['text']
     if (!output.includes('text')) continue
-    const input = (Array.isArray(r.input_modalities) ? r.input_modalities.filter(x => typeof x === 'string') : ['text']).filter(m => wire === 'openai-chat' || m !== 'video')
-    const features = Array.isArray(r.supported_features) ? r.supported_features : []
-    const reasoning = features.includes('reasoning')
-    const efforts = reasoning ? (tiers[r.id] ?? ['none', 'low', 'high']).filter(e => protocol === 'responses' ? e === 'none' : protocol === 'anthropic' ? !['minimal', 'xhigh'].includes(e) : true) : []
-    models.set(r.id, { id: r.id, name: typeof r.name === 'string' && r.name ? r.name.slice(0, 200) : r.id, providerId: PROVIDER, accountRef: copy(accountRef), upstreamId: r.id, region: 'cn', wire, operationKinds: [protocol === 'responses' ? 'responses' : protocol === 'anthropic' ? 'messages' : 'chat'], contextWindow: positive(r.context_length), maxOutput: measured[r.id] ?? positive(r.max_output_length), inputModalities: input.length ? input : ['text'], outputModalities: output, tools: features.includes('tools'), pricing: null, source: copy(evidence), extensions: { fallback, reasoning, reasoningEfforts: [...efforts], measuredOutput: Object.hasOwn(measured, r.id) ? { date: '2026-10-29', source: 'upstream-reported measurement; OFM NOT_RUN' } : null } })
+    const known = curated.has(r.id), seed = bootstrap.find(row => row[0] === r.id)
+    const input = (Array.isArray(r.input_modalities) ? r.input_modalities.filter(x => typeof x === 'string') : (seed ? seed[4] : ['text'])).filter(m => wire === 'openai-chat' || m !== 'video')
+    const hasFeatures = Array.isArray(r.supported_features), invalidFeatures = r.supported_features !== undefined && !hasFeatures
+    const features = hasFeatures ? r.supported_features : []
+    const explicitReasoning = typeof r.reasoning === 'boolean' ? r.reasoning : null
+    const explicitTools = typeof r.supports_tools === 'boolean' ? r.supports_tools : typeof r.supportsTools === 'boolean' ? r.supportsTools : null
+    const reasoning = explicitReasoning !== null ? explicitReasoning : invalidFeatures ? false : hasFeatures ? features.includes('reasoning') : known ? tiers[r.id] !== undefined : true
+    const tools = explicitTools !== null ? explicitTools : invalidFeatures ? false : hasFeatures ? features.includes('tools') : true
+    const baseEfforts = invalidFeatures ? [] : (tiers[r.id] ?? defaultEfforts)
+    const efforts = reasoning ? baseEfforts.filter(e => protocol === 'responses' ? e === 'none' : protocol === 'anthropic' ? !['minimal', 'xhigh'].includes(e) : true) : []
+    models.set(r.id, { id: r.id, name: typeof r.name === 'string' && r.name ? r.name.slice(0, 200) : r.id, providerId: PROVIDER, accountRef: copy(accountRef), upstreamId: r.id, region: 'cn', wire, operationKinds: [protocol === 'responses' ? 'responses' : protocol === 'anthropic' ? 'messages' : 'chat'], contextWindow: positive(r.context_length), maxOutput: measured[r.id] ?? positive(r.max_output_length), inputModalities: input.length ? input : ['text'], outputModalities: output, tools, pricing: null, source: copy(evidence), extensions: { fallback, reasoning, reasoningEfforts: [...efforts], measuredOutput: Object.hasOwn(measured, r.id) ? { date: '2026-10-29', source: 'upstream-reported measurement; OFM NOT_RUN' } : null } })
   }
   return [...models.values()]
 }
@@ -179,7 +199,7 @@ export function usageFromPools(payload, accountRef, fetchedAt) {
   accountKey(accountRef)
   const dedicated = p => ['dedicated', 'flash'].includes(String(p.pool_type).toLowerCase()) || /flash|专属/i.test(p.name ?? '')
   const pools = [...poolList(payload)].sort((a, b) => Number(dedicated(a)) - Number(dedicated(b)))
-  const dedicatedIds = [...new Set(pools.filter(dedicated).flatMap(p => Array.isArray(p.model_ids) && p.model_ids.length ? p.model_ids : ['sensenova-6.7-flash-lite', 'sensenova-6.8-flash-lite']))]
+  const dedicatedIds = [...new Set(pools.filter(dedicated).flatMap(p => Array.isArray(p.model_ids) && p.model_ids.length ? p.model_ids : ['sensenova-6.8-flash-lite']))]
   const windows = [], scopes = []; let credits = null, expiry = null
   for (const pool of pools) {
     for (const key of ['window_5h', 'window_7d']) {
@@ -187,7 +207,7 @@ export function usageFromPools(payload, accountRef, fetchedAt) {
       if (!(limit > 0) || used === null && remaining === null) continue
       const count = used ?? Math.max(0, limit - remaining), id = `pool-${windows.length}`, reset = amount(w.reset_at)
       windows.push({ id, state: 'known', unit: 'credits', used: count, limit, remaining: Math.max(0, limit - count), resetsAt: reset > 0 && Number.isSafeInteger(reset * 1000) ? reset * 1000 : null })
-      scopes.push({ id, name: pool.name ?? null, spanSeconds: key === 'window_5h' ? 18000 : 604800, usedPercent: count / limit * 100, models: pool.model_ids ?? (dedicated(pool) ? ['sensenova-6.7-flash-lite', 'sensenova-6.8-flash-lite'] : []), notModels: dedicated(pool) ? [] : dedicatedIds })
+      scopes.push({ id, name: pool.name ?? null, spanSeconds: key === 'window_5h' ? 18000 : 604800, usedPercent: count / limit * 100, models: pool.model_ids ?? (dedicated(pool) ? ['sensenova-6.8-flash-lite'] : []), notModels: dedicated(pool) ? [] : dedicatedIds })
     }
     const grant = amount(pool.grant_balance), expires = amount(pool.nearest_grant_expiry)
     if (grant > 0) { credits = (credits ?? 0) + grant; if (expires > 0 && (expiry === null || expires * 1000 < expiry)) expiry = expires * 1000 }

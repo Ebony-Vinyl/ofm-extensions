@@ -44,16 +44,66 @@ async function fixture(extra = {}) {
 test('nine-file API3 source package exists', () => {
   for (const name of ['ofm-plugin.json', 'ofm-build.json', 'main.mjs', 'protocol.mjs', 'host.mjs', 'source.json', 'LICENSE', 'NOTICE.md', 'tests/contract.test.mjs']) assert.ok(fs.existsSync(new URL(name, root)), name)
 })
+test('live rows without supported_features use curated or default capabilities and businesses filter Token Plan', async () => {
+  const { modelsFromCatalog } = await P()
+  const models = modelsFromCatalog({ data: [
+    { id: 'sensenova-6.9-flash', context_length: 1048576, max_output_length: 393216, input_modalities: ['text', 'image'], output_modalities: ['text'], businesses: ['tokenplan', 'metered'] },
+    { id: 'future-model', context_length: 131072, max_output_length: 8192, input_modalities: ['text'], output_modalities: ['text'] },
+    { id: 'metered-only', businesses: ['metered'], output_modalities: ['text'] },
+    { id: 'explicit-off', supported_features: [], output_modalities: ['text'] },
+  ] }, ref)
+  assert.deepEqual(models.map(m => m.id), ['sensenova-6.9-flash', 'future-model', 'explicit-off'])
+  assert.equal(models[0].tools, true); assert.equal(models[0].extensions.reasoning, true)
+  assert.deepEqual(models[0].extensions.reasoningEfforts, ['none', 'low', 'high', 'max'])
+  assert.equal(models[1].tools, true); assert.equal(models[1].extensions.reasoning, true)
+  assert.deepEqual(models[1].extensions.reasoningEfforts, ['none', 'low', 'high', 'max'])
+  assert.equal(models[2].tools, false); assert.equal(models[2].extensions.reasoning, false)
+})
+test('403 and 404 keep the last good catalogue while 401 clears it', async () => {
+  const f = await fixture({ credential: { secrets: { apiKey: 'sk-only' } } })
+  const first = await f.host.services.read.methods['models.list']({ accountRef: ref }, f.context)
+  assert.deepEqual(first.map(m => m.id), ['glm-5.3', 'deepseek-flash'])
+  for (const status of [403, 404]) {
+    f.context.transport = { async requestJson() { throw Object.assign(Error('refused'), { status }) } }
+    const kept = await f.host.services.read.methods['models.refresh']({ accountRef: ref }, f.context)
+    assert.deepEqual(kept.map(m => m.id), ['glm-5.3', 'deepseek-flash'])
+  }
+  f.context.transport = { async requestJson() { throw Object.assign(Error('unauthorized'), { status: 401 }) } }
+  assert.deepEqual(await f.host.services.read.methods['models.refresh']({ accountRef: ref }, f.context), [])
+  await f.host.close()
+})
+test('bootstrap fallback follows 0.3.7 models and dedicated pool default ids narrow to 6.8 lite', async () => {
+  const { fallbackModels, usageFromPools } = await P()
+  const ids = fallbackModels(ref).map(m => m.id)
+  assert.ok(ids.includes('sensenova-6.9-flash')); assert.ok(ids.includes('sensenova-6.8-flash')); assert.ok(!ids.includes('deepseek-v4-flash'))
+  assert.equal(fallbackModels(ref).find(m => m.id === 'kimi-k3').maxOutput, 131072)
+  const usage = usageFromPools({ pools: [{ name: 'Flash', pool_type: 'dedicated', window_7d: { limit: 10, remaining: 5 } }] }, ref, 1)
+  assert.deepEqual(usage.extensions.scopes[0].models, ['sensenova-6.8-flash-lite'])
+})
+test('Responses only lists documented models while explicit live capability flags win', async () => {
+  const { modelsFromCatalog, fallbackModels } = await P()
+  assert.deepEqual(fallbackModels(ref, 'responses').map(m => m.id), ['sensenova-6.9-flash', 'sensenova-6.8-flash-lite', 'deepseek-flash', 'kimi-k3'])
+  const live = modelsFromCatalog({ data: [
+    { id: 'sensenova-6.9-flash', context_length: 1048576, max_output_length: 393216, input_modalities: ['text', 'image'], output_modalities: ['text'] },
+    row('glm-5.3'),
+    { id: 'sensenova-6.8-flash', context_length: 1048576, max_output_length: 131072, input_modalities: ['text', 'image'], output_modalities: ['text'] },
+  ] }, ref, null, 'responses')
+  assert.deepEqual(live.map(m => m.id), ['sensenova-6.9-flash'])
+  const explicit = modelsFromCatalog({ data: [
+    { id: 'future-model', context_length: 131072, max_output_length: 8192, input_modalities: ['text'], output_modalities: ['text'], reasoning: false, supports_tools: true },
+  ] }, ref)
+  assert.equal(explicit[0].extensions.reasoning, false); assert.deepEqual(explicit[0].extensions.reasoningEfforts, []); assert.equal(explicit[0].tools, true)
+})
 test('manifest, source identity and exact build inventory match provider contract', async () => {
   const m = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root))), b = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root))), s = JSON.parse(fs.readFileSync(new URL('source.json', root)))
-  assertContract('ManifestV3', m); assert.equal(m.id, 'sensenova'); assert.equal(m.kind, 'provider'); assert.equal(m.version, '0.1.0')
+  assertContract('ManifestV3', m); assert.equal(m.id, 'sensenova'); assert.equal(m.kind, 'provider'); assert.equal(m.version, '0.1.1')
   assert.equal(b.files.length, 9); assert.deepEqual(b.files.sort(), m.files.sort()); for (const name of b.files) assert.ok(fs.existsSync(new URL(name, root)))
-  assert.deepEqual(m.contributes.providers, [(await P()).descriptor]); assert.equal(s.upstream.version, '0.2.6'); assert.equal(s.upstream.license, 'MIT'); assert.equal(s.taskId, 'C029'); assert.equal(s.acceptance.realUpstream, 'NOT_RUN')
+  assert.deepEqual(m.contributes.providers, [(await P()).descriptor]); assert.equal(s.upstream.version, '0.3.7'); assert.equal(s.upstream.license, 'MIT'); assert.equal(s.taskId, 'C029'); assert.equal(s.acceptance.realUpstream, 'NOT_RUN')
 })
 test('factory validates package, version and contract independently', async () => {
   const { createPlugin } = await import('../main.mjs')
-  for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) assert.equal(typeof (await createPlugin({ contract, packageId: 'sensenova', version: '0.1.0' })).providers[ref.providerId]['request.prepare'], 'function')
-  for (const bad of [{ packageId: 'bad' }, { version: '0.2.0' }, { contract: 'bad' }]) await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'sensenova', version: '0.1.0', ...bad }), /FACTORY/)
+  for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) assert.equal(typeof (await createPlugin({ contract, packageId: 'sensenova', version: '0.1.1' })).providers[ref.providerId]['request.prepare'], 'function')
+  for (const bad of [{ packageId: 'bad' }, { version: '0.2.0' }, { contract: 'bad' }]) await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'sensenova', version: '0.1.1', ...bad }), /FACTORY/)
 })
 test('unknown configuration, origin overrides, invalid artifact and missing auth ports fail explicitly', async () => {
   const { createSenseNovaHostServices } = await H(), { createSenseNovaProviderRegistration } = await import('../main.mjs')
@@ -177,7 +227,7 @@ test('catalogue cache is account+revision scoped, key rejection never revives fa
 test('unreadable plan preserves fallback marked unknown rather than exposing raw catalogue', async () => {
   const f = await fixture(); f.context.transport.requestJson = async plan => { assert.match(plan.url, /pool-usage/); return { message: 'no pools' } }
   const models = await f.host.services.read.methods['models.list']({ accountRef: ref }, f.context)
-  assert.ok(models.every(m => m.extensions.fallback)); assert.ok(!models.some(m => m.id === 'glm-5.3')); await f.host.close()
+  assert.ok(models.every(m => m.extensions.fallback)); assert.ok(models.some(m => m.id === 'sensenova-6.9-flash')); assert.ok(!models.some(m => m.id === 'deepseek-v4.1-flash' || m.id === 'sensenova-u1.5-lite')); await f.host.close()
 })
 test('quota windows include dedicated exclusions, overage, grants and earliest expiry', async () => {
   const { usageFromPools } = await P()
@@ -331,7 +381,7 @@ test('invalid live capability types never promote tools or reasoning and custom 
   assert.throws(() => prepareRequest({ ...request(), input: inherited }, ctx()), /UNSAFE/)
 })
 test('host VM executes request construction, byte response parsing and cancellation with only permitted globals', () => {
-  const script = `import assert from 'node:assert/strict';import fs from 'node:fs';import {SourceTextModule,createContext} from 'node:vm';const root=new URL(${JSON.stringify(root.href)}),modules=new Map(),context=createContext({setTimeout,clearTimeout,TextEncoder,TextDecoder,AbortController,URL,URLSearchParams,structuredClone,console:{log(){},warn(){},error(){}}},{codeGeneration:{strings:false,wasm:false}});async function load(url){if(modules.has(url.href))return modules.get(url.href);const m=new SourceTextModule(fs.readFileSync(url,'utf8'),{context,identifier:url.href,importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')}});modules.set(url.href,m);await m.link(s=>{assert.ok(s.startsWith('./')||s.startsWith('../'));return load(new URL(s,url))});return m};const m=await load(new URL('main.mjs',root));await m.evaluate();const plugin=await m.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'sensenova',version:'0.1.0'}),request=${JSON.stringify(request())},ref=${JSON.stringify(ref)};assert.equal(plugin.providers['sensenova-token-plan']['request.prepare'](request,{accountRef:ref}).body.model,'glm-5.3');const p=modules.get(new URL('protocol.mjs',root).href).namespace;let events=[];for await(const e of p.responseEvents((async function*(){yield new TextEncoder().encode('data: {"choices":[{"delta":{"content":"你好"},"finish_reason":"stop"}]}\\n\\n')})(),{requestId:'req-a',accountRef:ref,wire:'openai-chat'}))events.push(e);assert.equal(events.at(-1).type,'finish');const ac=new AbortController();ac.abort();assert.throws(()=>p.prepareRequest(request,{accountRef:ref,signal:ac.signal}),/CANCELLED/);`
+  const script = `import assert from 'node:assert/strict';import fs from 'node:fs';import {SourceTextModule,createContext} from 'node:vm';const root=new URL(${JSON.stringify(root.href)}),modules=new Map(),context=createContext({setTimeout,clearTimeout,TextEncoder,TextDecoder,AbortController,URL,URLSearchParams,structuredClone,console:{log(){},warn(){},error(){}}},{codeGeneration:{strings:false,wasm:false}});async function load(url){if(modules.has(url.href))return modules.get(url.href);const m=new SourceTextModule(fs.readFileSync(url,'utf8'),{context,identifier:url.href,importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')}});modules.set(url.href,m);await m.link(s=>{assert.ok(s.startsWith('./')||s.startsWith('../'));return load(new URL(s,url))});return m};const m=await load(new URL('main.mjs',root));await m.evaluate();const plugin=await m.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'sensenova',version:'0.1.1'}),request=${JSON.stringify(request())},ref=${JSON.stringify(ref)};assert.equal(plugin.providers['sensenova-token-plan']['request.prepare'](request,{accountRef:ref}).body.model,'glm-5.3');const p=modules.get(new URL('protocol.mjs',root).href).namespace;let events=[];for await(const e of p.responseEvents((async function*(){yield new TextEncoder().encode('data: {"choices":[{"delta":{"content":"你好"},"finish_reason":"stop"}]}\\n\\n')})(),{requestId:'req-a',accountRef:ref,wire:'openai-chat'}))events.push(e);assert.equal(events.at(-1).type,'finish');const ac=new AbortController();ac.abort();assert.throws(()=>p.prepareRequest(request,{accountRef:ref,signal:ac.signal}),/CANCELLED/);`
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sensenova-vm-')), scriptPath = path.join(dir, 'vm-check.mjs'); fs.writeFileSync(scriptPath, script)
   let result
   try { result = spawnSync(process.execPath, ['--experimental-vm-modules', scriptPath], { encoding: 'utf8', timeout: 15000, windowsHide: true }) } finally { fs.rmSync(dir, { recursive: true, force: true }) }

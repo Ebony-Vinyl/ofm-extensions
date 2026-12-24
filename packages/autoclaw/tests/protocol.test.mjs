@@ -5,8 +5,8 @@ import { assertContract, normalizeManifestV3 } from '../../../sdk/index.mjs'
 import { createPlugin } from '../main.mjs'
 import {
   FALLBACK_MODELS, PROVIDERS, bareToken, campaignBreakdown, catalogHeaders, expiresAt,
-  gatedOut, jwtClaim, modelDescriptor, parseCatalog, parseCatalogEntry, parseCheckinResult,
-  parseError, parseWallets, providerHosts, safeCode, shapeChatBody, signInHeaders, tokenCredential,
+  expiringSoonest, gatedOut, jwtClaim, mergeCheckinResults, modelDescriptor, parseCatalog, parseCatalogEntry, parseCheckinResult,
+  parseError, parseWallets, providerHosts, safeCode, safeReplyText, shapeChatBody, signInHeaders, tokenCredential, unflag,
 } from '../protocol.mjs'
 
 const account = providerId => ({ packageId: 'autoclaw', providerId, accountId: `fixture-${providerId}` })
@@ -16,8 +16,8 @@ test('manifest validates both distinct region/provider identities and all declar
   const manifest = normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
   const compatibilityManifest = normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../manifest.json', import.meta.url))))
   assert.deepEqual(manifest, compatibilityManifest)
-  assert.equal(manifest.extensions.sourceVersion, '0.2.28')
-  assert.equal(manifest.extensions.sourceCommit, 'd065859462647722214164d5112279815d70d0c5')
+  assert.equal(manifest.extensions.sourceVersion, '0.2.46')
+  assert.equal(manifest.extensions.sourceCommit, '545c080afdd20d38bc42181e1708f13b64064b82')
   assert.equal(manifest.extensions.npmIntegrity, null)
   assert.deepEqual(manifest.contributes.providers.map(row => row.id), ['autoclaw', 'autoclaw-cn'])
   assert.deepEqual(manifest.contributes.providers.map(row => row.authMethods.map(method => method.id)), [['google-oauth', 'zai-oauth'], ['sms']])
@@ -159,7 +159,7 @@ test('quota, account ban, expired sign-in and ordinary errors have distinct clas
 })
 
 test('worker provider emits bounded plans with no literal secret or untrusted origin', async () => {
-  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'autoclaw', version: '1.0.0' })
+  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'autoclaw', version: '1.0.1' })
   const manifest = JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
   for (const providerId of ['autoclaw', 'autoclaw-cn']) {
     const provider = plugin.providers[providerId]
@@ -201,7 +201,7 @@ test('worker provider emits bounded plans with no literal secret or untrusted or
 })
 
 test('native loader factory and request credential envelope remain compatible with API3', async () => {
-  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'autoclaw', version: '1.0.0' })
+  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'autoclaw', version: '1.0.1' })
   for (const providerId of ['autoclaw', 'autoclaw-cn']) {
     const credentialRef = { id: 'native-credential', revision: 2 }
     const plan = plugin.providers[providerId]['request.prepare']({
@@ -214,8 +214,8 @@ test('native loader factory and request credential envelope remain compatible wi
     assert.equal(plan.body.model, 'glm-live')
   }
   for (const context of [
-    { contract: 'unknown', packageId: 'autoclaw', version: '1.0.0' },
-    { contract: 'ofm-native-mechanism/1', packageId: 'other', version: '1.0.0' },
+    { contract: 'unknown', packageId: 'autoclaw', version: '1.0.1' },
+    { contract: 'ofm-native-mechanism/1', packageId: 'other', version: '1.0.1' },
     { contract: 'ofm-native-mechanism/1', packageId: 'autoclaw', version: '2.0.0' },
   ]) await assert.rejects(createPlugin(context), { code: 'AUTOCLAW_CONTRACT_MISMATCH' })
 })
@@ -241,4 +241,53 @@ test('explicit live modalities override display-only fallback metadata', () => {
   assert.equal(unreported.image, null)
   assert.deepEqual(displayModel.inputModalities, ['text', 'image'])
   assert.equal(displayModel.source.verifiedAt, null)
+})
+
+test('identity rewrites cover Trae, GLM dsh persona, CodeBuddy, Hermes and Gemini without touching provider-prefixed ids', () => {
+  assert.equal(unflag('You are an interactive agent in TraeCode that helps the USER with software engineering tasks.'), 'You are an interactive agent in the Trae app that helps the USER with software engineering tasks.')
+  assert.equal(unflag('You are a coding agent powered by the glm-5.4 model.'), 'You are a coding agent powered by a local model.')
+  assert.equal(unflag('You are a coding agent powered by the group/auto-zai-glm-5-4 model.'), 'You are a coding agent powered by the group/auto-zai-glm-5-4 model.')
+  assert.equal(unflag('You are CodeBuddy Code.'), 'You are the CodeBuddy Code CLI.')
+  assert.equal(unflag('You are Hermes Agent, built by Nous Research.'), 'You are the agent Hermes, built by Nous Research.')
+  assert.equal(unflag('You are Gemini CLI'), 'You are the Gemini CLI agent')
+})
+
+test('safe reply text strips HTML, extracts JSON words, masks bearer/JWT/access tokens and caps length', () => {
+  const jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature123'
+  const html = safeReplyText('<html><script>alert(1)</script><body>Bad gateway Bearer secret-token ' + jwt + '</body></html>', 'secret-token')
+  assert.match(html, /Bad gateway/); assert.ok(!html.includes('alert')); assert.ok(!html.includes('secret-token')); assert.ok(!html.includes('eyJhbGci'))
+  assert.equal(safeReplyText({ code: 410000, msg: 'Please log in to continue.', token: 'hidden' }, 'hidden'), 'Please log in to continue.')
+  assert.equal(safeReplyText({ code: 650303 }), 'code 650303')
+  assert.equal(safeReplyText('x'.repeat(1000)).length, 401)
+})
+
+test('error classification preserves 401/403/406/413 and maps 410000 to expired', () => {
+  assert.deepEqual(parseError(401, { code: 410000, msg: 'Please log in' }), { kind: 'expired', status: 401, message: 'Please log in', code: '410000' })
+  assert.equal(parseError(413, { message: 'too big' }).kind, 'too_large')
+  assert.equal(parseError(413, {}).status, 413)
+  assert.equal(parseError(406, { message: '' }).kind, 'refused')
+  assert.equal(parseError(403, { code: 810000, message: 'quota used' }).kind, 'quota')
+  assert.equal(parseError(403, { code: 410004, message: 'banned' }).kind, 'banned')
+  assert.equal(parseError(401, {}).status, 401)
+})
+
+test('expiring instances choose the soonest server batch, dedupe wallets and reject incomplete pages', () => {
+  const now = 1_800_000_000_000, sec = Math.floor(now / 1000)
+  const page = { summary: { nearest_expires_at: sec + 100 }, instances: [
+    { wallet_id: 'a', balance: 23, effective_at: sec - 100, expires_at: sec + 100 },
+    { wallet_id: 'b', balance: 47, effective_at: sec - 50, expires_at: sec + 200 },
+    { wallet_id: 'a', balance: 999, effective_at: sec, expires_at: sec + 50 },
+  ] }
+  assert.deepEqual(expiringSoonest([page], now), { lapseAt: (sec + 100) * 1000, lapsing: 23 })
+  assert.deepEqual(expiringSoonest([{ ...page, instances: [] }], now), { lapseAt: 0, lapsing: 0 })
+  assert.equal(expiringSoonest([{ ...page, next_page_token: 'next', summary: { nearest_expires_at: sec + 50 } }], now), null)
+  assert.equal(expiringSoonest([{ ...page, instances: [{ wallet_id: 'x', balance: 1 }] }], now), null)
+  assert.equal(expiringSoonest(null, now), null)
+})
+
+test('check-in results merge credits, prefer failed, and keep unconfirmed state for reconciliation', () => {
+  assert.deepEqual(mergeCheckinResults({ outcome: 'claimed', credit: 400, streak: 3 }, { outcome: 'claimed', credit: 300, streak: 1 }), { outcome: 'claimed', credit: 700, streak: 3 })
+  assert.deepEqual(mergeCheckinResults({ outcome: 'done' }, { outcome: 'failed', credit: 300, message: 'card failed' }), { outcome: 'failed', credit: 300, message: 'card failed' })
+  assert.deepEqual(mergeCheckinResults({ outcome: 'unconfirmed', message: 'maybe' }, { outcome: 'claimed', credit: 300 }), { outcome: 'unconfirmed', message: 'maybe' })
+  assert.deepEqual(mergeCheckinResults({ outcome: 'inactive' }, { outcome: 'ineligible' }), { outcome: 'ineligible' })
 })

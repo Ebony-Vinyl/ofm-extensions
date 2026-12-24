@@ -3,7 +3,7 @@
   "packageId": "minimax",
   "reference": {
     "package": "@magpie-community/opencode-minimax-auth",
-    "version": "0.2.11",
+    "version": "0.2.25",
     "license": "MIT",
     "archiveSha256": "7a48b4ca3cfb9487a4394d91924573c78fa63976cb9207d725e22270df32140d"
   },
@@ -21,5 +21,6 @@
     "The frozen upstream exposes no video cancel endpoint: cancellation stops OFM polling and explicitly reports that the paid upstream task may continue"
   ],
   "taskId": "C021",
-  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5"
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
+  "portedThrough": "0.2.25 (git 545c080a); 0.2.26-0.2.27 lock/opencode2 changes are N/A to the independent OFM host"
 }

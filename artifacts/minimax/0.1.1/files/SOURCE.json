@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "packageId": "minimax",
+  "reference": {
+    "package": "@magpie-community/opencode-minimax-auth",
+    "version": "0.2.25",
+    "license": "MIT",
+    "archiveSha256": "7a48b4ca3cfb9487a4394d91924573c78fa63976cb9207d725e22270df32140d"
+  },
+  "implementation": "Independent OFM worker/trusted host, signed account API, native Anthropic stream and live Matrix routing; bounded display schemas and schema validation adapted from MIT source. No reference runtime dependency.",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No authorized real MiniMax accounts supplied"
+  },
+  "gaps": [
+    "Local/data URL media upload awaits a controlled signed-upload port; HTTPS references are supported",
+    "Generic Matrix calls currently use the bootstrap timeout ceiling of 120 seconds, compared with the reference 10-minute long-generation budget",
+    "Native image/video resource operations require exact approved asset download origins/profiles; no arbitrary HTTPS CDN grant is fabricated",
+    "An uncertain single-use refresh transport outcome is not retried automatically; reauthentication may be needed",
+    "Compact-tools presentation option is not implemented; all source named tools remain offered",
+    "The frozen upstream exposes no video cancel endpoint: cancellation stops OFM polling and explicitly reports that the paid upstream task may continue"
+  ],
+  "taskId": "C021",
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
+  "portedThrough": "0.2.25 (git 545c080a); 0.2.26-0.2.27 lock/opencode2 changes are N/A to the independent OFM host"
+}

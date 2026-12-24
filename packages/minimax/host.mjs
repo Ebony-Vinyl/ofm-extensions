@@ -6,12 +6,18 @@ const md5 = text => createHash('md5').update(text).digest('hex'), digest = value
 const secret = value => { if (typeof value !== 'string' || !value || value.length > 65536 || /[\r\n\u0000]/.test(value)) fail('MINIMAX_AUTH_DATA_INVALID'); return value }
 const parse = value => { try { return typeof value === 'string' ? JSON.parse(value) : value } catch { fail('MINIMAX_JSON_INVALID') } }
 const safeOutput = (value, credential) => { let text = JSON.stringify(value); for (const key of ['accessToken', 'refreshToken']) if (credential?.secrets?.[key]) text = text.replaceAll(credential.secrets[key], '<redacted>'); return JSON.parse(text) }
-export function checked(answer) {
+export function checked(answer, what = 'MiniMax') {
   if (!record(answer)) fail('MINIMAX_RESPONSE_INVALID')
-  const raw = answer.statusInfo?.code ?? answer.base_resp?.status_code ?? answer.code ?? 0, code = Number(raw)
+  const payload = record(answer.body) && typeof answer.status === 'number' ? answer.body : answer
+  const raw = payload.statusInfo?.code ?? payload.base_resp?.status_code ?? payload.code ?? 0, code = Number(raw)
   if (!Number.isFinite(code)) fail('MINIMAX_RESPONSE_CODE_INVALID')
-  if (code) fail(code === 1000048 ? 'MINIMAX_AUTH_REJECTED' : [1008, 2053].includes(code) ? 'MINIMAX_QUOTA' : [1002, 1039, 1041, 1045, 2045, 2056, 2062].includes(code) ? 'MINIMAX_RATE_LIMIT' : 'MINIMAX_UPSTREAM_REJECTED', code === 1000048 ? 401 : [1008, 2053].includes(code) ? 402 : [1002, 1039, 1041, 1045, 2045, 2056, 2062].includes(code) ? 429 : undefined)
-  return answer
+  if (code) {
+    const quota = [1008, 2053].includes(code), rate = [1002, 1039, 1041, 1045, 2045, 2056, 2062].includes(code)
+    const errorCode = code === 1000048 ? 'MINIMAX_AUTH_REJECTED' : quota ? 'MINIMAX_QUOTA' : rate ? 'MINIMAX_RATE_LIMIT' : 'MINIMAX_UPSTREAM_REJECTED'
+    const mappedStatus = code === 1000048 ? 401 : quota ? 402 : rate ? 429 : (typeof answer.status === 'number' && answer.status >= 400 ? answer.status : undefined)
+    throw Object.assign(new Error(`${what}: upstream code ${code}`), { code: errorCode, upstreamCode: String(code), ...(mappedStatus ? { status: mappedStatus } : {}) })
+  }
+  return payload
 }
 export function createMiniMaxHostServices({ authPorts = {}, configuration = {}, approvedOrigins = [], clock = () => Date.now(), sleep = (ms, signal) => new Promise((resolve, reject) => { const abort = () => { clearTimeout(timer); reject(Object.assign(new Error('CANCELLED'), { code: 'CANCELLED' })) }, timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve() }, ms); signal?.addEventListener('abort', abort, { once: true }); if (signal?.aborted) abort() }) } = {}) {
   let closed = false; const sessions = new Map(), renewing = new Map(), renewed = new Map(), uncertain = new Map(), catalogs = new Map(), controllers = new Set(), assetProfiles = new Map(), stableSession = randomUUID(), requestProfiles = {}, assetOrigins = new Set(approvedOrigins)
@@ -23,7 +29,7 @@ export function createMiniMaxHostServices({ authPorts = {}, configuration = {}, 
     add('device', site.account, '/oauth2/device/code', 'POST', { acceptedStatuses: [200, 400, 401, 403, 429, 500, 502, 503, 504], responseEnvelope: true }); add('token', site.account, '/oauth2/token', 'POST', { acceptedStatuses: [200, 400, 401, 403, 429, 500, 502, 503, 504], responseEnvelope: true })
     add('models', site.llm, '/mavis/api/v1/models', 'GET', { queryValues: { region: site.region, buildEnv: 'prod' } }); add('chat', site.llm, '/mavis/api/v1/llm/v1/messages', 'POST')
     for (const [name, path, method] of accountPaths) { const extra = name === 'ledger' ? { queryKeys: ['page_number', 'page_size', 'include_expired'] } : {}; add(name, site.agent, path, method, extra); if (site.fallback && site.fallback !== site.agent) add(name + '-fallback', site.fallback, path, method, extra) }
-    add('plan', site.platform, '/backend/account/token_plan/remains_percent', 'GET'); add('plan-fallback', site.platform, '/v1/api/openplatform/coding_plan/remains', 'GET'); add('title', site.platform, '/v1/api/openplatform/charge/combo/cycle_audio_resource_package', 'GET', { queryValues: { biz_line: '2', cycle_type: '1', resource_package_type: '7' } })
+    add('plan', site.platform, '/backend/account/token_plan/remains_percent', 'GET'); add('plan-fallback', site.platform, '/v1/api/openplatform/coding_plan/remains', 'GET'); add('title', site.platform, '/v1/api/openplatform/charge/combo/cycle_audio_resource_package', 'GET', { queryValues: { biz_line: '2', cycle_type: '1', resource_package_type: '7' } }); add('reset-list', site.platform, '/backend/account/reset_card/list', 'GET')
     add('catalog', site.llm, '/minimax-cloud/api/v1/connectors/connected-tools/list', 'POST'); add('call', site.llm, '/minimax-cloud/api/v1/connectors/tools/call', 'POST'); add('search', site.llm, '/mavis/api/v1/mcp/web_search', 'POST')
   }
   const siteForMethod = method => method?.endsWith('-cn') ? SITES['minimax-code'] : method?.endsWith('-global') ? SITES['minimax-code-global'] : fail('MINIMAX_AUTH_METHOD')
@@ -56,8 +62,8 @@ export function createMiniMaxHostServices({ authPorts = {}, configuration = {}, 
   }
   const bootstrap = (site, name, credential, options = {}) => { open(options.signal); if (typeof authPorts.bootstrapJson !== 'function') fail('MINIMAX_BOOTSTRAP_PORT_REQUIRED'); return authPorts.bootstrapJson({ endpointId: `${site.id}.${name}`, ...(options.body === undefined ? {} : { body: options.body }), ...(options.query ? { query: options.query } : {}) }, { credential, signal: options.signal, timeoutMs: options.timeoutMs ?? 30000 }) }
   async function call(site, name, credential, options = {}) {
-    try { return checked(await bootstrap(site, name, credential, options)) }
-    catch (error) { open(options.signal); if (!site.fallback || !accountPaths.some(([key]) => key === name) || !['TLS_FAILED', 'NETWORK_FAILED', 'ECONNREFUSED', 'ECONNRESET', 'EAI_AGAIN'].includes(error.code)) throw error; return checked(await bootstrap(site, name + '-fallback', credential, options)) }
+    try { return checked(await bootstrap(site, name, credential, options), name) }
+    catch (error) { open(options.signal); if (!site.fallback || !accountPaths.some(([key]) => key === name) || !['TLS_FAILED', 'NETWORK_FAILED', 'ECONNREFUSED', 'ECONNRESET', 'EAI_AGAIN'].includes(error.code)) throw error; return checked(await bootstrap(site, name + '-fallback', credential, options), name) }
   }
   function tokenCredential(site, body, previous) {
     const accessToken = secret(body?.access_token), expires = Number(body.expires_in); if (!Number.isFinite(expires) || expires <= 0 || expires > 365 * 86400) fail('MINIMAX_TOKEN_RESPONSE_INVALID')
@@ -127,7 +133,7 @@ export function createMiniMaxHostServices({ authPorts = {}, configuration = {}, 
     if (!fresh && cached && clock() - cached.at < 600000) return clone(cached.models)
     let answer, fallback = false
     try { answer = await accountCall('models', context, { credential }); if (!answer?.providers?.some(row => row.providerId === 'minimax' && record(row.config?.models) && Object.keys(row.config.models).length)) fail('MINIMAX_MODEL_CATALOG_INVALID') }
-    catch (error) { open(context.signal); if ([401, 403].includes(error.status)) { try { answer = checked(await bootstrap(siteOf(context.accountRef.providerId), 'models', undefined, { signal: context.signal })) } catch { fallback = true } } else fallback = true }
+    catch (error) { open(context.signal); if (cached) return clone(cached.models); if ([401, 403].includes(error.status)) { try { answer = checked(await bootstrap(siteOf(context.accountRef.providerId), 'models', undefined, { signal: context.signal }), 'models') } catch { fallback = true } } else fallback = true }
     let value; try { value = modelsOf(answer, context.accountRef, clock(), fallback) } catch { value = modelsOf(null, context.accountRef, clock(), true) }; catalogs.set(key, { at: clock(), models: clone(value) }); while (catalogs.size > 128) catalogs.delete(catalogs.keys().next().value); return value
   }
   async function membership(context) {
@@ -137,16 +143,69 @@ export function createMiniMaxHostServices({ authPorts = {}, configuration = {}, 
     if (!workspace) return { hasTokenPlan: false, balance: null }
     const first = membershipOf(workspace); try { const second = membershipOf(await accountCall('membership', context, { body: { workspace_id: workspace.workspace_id } })); return { hasTokenPlan: first.hasTokenPlan === true || second.hasTokenPlan === true ? true : first.hasTokenPlan === false || second.hasTokenPlan === false ? false : null, groupId: first.groupId || second.groupId, tier: second.tier || first.tier, expiresAt: second.expiresAt ?? first.expiresAt, balance: second.balance ?? first.balance } } catch (error) { if (error.status === 401) throw error; return first }
   }
+  async function resetCards(context, groupId) {
+    const out = []
+    for (let page = 1; page <= 5; page++) {
+      const answer = await accountCall('reset-list', context, { groupId, query: { page: String(page), size: '20' }, timeoutMs: 5000 })
+      const cards = Array.isArray(answer?.cards) ? answer.cards : []
+      out.push(...cards)
+      if (!cards.length || out.length >= (number(answer?.total) ?? 0)) break
+    }
+    return out.filter(c => record(c) && c.source_type != null && c.out_biz_no != null && number(c.expire_time) > clock()).sort((a, b) => number(a.expire_time) - number(b.expire_time))
+  }
+  function resetsOf(cards) {
+    if (!cards.length) return null
+    const at = c => new Date(number(c.expire_time)).toISOString()
+    return { count: cards.length, until: at(cards[0]), each: cards.map(c => ({ until: at(c) })) }
+  }
+  async function hasPaidPlan(context) {
+    try {
+      const answer = await accountCall('plan-fallback', context, { timeoutMs: 5000 }), code = number(answer?.base_resp?.status_code)
+      if (code === 2062) return false
+      if ((!code || code === 0) && Array.isArray(answer?.model_remains) && answer.model_remains.length) return true
+      return undefined
+    } catch (error) { if (String(error?.upstreamCode) === '2062' || error?.status === 404) return false; return undefined }
+  }
   async function usage(input, context) {
-    if (scope(input.accountRef) !== scope(context.accountRef)) fail('MINIMAX_ACCOUNT_SCOPE_MISMATCH'); const member = await membership(context); let quota, batches = [], complete = false
-    const tasks = [ (async () => { if (!member.hasTokenPlan || !member.groupId) return; try { quota = await accountCall('plan', context, { groupId: member.groupId, timeoutMs: 5000 }); if (!Array.isArray(quota.model_remains) || !quota.model_remains.length) throw new Error() } catch { quota = await accountCall('plan-fallback', context, { groupId: member.groupId, timeoutMs: 10000 }) } })(), (async () => { if (!member.hasTokenPlan || !member.groupId) return; const answer = await accountCall('title', context, { groupId: member.groupId, timeoutMs: 5000 }); member.title = answer.current_subscribe?.current_subscribe_title })(), (async () => { for (let page = 1; page <= 10; page++) { const answer = await accountCall('ledger', context, { query: { page_number: String(page), page_size: '20', include_expired: 'true' } }), data = Array.isArray(answer.details) ? answer : answer.data; if (!Array.isArray(data?.details) || !Number.isSafeInteger(data.total_count)) return; batches.push(...data.details); if (batches.length >= data.total_count) { complete = true; return }; if (!data.details.length) return } })() ]
-    const results = await Promise.allSettled(tasks); open(context.signal); const value = usageOf(member, quota, complete ? batches : null, context.accountRef, clock()); value.extensions.partial = results.some(row => row.status === 'rejected') || !complete; return value
+    if (scope(input.accountRef) !== scope(context.accountRef)) fail('MINIMAX_ACCOUNT_SCOPE_MISMATCH')
+    const member = await membership(context); let quota, batches = [], complete = false, planError = false, cards = []
+    const tasks = [
+      (async () => { if (!member.hasTokenPlan || !member.groupId) return; try { quota = await accountCall('plan', context, { groupId: member.groupId, timeoutMs: 5000 }); if (!Array.isArray(quota.model_remains) || !quota.model_remains.length) throw new Error('empty plan') } catch { planError = true; quota = await accountCall('plan-fallback', context, { groupId: member.groupId, timeoutMs: 10000 }) } })(),
+      (async () => { if (!member.hasTokenPlan || !member.groupId) return; const answer = await accountCall('title', context, { groupId: member.groupId, timeoutMs: 5000 }); member.title = answer.current_subscribe?.current_subscribe_title })(),
+      (async () => { for (let page = 1; page <= 10; page++) { const answer = await accountCall('ledger', context, { query: { page_number: String(page), page_size: '20', include_expired: 'true' } }), data = Array.isArray(answer.details) ? answer : answer.data; if (!Array.isArray(data?.details) || !Number.isSafeInteger(data.total_count)) return; batches.push(...data.details); if (batches.length >= data.total_count) { complete = true; return }; if (!data.details.length) return } })(),
+      (async () => { if (!member.hasTokenPlan || !member.groupId) return; try { cards = await resetCards(context, member.groupId) } catch { cards = [] } })(),
+    ]
+    const results = await Promise.allSettled(tasks); open(context.signal)
+    const value = usageOf(member, quota, complete ? batches : null, context.accountRef, clock())
+    value.extensions.partial = results.some(row => row.status === 'rejected') || !complete
+    const resets = resetsOf(cards)
+    value.extensions.minimax = { ...(resets ? { resets } : {}), signIn: !member.unknown && !planError ? 'renewed' : 'kept' }
+    return value
   }
   async function checkin(context) {
-    const answer = await accountCall('checkin', context), days = answer.data?.days; if (!Array.isArray(days) || days.length !== 7) fail('MINIMAX_CHECKIN_PANEL_INVALID'); const sorted = [...days].sort((a, b) => a.day_no - b.day_no)
-    if (sorted.some((row, index) => row.day_no !== index + 1) || sorted.filter(row => row.is_today).length > 1 || sorted.filter(row => row.status === 2).length > 1) fail('MINIMAX_CHECKIN_PANEL_INVALID'); const index = sorted.findIndex(row => row.is_today); if (index < 0) return { outcome: 'inactive' }; const today = sorted[index], streak = stop => { let n = 0; for (let i = stop; i >= 0 && sorted[i].status === 3; i--) n++; return n }
-    if (today.status === 3) return { outcome: 'done', credit: number(today.points), streak: streak(index) }; if (today.status === 4) return { outcome: 'ineligible' }; if (today.status !== 2) return { outcome: 'inactive' }
-    const got = await accountCall('claim', context, { body: {} }); if (![1, 2].includes(Number(got.data?.claim_result))) fail('MINIMAX_CHECKIN_RESULT_INVALID'); return { outcome: Number(got.data.claim_result) === 1 ? 'claimed' : 'done', credit: number(got.data.points), streak: streak(index - 1) + 1 }
+    let answer
+    try { answer = await accountCall('checkin', context) }
+    catch (error) {
+      if (context.accountRef.providerId === 'minimax-code-global' && error?.upstreamCode === '1406011050') {
+        if ((await hasPaidPlan(context)) !== true) return { outcome: 'ineligible', message: 'MiniMax Code (Global) daily check-in requires an active paid plan (code 1406011050)' }
+      }
+      if (context.accountRef.providerId === 'minimax-code-global' && error?.upstreamCode === '1406010471') return { outcome: 'ineligible', message: 'Daily check-in Credits are currently unavailable for this account (code 1406010471)' }
+      throw error
+    }
+    const days = answer?.data?.days
+    if (!Array.isArray(days) || days.length !== 7) fail('MINIMAX_CHECKIN_PANEL_INVALID')
+    const sorted = [...days].sort((a, b) => a.day_no - b.day_no)
+    if (sorted.some((row, index) => row.day_no !== index + 1) || sorted.filter(row => row.is_today).length > 1 || sorted.filter(row => row.status === 2).length > 1) fail('MINIMAX_CHECKIN_PANEL_INVALID')
+    const index = sorted.findIndex(row => row.is_today); if (index < 0) return { outcome: 'inactive' }
+    const today = sorted[index], streak = stop => { let n = 0; for (let i = stop; i >= 0 && sorted[i].status === 3; i--) n++; return n }
+    if (today.status === 3) return { outcome: 'done', credit: number(today.points), streak: streak(index) }
+    if (today.status === 4) return { outcome: 'ineligible' }
+    if (today.status !== 2) return { outcome: 'inactive' }
+    let got
+    try { got = await accountCall('claim', context, { body: {} }) }
+    catch (error) { throw Object.assign(new Error(`check-in claim: ${error?.message ?? error?.code ?? 'failed'}`), { code: error?.code ?? 'MINIMAX_UPSTREAM_REJECTED', status: error?.status, upstreamCode: error?.upstreamCode }) }
+    if (![1, 2].includes(Number(got.data?.claim_result))) fail('MINIMAX_CHECKIN_RESULT_INVALID')
+    return { outcome: Number(got.data.claim_result) === 1 ? 'claimed' : 'done', credit: number(got.data.points), streak: streak(index - 1) + 1 }
   }
   async function matrixCatalog(context) {
     const answer = await accountCall('catalog', context, { body: {} }), body = answer.tools ? answer : answer.data
@@ -196,20 +255,61 @@ export function createMiniMaxHostServices({ authPorts = {}, configuration = {}, 
     fail('MINIMAX_OPERATION_UNSUPPORTED')
   }
   async function* execute(request, context) {
-    if (scope(request.accountRef) !== scope(context.accountRef)) fail('MINIMAX_ACCOUNT_SCOPE_MISMATCH'); open(context.signal); let sequence = 0, stream, visible = false; const controller = new AbortController(), abort = () => controller.abort(); controllers.add(controller); context.signal?.addEventListener('abort', abort, { once: true })
+    if (scope(request.accountRef) !== scope(context.accountRef)) fail('MINIMAX_ACCOUNT_SCOPE_MISMATCH')
+    open(context.signal); let sequence = 0, stream, visible = false, activeModel
+    const controller = new AbortController(), abort = () => controller.abort()
+    controllers.add(controller); context.signal?.addEventListener('abort', abort, { once: true })
     try {
-      await ensure(context); yield { requestId: request.requestId, sequence: sequence++, type: 'start', payload: { providerId: context.accountRef.providerId, modelId: request.modelId } }
-      if (['image', 'video'].includes(request.kind)) { const key = request.input?.idempotencyKey ?? request.requestId, result = await durable(key, digest([request.kind, request.modelId, request.input]), context, () => media(request, context)); yield { requestId: request.requestId, sequence: sequence++, type: 'finish', reason: 'stop', result: { requestId: request.requestId, kind: request.kind, accountRef: clone(request.accountRef), output: result } }; return }
-      const list = await models({ accountRef: request.accountRef }, context), model = list.find(row => row.id === request.modelId || row.upstreamId === request.modelId); if (!model || !model.operationKinds.includes(request.kind)) fail('MINIMAX_MODEL_UNAVAILABLE')
+      await ensure(context)
+      yield { requestId: request.requestId, sequence: sequence++, type: 'start', payload: { providerId: context.accountRef.providerId, modelId: request.modelId } }
+      if (['image', 'video'].includes(request.kind)) {
+        const key = request.input?.idempotencyKey ?? request.requestId, result = await durable(key, digest([request.kind, request.modelId, request.input]), context, () => media(request, context))
+        yield { requestId: request.requestId, sequence: sequence++, type: 'finish', reason: 'stop', result: { requestId: request.requestId, kind: request.kind, accountRef: clone(request.accountRef), output: result } }
+        return
+      }
+      const list = await models({ accountRef: request.accountRef }, context), model = list.find(row => row.id === request.modelId || row.upstreamId === request.modelId)
+      if (!model || !model.operationKinds.includes(request.kind)) fail('MINIMAX_MODEL_UNAVAILABLE')
+      activeModel = model
       for (let attempt = 0; attempt < 2; attempt++) {
         const prepared = prepareRequest({ ...request, extensions: { ...request.extensions, ofmCredentialRef: context.credentialRef, ofmModelMetadata: model.extensions } }, context)
         try {
-          if (typeof context.transport?.requestStream !== 'function') fail('MINIMAX_PRIVATE_STREAM_PORT_REQUIRED'); stream = await context.transport.requestStream(prepared, { signal: controller.signal, retry: { maxAttempts: 1 }, timeoutMs: request.timeoutMs ?? 600000, maxRequestBytes: 64 * 1024 * 1024, trustedHttpFailure: { endpointId: `${context.accountRef.providerId}.chat`, allowText: true, classify: ({ status, diagnostic }) => ({ code: [402, 403, 429].includes(status) && /insufficient|balance|credit|quota|exhaust|limit|余额|积分|额度|不足|用完|上限/i.test(JSON.stringify(diagnostic ?? '')) ? 'MINIMAX_QUOTA' : status === 401 ? 'MINIMAX_AUTH_REJECTED' : 'MINIMAX_UPSTREAM' }) } })
-          let terminal; for await (const event of anthropicEvents(stream.body, controller.signal)) { open(controller.signal); if (event.type === 'tokens') yield { requestId: request.requestId, sequence: sequence++, type: 'usage', usage: { accountRef: clone(request.accountRef), fetchedAt: clock(), state: 'known', windows: [], plan: null, credits: null, calls: 1, extensions: event.tokens } }; else if (event.type === 'finish') terminal = event; else { visible = true; yield { requestId: request.requestId, sequence: sequence++, ...event } } }; await stream.completion; yield { requestId: request.requestId, sequence: sequence++, ...terminal }; return
-        } catch (error) { await stream?.cancel(); stream = undefined; if (!visible && attempt === 0 && (error.status === 401 || error.code === 'MINIMAX_AUTH_REJECTED')) { await ensure(context, true); continue }; throw error }
+          if (typeof context.transport?.requestStream !== 'function') fail('MINIMAX_PRIVATE_STREAM_PORT_REQUIRED')
+          stream = await context.transport.requestStream(prepared, {
+            signal: controller.signal, retry: { maxAttempts: 1 }, timeoutMs: request.timeoutMs ?? 600000, maxRequestBytes: 64 * 1024 * 1024,
+            trustedHttpFailure: { endpointId: `${context.accountRef.providerId}.chat`, allowText: true, classify: ({ status, diagnostic }) => {
+              const text = JSON.stringify(diagnostic ?? {})
+              if (/\(1008\)|"(?:status_)?code"\s*:\s*1008\b/.test(text)) return { code: 'MINIMAX_MODEL_UNPAID' }
+              const quota = [402, 403, 429].includes(status) && /insufficient|balance|credit|quota|exhaust|limit|余额|积分|额度|不足|用完|上限/i.test(text)
+              return { code: quota ? 'MINIMAX_QUOTA' : status === 401 ? 'MINIMAX_AUTH_REJECTED' : 'MINIMAX_UPSTREAM' }
+            } },
+          })
+          let terminal
+          for await (const event of anthropicEvents(stream.body, controller.signal)) {
+            open(controller.signal)
+            if (event.type === 'tokens') yield { requestId: request.requestId, sequence: sequence++, type: 'usage', usage: { accountRef: clone(request.accountRef), fetchedAt: clock(), state: 'known', windows: [], plan: null, credits: null, calls: 1, extensions: event.tokens } }
+            else if (event.type === 'finish') terminal = event
+            else { visible = true; yield { requestId: request.requestId, sequence: sequence++, ...event } }
+          }
+          await stream.completion
+          yield { requestId: request.requestId, sequence: sequence++, ...terminal }
+          return
+        } catch (error) {
+          await stream?.cancel(); stream = undefined
+          if (error?.code === 'MINIMAX_QUOTA' && (error.upstreamCode === '1008' || /\(1008\)|"(?:status_)?code"\s*:\s*1008\b/.test(error.message ?? ''))) throw Object.assign(new Error('model unavailable (MiniMax 1008)'), { code: 'MINIMAX_MODEL_UNPAID', status: 403 })
+          if (!visible && attempt === 0 && (error.status === 401 || error.code === 'MINIMAX_AUTH_REJECTED')) { await ensure(context, true); continue }
+          throw error
+        }
       }
-    } catch (error) { if (!sequence) yield { requestId: request.requestId, sequence: sequence++, type: 'start', payload: { providerId: context.accountRef.providerId } }; if (controller.signal.aborted || context.signal?.aborted) yield { requestId: request.requestId, sequence: sequence++, type: 'cancelled', reason: 'MINIMAX_CANCELLED' }; else { const code = /^[A-Z][A-Z0-9_]{1,100}$/.test(error.code ?? '') ? error.code : 'MINIMAX_REQUEST_FAILED'; yield { requestId: request.requestId, sequence: sequence++, type: 'error', error: { code, message: code, stage: 'request', retryable: error.retryable === true || error.status === 429 || error.status >= 500, ...(error.status ? { details: { status: error.status } } : {}) } } } }
-    finally { await stream?.cancel(); controllers.delete(controller); context.signal?.removeEventListener('abort', abort) }
+    } catch (error) {
+      if (!sequence) yield { requestId: request.requestId, sequence: sequence++, type: 'start', payload: { providerId: context.accountRef.providerId } }
+      if (controller.signal.aborted || context.signal?.aborted) yield { requestId: request.requestId, sequence: sequence++, type: 'cancelled', reason: 'MINIMAX_CANCELLED' }
+      else {
+        const code = /^[A-Z][A-Z0-9_]{1,100}$/.test(error.code ?? '') ? error.code : 'MINIMAX_REQUEST_FAILED'
+        const details = code === 'MINIMAX_MODEL_UNPAID' ? { status: 403, model: activeModel?.upstreamId ?? String(request.modelId ?? '') } : error.status ? { status: error.status } : null
+        const retryable = code === 'MINIMAX_MODEL_UNPAID' ? false : error.retryable === true || error.status === 429 || error.status >= 500
+        yield { requestId: request.requestId, sequence: sequence++, type: 'error', error: { code, message: code, stage: 'request', retryable, ...(details ? { details } : {}) } }
+      }
+    } finally { await stream?.cancel(); controllers.delete(controller); context.signal?.removeEventListener('abort', abort) }
   }
   async function downloadNode(nodeId, filename, kind, context) {
     open(context.signal); if (typeof context.download !== 'function') fail('MINIMAX_RESOURCE_DOWNLOAD_PORT_REQUIRED')

@@ -1,0 +1,37 @@
+OFM MiniMax Code native provider
+
+Reference: @magpie-community/opencode-minimax-auth 0.2.11 (declared MIT),
+magpie-community/plugins packages/minimax. Frozen npm archive SHA-256:
+7a48b4ca3cfb9487a4394d91924573c78fa63976cb9207d725e22270df32140d.
+The archive has no separate LICENSE/copyright file; package.json declares
+MIT. The MIT terms are included in LICENSE.
+
+matrix-schemas.mjs contains the frozen sixteen display schemas adapted
+from matrix-tools.json. schema.mjs adapts the bounded JSON Schema checker
+from connector-tools.mjs. Protocol constants, model limits and signing
+behavior were reviewed in index.mjs; native image/video behavior in
+native.mjs; search behavior in web-tools.mjs. Worker, trusted host, OAuth,
+quota and stream/event code are local implementations. No source plugin
+module, Magpie runtime, old bridge, CLI executable or personal auth file
+is imported or read.
+
+Both minimax-code and minimax-code-global use mcode-public device PKCE.
+The source's single-use refresh-token behavior is respected with private
+single-flight and retained successful replacements. Uncertain refresh
+transport outcomes are held instead of automatically replayed. Account
+API signatures and China fallback are confined to reviewed exact origins.
+
+All sixteen Matrix named tools, live catalog/schema discovery and native
+web search use an explicit OFM accountRef, and every Matrix execution
+validates that account's current catalog. Paid actions persist an
+idempotency record; uncertain outcomes are not automatically resubmitted.
+Native media HTTPS references are supported; data/local upload and asset
+download permissions remain the explicit SOURCE.json gaps.
+
+Real domestic/international login, token rotation, models, chat, billing,
+check-in, Matrix media and native operations acceptance are NOT_RUN. Local
+mechanism checks use synthetic upstreams and do not demonstrate a live
+MiniMax account. MiniMax/model names belong to their owners; no affiliation
+is claimed.
+
+Adapted community helpers retain Copyright (c) 2026 magpie-community contributors; full frozen MIT permission notice is included in LICENSE.magpie-community.
