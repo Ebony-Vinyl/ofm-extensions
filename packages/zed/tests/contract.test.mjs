@@ -62,7 +62,7 @@ async function stream(rows, options = {}) {
 
 test('manifest satisfies ManifestV3 and the exact package identity', () => {
   contract('ManifestV3', manifest)
-  assert.equal(manifest.id, 'zed'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, 'zed'); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   assert.equal(ID, manifest.id); assert.equal(VERSION, manifest.version)
 })
 test('createPlugin registers exactly the manifest providers', async () => {

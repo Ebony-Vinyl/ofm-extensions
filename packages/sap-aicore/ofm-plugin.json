@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "sap-aicore",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "SAP AI Core",
   "description": "Existing SAP AI Core deployments with client-secret sign-in and account-scoped GPT Responses / Claude Messages discovery through a reviewed SAP host port.",
   "author": "OFM Extensions maintainers",
@@ -129,6 +129,7 @@
     "market"
   ],
   "changelog": [
+    "0.1.1: validate SAP Responses/Messages bodies, gate image input by model capabilities, enforce stateless Responses, and cache discovery for five minutes.",
     "Initial independent API3 implementation; fixture-only acceptance, real upstream NOT_RUN."
   ],
   "extensions": {

@@ -1,10 +1,10 @@
-export const ID = 'cline', VERSION = '0.1.0', API = 'https://api.cline.bot', BASE = API + '/api/v1', WORKOS = 'https://api.workos.com', CLIENT_ID = 'client_01K3A541FN8TA3EPPHTD2325AR'
+export const ID = 'cline', VERSION = '0.1.21', API = 'https://api.cline.bot', BASE = API + '/api/v1', WORKOS = 'https://api.workos.com', CLIENT_ID = 'client_01K3A541FN8TA3EPPHTD2325AR'
 export const VERIFICATION_ORIGINS = ['https://authkit.cline.bot', 'https://app.cline.bot']
 export const clone = value => value === undefined ? undefined : structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 export function fail(code, status) { throw Object.assign(new Error(code), { code, ...(status ? { status } : {}) }) }
 export function scope(ref) { if (ref?.packageId !== ID || ref.providerId !== ID || typeof ref.accountId !== 'string' || !ref.accountId) fail('CLINE_ACCOUNT_SCOPE'); return JSON.stringify([ID, ID, ref.accountId]) }
-export const evidence = { version: '0.1.16', source: 'npm:@magpie-community/opencode-cline-auth@0.1.16', verifiedAt: null }
+export const evidence = { version: '0.1.21', source: 'npm:@magpie-community/opencode-cline-auth@0.1.21', verifiedAt: null }
 export const descriptor = { id: ID, name: 'Cline', regions: ['global'], plans: ['Usage billing', 'ClinePass', 'Free models'], operationKinds: ['chat'], authMethods: [
   { id: 'device', label: 'Cline device sign-in', kind: 'device-code', resumable: true, expiresInMs: 600000, inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { id: 'api-key', label: 'Cline API key', kind: 'api-key', resumable: false, inputSchema: { type: 'object', properties: { apiKey: { type: 'string', format: 'password' } }, required: ['apiKey'], additionalProperties: false } },
@@ -42,7 +42,7 @@ export function usageOf(me, balance, limits, accountRef, at, errors = []) {
     const pick = keys => keys.map(key => flat[key]).find(value => value !== undefined) ?? null, limit = pick(['total', 'totalcredits', 'totalbalance', 'creditstotal', 'limit', 'amount', 'quota']), used = pick(['used', 'usedcredits', 'usedamount', 'spent', 'consumed', 'usagetotal']), remaining = pick(['remaining', 'remainingcredits', 'remainingbalance', 'left', 'available', 'credits', 'current'])
     if ([limit, used, remaining].some(value => value !== null)) windows.push({ id: 'credits', state: 'known', unit: 'credits', limit, used: used ?? (limit !== null && remaining !== null ? Math.max(0, limit - remaining) : null), remaining: remaining ?? (limit !== null && used !== null ? Math.max(0, limit - used) : null), resetsAt: when(balance.resetAt ?? balance.expiresAt) })
   }
-  return { accountRef: clone(accountRef), fetchedAt: at, state: errors.length ? 'error' : windows.some(row => row.state === 'known') ? 'known' : 'unknown', windows, plan: [me?.plan, me?.planType, me?.planName, me?.membership, me?.tier].find(value => typeof value === 'string') ?? null, credits: null, calls: null, ...(errors.length ? { error: { code: 'CLINE_PARTIAL_USAGE', message: 'Some Cline account usage could not be read', stage: 'usage', retryable: true } } : {}), extensions: { balanceUSD: usd, unavailable: errors } }
+  return { accountRef: clone(accountRef), fetchedAt: at, state: errors.length ? 'error' : windows.some(row => row.state === 'known') ? 'known' : 'unknown', windows, plan: [me?.plan, me?.planType, me?.planName, me?.membership, me?.tier].find(value => typeof value === 'string') ?? null, credits: null, calls: null, ...(errors.length ? { error: { code: 'CLINE_PARTIAL_USAGE', message: 'Some Cline account usage could not be read', stage: 'usage', retryable: true } } : {}), extensions: { balanceUSD: usd, unavailable: errors, signIn: errors.length ? 'kept' : 'renewed' } }
 }
 export function prepareRequest(request, context = {}) {
   if (scope(request?.accountRef) !== scope(context.accountRef)) fail('CLINE_ACCOUNT_SCOPE_MISMATCH'); if (context.signal?.aborted) fail('CANCELLED')

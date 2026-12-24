@@ -6,25 +6,28 @@
   "implementation": "Independent protocol implementation; no upstream runtime imports or dependencies",
   "upstream": {
     "package": "magpie-aws-quick",
-    "version": "0.1.14",
+    "version": "0.1.25",
     "license": "MIT",
-    "tarball": "https://registry.npmjs.org/magpie-aws-quick/-/magpie-aws-quick-0.1.14.tgz",
-    "integrity": "sha512-wBdSySDhJnWQW0pPJmH7eKbi831FZxk826Bh4d/SPE/pPJB23oQbCfMxxCR4ve+Ow+3nvs9ct4B+nsLBBDYx8g==",
-    "shasum": "b85631025f3d46d7801308239891af10b5ed9534",
+    "tarball": "https://registry.npmjs.org/magpie-aws-quick/-/magpie-aws-quick-0.1.25.tgz",
+    "integrity": "sha512-rnFcNiPGe+zg0mZwjZr7ahDN+juhKGEE6gRmTuV2PXdXKEwqlN6ALbtzQv6wPSGXRIu+H96ceyLfbJl9elfKxQ==",
+    "shasum": "ea6279a3814964604bcd70e09b4da0bd8eaa6b54",
     "repository": {
       "url": "git+https://github.com/httpdone/magpie-aws-quick.git",
       "type": "git"
     },
-    "gitHead": "426e40a4cc2bfbd19e2d16bd8171db88d3408ae7"
+    "gitHead": "4b0e92bdbb8d234f0cc84adc4bd777bf9b492168"
   },
   "verification": {
     "sha512": true,
     "shasum": true,
-    "download": "D:/our free model/.ofm-task-data/wave1/aws-quick/upstream.tgz",
-    "extraction": "D:/our free model/.ofm-task-data/wave1/aws-quick/extracted",
+    "npmRegistry": "https://registry.npmjs.org/magpie-aws-quick/0.1.25",
+    "referenceCommit": "4b0e92bdbb8d234f0cc84adc4bd777bf9b492168",
     "reviewedFiles": [
+      "package/package.json",
+      "package/README.md",
       "package/index.mjs",
       "package/PROTOCOL.md",
+      "package/opencode2.mjs",
       "package/lib/quickws.mjs",
       "package/lib/oauth.mjs",
       "package/lib/usage.mjs",
@@ -67,11 +70,12 @@
     "fixtureOnly": true
   },
   "gaps": [
+    "Compared with upstream magpie-aws-quick@0.1.25 (4b0e92b), this adapter is intentionally an independent Provider API 3 implementation and does not import upstream runtime code or its desktop/OAuth file helpers.",
     "The public production transport currently reports websocket:false and throws WEBSOCKET_NOT_READY; this candidate requires the declared trusted WebSocket port and production factory registration by the integrator. No public host, SDK, catalog or registry files were changed.",
     "Only the reviewed production social data-plane cell001 in us-east-1 is granted. Other tenant cells, regions, beta channels and enterprise IAM/SigV4 paths are rejected or not advertised.",
-    "Browser discovery/OIDC authorization-code PKCE enrollment is not implemented. The auth method accepts only an explicitly user-supplied authorized session; no local Credential Manager, browser database, upstream config, desktop app or helper reads are performed.",
-    "OIDC refresh is available through the host adapter/vault lifecycle, with rotated refresh-token preservation; transparent refresh/retry during a chat is not claimed. Expired sessions fail closed.",
-    "Model IDs represent fast/balanced/smart/advanced agent modes, not promises about underlying model vendors or entitlement. contextWindow/maxOutput are null; upstream capacity observations are not treated as verified capabilities.",
+    "Browser OAuth authorization-code PKCE enrollment, local desktop outpost launching, OS credential-manager reads and upstream persistent session-file reuse are not implemented. The auth method accepts only an explicitly user-supplied authorized session.",
+    "OIDC refresh through the host adapter/vault lifecycle now aligns with 0.1.25 response handling by accepting camelCase/snake_case fields, access_token fallback and JWT exp expiry fallback while preserving rotated refresh tokens; transparent mid-turn refresh/retry is not claimed and expired sessions fail closed.",
+    "Model IDs represent fast/balanced/smart/advanced agent modes, not promises about underlying model vendors or entitlement. contextWindow/maxOutput are null; upstream capacity observations are not treated as verified capabilities, and plan-aware advanced-to-smart downgrade is not implemented.",
     "No native client-tool bridge, prompt-simulated tool calls, attachments, image uploads, server tool approvals, permission-review agent, desktop sandbox or MCP claims. tools=false, text-only.",
     "No persisted server-thread reuse; each request has a new cloud thread. system/developer instructions use custom_prompt as documented by the locked reference, not a replacement of the Quick platform policy.",
     "No real upstream account, expiry/rotation behavior, quota accuracy, exact current model routing, production installation or default bundle/market availability has been validated.",

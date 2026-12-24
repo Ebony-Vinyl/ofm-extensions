@@ -32,10 +32,31 @@ export async function* frames(bytes, signal) {
   if (signal?.aborted) fail('KIRO_CANCELLED')
   if (buffer.length) fail('KIRO_STREAM_TRUNCATED')
 }
+// Kiro answers a model it has taken from the account with a 200 whose whole text is
+// "Your access to this model is restricted. ..." ended CONTENT_FILTERED (magpie kiro 0.1.60).
+// Held as the model's own refusal the account kept being asked, so the reply's start waits
+// until it can't be that line or the reply ends, and then it is an error naming the model.
+const RESTRICTED = 'Your access to this model is restricted', NOTICE_MAX = 400
+const maybeRestricted = text => { const t = text.trimStart(); return t.length <= NOTICE_MAX && RESTRICTED.startsWith(t.slice(0, RESTRICTED.length)) }
+const restrictedFail = () => { throw Object.assign(new Error('KIRO_MODEL_RESTRICTED'), { code: 'KIRO_MODEL_RESTRICTED', retryable: false, details: { status: 404 } }) }
 export async function* transformKiroStream(bytes, { signal, requestId = 'kiro' } = {}) {
   let count = 0, stop = '', hadMetadata = false, textBuffer = '', thinking = 'undecided', credit = null, contextPercent = null
+  let held = '', holding = true
   const calls = new Map(), chunk = delta => ({ id: requestId, choices: [{ index: 0, delta, finish_reason: null }] })
   function* text(value, final = false) {
+    if (holding) {
+      held += value
+      if (!final && maybeRestricted(held)) return
+      const trimmed = held.trimStart()
+      if (final && trimmed.length <= NOTICE_MAX && trimmed.startsWith(RESTRICTED) && /content_filtered|refusal/i.test(stop)) restrictedFail()
+      holding = false
+      const released = held; held = ''
+      if (released) yield* emit(released, final)
+      return
+    }
+    yield* emit(value, final)
+  }
+  function* emit(value, final = false) {
     textBuffer += value
     if (thinking === 'undecided') { const leading = textBuffer.trimStart(); if (!final && '<thinking>'.startsWith(leading)) return; if (leading.startsWith('<thinking>')) { thinking = 'yes'; textBuffer = leading.slice(10) } else thinking = 'no' }
     if (thinking === 'yes') { const close = textBuffer.indexOf('</thinking>'); if (close >= 0) { if (close) yield encode(chunk({ reasoning_content: textBuffer.slice(0, close) })); textBuffer = textBuffer.slice(close + 11); thinking = 'no' } else { let keep = 0; if (!final) for (let n = 1; n < 11; n++) if (textBuffer.endsWith('</thinking>'.slice(0, n))) keep = n; const said = textBuffer.slice(0, textBuffer.length - keep); if (said) yield encode(chunk({ reasoning_content: said })); textBuffer = keep ? textBuffer.slice(-keep) : ''; return } }

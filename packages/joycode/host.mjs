@@ -13,6 +13,8 @@ const unwrap = value => {
 }
 export function createJoyCodeHostServices({ authPorts = {}, clock = () => Date.now(), configuration = {} } = {}) {
   const signKey = configuration.signKey ?? '0691a3f0b37b4a85aeb63ad0fc7db3ed'
+  const ideVersion = typeof configuration.ideVersion === 'string' && configuration.ideVersion.trim() ? configuration.ideVersion.trim() : '0.7.0'
+  const ideHeaders = { 'x-joycode-caller': 'IDE', 'x-joycode-ide-version': ideVersion }
   token(signKey)
   const signer = (draft, { credential, signal }) => {
     if (signal?.aborted) fail('CANCELLED')
@@ -28,7 +30,7 @@ export function createJoyCodeHostServices({ authPorts = {}, clock = () => Date.n
     const material = Object.keys(query).sort().map(key => query[key]).filter(value => value !== '' && value !== null && value !== undefined).join('&')
     query.sign = createHmac('sha256', signKey).update(material).digest('hex')
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, String(value))
-    return { ...draft, url: url.href, headers: { ...draft.headers, ptkey: ptKey, logintype: loginType, ...(tenant ? { tenant: encodeURIComponent(tenant) } : {}) }, body: Buffer.from(JSON.stringify(body)) }
+    return { ...draft, url: url.href, headers: { ...draft.headers, ptkey: ptKey, logintype: loginType, ...(tenant ? { tenant: encodeURIComponent(tenant) } : {}), ...ideHeaders }, body: Buffer.from(JSON.stringify(body)) }
   }
   async function validateTicket(input, signal) {
     if (typeof authPorts.bootstrapJson !== 'function') fail('JOYCODE_AUTH_PORT_UNAVAILABLE')
@@ -50,13 +52,26 @@ export function createJoyCodeHostServices({ authPorts = {}, clock = () => Date.n
     scope(context.accountRef)
     return unwrap(await context.transport.requestJson({ requestId: `joycode-${functionId}`, transport: 'http', url: endpoint(functionId), method: 'POST', body, credentialRef: context.credentialRef, responseProtocol: 'json' }, { signal: context.signal, retry: { maxAttempts: 1 } }))
   }
+  // Last successful list per account. A failed re-read keeps that account's own list, never another account's.
+  const lists = new Map()
+  const keyOf = ref => JSON.stringify([ref.packageId, ref.providerId, ref.accountId])
+  const remember = (key, rows) => { lists.delete(key); lists.set(key, rows); if (lists.size > 32) lists.delete(lists.keys().next().value) }
   const models = async (_input, context) => {
-    const catalog = await call('joycode_modelList', {}, context)
+    scope(context.accountRef)
+    const key = keyOf(context.accountRef)
+    let catalog
+    try { catalog = await call('joycode_modelList', {}, context) }
+    catch (error) {
+      if (/AUTH|CANCEL/.test(error.code ?? '') || !lists.has(key)) throw error
+      return lists.get(key).map(row => ({ ...structuredClone(row), accountRef: structuredClone(context.accountRef) }))
+    }
     let pricing = null
     try { pricing = await call('plugin_config', { sceneType: 'billingRate' }, context) } catch (error) { if (/AUTH|CANCEL/.test(error.code ?? '')) throw error }
     let tenant = ''
     if (typeof authPorts.withCredential === 'function') tenant = await authPorts.withCredential(context.accountRef, lease => lease.credential.secrets.tenant ?? '', { signal: context.signal, expectedRevision: context.expectedRevision })
-    return parseModels(catalog, context.accountRef, { tenant, pricing })
+    const rows = parseModels(catalog, context.accountRef, { tenant, pricing })
+    remember(key, rows)
+    return rows
   }
   const requestProfiles = Object.fromEntries([...functions].map(functionId => [`joycode.${functionId}`, { origin: ORIGIN, path: '/api', method: 'POST', queryKeys: ['functionId'], queryValues: { functionId }, staticHeaders: { 'content-type': 'application/json' }, signerId: 'joycode-gateway', ...(Object.values(FUNCTION_IDS).includes(functionId) ? { responseTransformId: 'joycode-framing' } : {}) }]))
   return { adapter, credentialBindings: [], requestProfiles, signers: { 'joycode-gateway': signer }, responseTransforms: { 'joycode-framing': normalizeFraming }, services: { read: { methods: { 'models.list': models, 'models.refresh': models, 'usage.read': async (_input, context) => parseUsage(await call('get_newpoint_ide', {}, context), context.accountRef, clock()) } } } }

@@ -1,4 +1,4 @@
-export const ID = 'warp', VERSION = '0.1.0', SERVER = 'https://app.warp.dev', GOOGLE = 'https://securetoken.googleapis.com'
+export const ID = 'warp', VERSION = '0.1.5', SERVER = 'https://app.warp.dev', GOOGLE = 'https://securetoken.googleapis.com'
 export const FIREBASE_KEY = 'AIzaSyBdy3O3S9hrdayLJxJ7mriBR4qgUaUygAs'
 export const CLIENT_VERSION = 'v0.2026.09.02.08.27.stable_01'
 export const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -19,7 +19,7 @@ export function modelsOf(value, accountRef, at) {
   for (const workspace of user.workspaces ?? []) for (const row of workspace?.featureModelChoice?.agentMode?.choices ?? []) {
     if (typeof row?.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,249}$/.test(row.id)) continue
     const context = Number(row.contextWindow?.default), fallbackContext = !Number.isSafeInteger(context) || context <= 0
-    models.set(row.id, { id: ID + '/' + row.id, upstreamId: row.id, name: String(row.displayName || row.id).slice(0, 200), providerId: ID, accountRef: clone(accountRef), wire: 'warp-protobuf/1', operationKinds: ['chat'], contextWindow: fallbackContext ? 200000 : context, maxOutput: 64000, inputModalities: row.visionSupported === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: '0.1.0', source: SERVER + '/graphql/v2?op=GetWorkspacesMetadataForUser', verifiedAt: at }, extensions: { reasoning: !!row.reasoningLevel, reasoningLevel: row.reasoningLevel ?? null, requestMultiplier: Number.isFinite(row.usageMetadata?.requestMultiplier) ? row.usageMetadata.requestMultiplier : null, outputLimitBasis: 'source-default', ...(fallbackContext ? { contextLimitBasis: 'source-default' } : {}) } })
+    models.set(row.id, { id: ID + '/' + row.id, upstreamId: row.id, name: String(row.displayName || row.id).slice(0, 200), providerId: ID, accountRef: clone(accountRef), wire: 'warp-protobuf/1', operationKinds: ['chat'], contextWindow: fallbackContext ? 200000 : context, maxOutput: 64000, inputModalities: row.visionSupported === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: VERSION, source: SERVER + '/graphql/v2?op=GetWorkspacesMetadataForUser', verifiedAt: at }, extensions: { reasoning: !!row.reasoningLevel, reasoningLevel: row.reasoningLevel ?? null, requestMultiplier: Number.isFinite(row.usageMetadata?.requestMultiplier) ? row.usageMetadata.requestMultiplier : null, outputLimitBasis: 'source-default', ...(fallbackContext ? { contextLimitBasis: 'source-default' } : {}) } })
   }
   if (!models.size || models.size > 1024) fail('WARP_NO_CALLABLE_MODELS', 402)
   return [...models.values()]
@@ -41,7 +41,7 @@ export function usageOf(value, accountRef, at) {
     count++; granted += Math.max(total, left); remaining += left
   }
   if (count || !allKnown) { windows.push({ id: 'bonus', state: allKnown ? 'known' : 'unknown', unit: 'credits', used: allKnown ? granted - remaining : null, limit: allKnown ? granted : null, remaining: allKnown ? remaining : null, resetsAt: null }); applies.bonus = { aside: true, pool: 'bonus', appliesToAllModels: true } }
-  return { accountRef: clone(accountRef), fetchedAt: at, state: windows.some(row => row.state === 'known') ? 'known' : 'unknown', windows, plan: null, credits: count && allKnown ? remaining : null, calls: Number.isSafeInteger(info?.requestsUsedSinceLastRefresh) && info.requestsUsedSinceLastRefresh >= 0 ? info.requestsUsedSinceLastRefresh : null, extensions: { unlimited: info?.isUnlimited === true, windowApplicability: applies, ...(typeof info?.requestLimitRefreshDuration === 'string' ? { refreshDuration: info.requestLimitRefreshDuration } : {}) } }
+  return { accountRef: clone(accountRef), fetchedAt: at, state: windows.some(row => row.state === 'known') ? 'known' : 'unknown', windows, plan: null, credits: count && allKnown ? remaining : null, calls: Number.isSafeInteger(info?.requestsUsedSinceLastRefresh) && info.requestsUsedSinceLastRefresh >= 0 ? info.requestsUsedSinceLastRefresh : null, extensions: { unlimited: info?.isUnlimited === true, windowApplicability: applies, signIn: 'renewed', ...(typeof info?.requestLimitRefreshDuration === 'string' ? { refreshDuration: info.requestLimitRefreshDuration } : {}) } }
 }
 export function prepareRequest(request, context = {}) {
   if (scope(request?.accountRef) !== scope(context.accountRef)) fail('WARP_ACCOUNT_SCOPE_MISMATCH')

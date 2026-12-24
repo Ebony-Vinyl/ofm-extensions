@@ -62,6 +62,46 @@ test('model service is account-scoped and refresh re-reads the live catalog', as
   await host.close()
 })
 
+test('a failed model read keeps the account own last list and never reuses another account or auth/cancel failures (#1642)', async () => {
+  const host = createGumloopHostServices({ clock: () => 500 })
+  const catalogFor = (value, label) => ({ model_groups: [{ options: [{ value, label, status: 'active', metadata: { capabilities: ['functions'] } }] }] })
+  const contextFor = (accountId, requestJson) => {
+    const context = providerContext(2)
+    context.accountRef = { packageId: 'gumloop', providerId: 'gumloop', accountId }
+    context.transport = { requestJson }
+    return context
+  }
+  let dataA = catalogFor('glm-5.3', 'GLM 5.3'), failureA = null
+  let dataB = catalogFor('claude-sonnet-5', 'Claude Sonnet 5'), failureB = null
+  const contextA = contextFor('account-a', async () => { if (failureA) throw failureA; return dataA })
+  const contextB = contextFor('account-b', async () => { if (failureB) throw failureB; return dataB })
+  const list = (context, method = 'models.list') => host.services.read.methods[method]({ accountRef: context.accountRef }, context)
+
+  assert.deepEqual((await list(contextA)).map(row => row.upstreamId), ['glm-5.3'])
+  assert.deepEqual((await list(contextB)).map(row => row.upstreamId), ['claude-sonnet-5'])
+
+  dataA = catalogFor('glm-5.4', 'GLM 5.4')
+  assert.deepEqual((await list(contextA, 'models.refresh')).map(row => row.upstreamId), ['glm-5.4'])
+  failureA = Object.assign(new Error('temporary outage'), { status: 503 })
+  failureB = Object.assign(new Error('temporary outage'), { status: 502 })
+  assert.deepEqual((await list(contextA, 'models.refresh')).map(row => row.upstreamId), ['glm-5.4'])
+  assert.deepEqual((await list(contextB, 'models.refresh')).map(row => row.upstreamId), ['claude-sonnet-5'])
+  assert.deepEqual((await list(contextA)).map(row => row.upstreamId), ['glm-5.4'])
+
+  const contextC = contextFor('account-c', async () => { throw Object.assign(new Error('temporary outage'), { status: 503 }) })
+  await assert.rejects(list(contextC), { code: 'GUMLOOP_MODEL_LIST_FAILED' })
+
+  for (const status of [401, 403]) {
+    failureA = Object.assign(new Error('auth rejected'), { status })
+    await assert.rejects(list(contextA, 'models.refresh'), { code: 'GUMLOOP_CREDENTIAL_REJECTED' })
+  }
+  failureA = Object.assign(new Error('cancelled'), { code: 'CANCELLED' })
+  await assert.rejects(list(contextA, 'models.refresh'), { code: 'GUMLOOP_CANCELLED' })
+  const controller = new AbortController(); controller.abort()
+  await assert.rejects(list({ ...contextA, signal: controller.signal }, 'models.refresh'), { code: 'GUMLOOP_CANCELLED' })
+  await host.close()
+})
+
 test('mismatched account scope and missing transport fail closed', async () => {
   const host = createGumloopHostServices({ clock: () => 500 })
   const context = providerContext(2)

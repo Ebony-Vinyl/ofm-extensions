@@ -1,4 +1,4 @@
-import { correlationId as randomUUID, sha256 } from './codec.mjs'
+import { correlationId as randomUUID, decodeJwtExpiry, sha256 } from './codec.mjs'
 import { PACKAGE_ID, VERSION, TENANT_ORIGIN, WS_ORIGIN, WS_PATH, OIDC_ORIGIN, SURFACE, APP_VERSION, providerDescriptor, models, clone, record, safeId, fail, checkSignal, scopedAccount, credentialReference, prepareRequest, encodeInputEvent, responseEvents, tokenUsageSnapshot, parseEntitlements } from './protocol.mjs'
 
 export const CREDENTIAL_BINDINGS = Object.freeze([Object.freeze({ target: 'query', name: 'token', secret: 'idToken' })])
@@ -79,12 +79,18 @@ export function createAwsQuickHostServices({ authPorts = {}, webSocket = {}, clo
       try {
         const privateCredential = saved.clientSecret === undefined ? { ...previous, secrets: { ...saved, clientSecret: '' } } : previous
         let response
-        try { response = await authPorts.bootstrapJson({ endpointId: 'aws-quick.refresh', body: { grantType: 'refresh_token' } }, { credential: privateCredential, signal: operation.signal }) } catch { checkSignal(operation.signal); fail('AWS_QUICK_REFRESH_FAILED') }
+        try { response = await authPorts.bootstrapJson({ endpointId: 'aws-quick.refresh', body: { grantType: 'refresh_token' } }, { credential: privateCredential, signal: operation.signal }) } catch (error) { checkSignal(operation.signal); fail([400, 401, 403].includes(error?.status) ? 'AWS_QUICK_REAUTH_REQUIRED' : 'AWS_QUICK_REFRESH_FAILED') }
         checkSignal(operation.signal); open(operation.signal)
         const value = response?.body ?? response
         if (response?.status >= 400) fail('AWS_QUICK_REAUTH_REQUIRED')
-        if (!record(value) || typeof value.idToken !== 'string' || !value.idToken || !Number.isSafeInteger(value.expiresIn) || value.expiresIn < 1 || value.expiresIn > 86400 || value.refreshToken !== undefined && (typeof value.refreshToken !== 'string' || !value.refreshToken)) fail('AWS_QUICK_REFRESH_INVALID')
-        const next = normalizeSession({ ...saved, idToken: value.idToken, refreshToken: value.refreshToken ?? saved.refreshToken, expiresAt: clock() + value.expiresIn * 1000 }, clock())
+        if (!record(value)) fail('AWS_QUICK_REFRESH_INVALID')
+        const idToken = value.idToken ?? value.id_token ?? value.accessToken ?? value.access_token
+        const refreshToken = value.refreshToken ?? value.refresh_token ?? saved.refreshToken
+        const rawExpires = value.expiresIn ?? value.expires_in
+        const expiresIn = typeof rawExpires === 'string' && /^\d+$/.test(rawExpires.trim()) ? Number(rawExpires) : rawExpires
+        const expiresAt = Number.isSafeInteger(expiresIn) && expiresIn > 0 && expiresIn <= 86400 ? clock() + expiresIn * 1000 : decodeJwtExpiry(idToken)
+        if (typeof idToken !== 'string' || !idToken || typeof refreshToken !== 'string' || !refreshToken || !expiresAt || expiresAt <= clock()) fail('AWS_QUICK_REFRESH_INVALID')
+        const next = normalizeSession({ ...saved, idToken, refreshToken, expiresAt }, clock())
         rotated.set(key, clone(next)); while (rotated.size > 128) rotated.delete(rotated.keys().next().value)
         return next
       } finally { renewals.delete(key); operation.dispose() }
@@ -98,7 +104,10 @@ export function createAwsQuickHostServices({ authPorts = {}, webSocket = {}, clo
     try {
       const info = await metadata({ ...context, signal: operation.signal }); checkSignal(operation.signal)
       const response = await context.transport.requestJson({ requestId: 'quick-usage-' + randomUUID(), transport: 'http', url: TENANT_ORIGIN + REQUEST_PROFILES['aws-quick.usage'].path, method: 'POST', credentialRef: credentialReference(context.credentialRef), body: { eventType: 'getAvailableEntitlementUnits', eventBody: { getAvailableEntitlementUnits: { awsAccountId: info.awsAccountId } } } }, { signal: operation.signal, timeoutMs: 15000, retry: { maxAttempts: 1 } })
-      checkSignal(operation.signal); return parseEntitlements(response?.body ?? response, context.accountRef, clock())
+      checkSignal(operation.signal)
+      const status = Number.isInteger(response?.status) ? response.status : 200
+      if (status >= 400) fail([401, 403].includes(status) ? 'AWS_QUICK_AUTH_EXPIRED' : status === 429 ? 'AWS_QUICK_THROTTLED' : 'AWS_QUICK_UPSTREAM')
+      return parseEntitlements(response?.body ?? response, context.accountRef, clock())
     } finally { operation.dispose() }
   }
   async function* execute(request, context) {

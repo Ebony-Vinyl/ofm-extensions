@@ -1,7 +1,7 @@
 // Independently authored OFM protocol primitives; all I/O belongs to host ports.
 export const PACKAGE_ID = 'openai-decisions'
 export const PROVIDER_ID = 'openai-decisions'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const SOURCE_VERSION = '0.1.1'
 export const FLAVOR = 'openai-decisions'
 export const descriptor = {"id": "openai-decisions", "name": "OpenAI Decisions", "regions": ["global"], "plans": [], "operationKinds": ["decision"], "authMethods": [{"id": "api-key", "label": "api-key sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.1", "source": "@magpie-community/opencode-openai-decisions-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-openai-decisions-host/1", "realUpstream": "NOT_RUN"}}
@@ -271,6 +271,6 @@ export function decisionResponse(payload,input){
    answers.set(q.name,{type:'score',score:answer.score,legend:Object.fromEntries(q.levels.map((level,index)=>[String(index),level.description ?? level.label])),probabilities:probabilities(answer.probabilities,q.levels.map((_,i)=>String(i)),true),confidence:probability(answer.confidence)})
   }
  }
- return {model:payload.model,...(typeof payload.id==='string'?{id:payload.id}:{}),answers:Object.fromEntries(body.questions.filter(q=>answers.has(q.name)).map(q=>[q.name,answers.get(q.name)]))}
+ return {model:payload.model,...(typeof payload.id==='string'?{id:payload.id}:{}),...(payload.usage!==undefined?{usage:copy(payload.usage)}:{}),answers:Object.fromEntries(body.questions.filter(q=>answers.has(q.name)).map(q=>[q.name,answers.get(q.name)]))}
 }
 export function decodePayload(frame,_state,request){return {parts:[],terminal:true,output:decisionResponse(frame,request.input)}}

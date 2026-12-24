@@ -1,5 +1,5 @@
 // Sandbox-safe primitives shared by this package's protocol and trusted host.
-export const ID = 'lobsterai', PREFIX = 'LOBSTERAI', VERSION = '0.1.0'
+export const ID = 'lobsterai', PREFIX = 'LOBSTERAI', VERSION = '0.1.1'
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 export const validId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/.test(value)
@@ -112,17 +112,19 @@ export function waitFor(promise, signal) {
 async function* sseData(source, signal) {
   const iterator = source?.[Symbol.asyncIterator]?.()
   if (!iterator) fail('STREAM_INVALID')
-  const decoder = new TextDecoder('utf-8', { fatal: true }); let pending = '', eof = false
+  const decoder = new TextDecoder('utf-8', { fatal: true }); let pending = '', eof = false, lastCR = false
+  const normalize = value => { let out = ''; for (const ch of value) { if (lastCR) { if (ch !== '\n') out += '\n'; lastCR = false } if (ch === '\r') lastCR = true; else out += ch } return out }
   try {
     while (!eof) {
       checkAbort(signal)
       const item = await waitFor(iterator.next(), signal); eof = item.done === true
-      pending += eof ? decoder.decode() : typeof item.value === 'string' ? item.value : decoder.decode(item.value, { stream: true })
+      pending += normalize(eof ? decoder.decode() : typeof item.value === 'string' ? item.value : decoder.decode(item.value, { stream: true }))
+      if (eof && lastCR) { pending += '\n'; lastCR = false }
       if (pending.length > 1048576) fail('STREAM_TOO_LARGE')
-      let match
-      while ((match = /\r?\n\r?\n/.exec(pending))) {
-        const raw = pending.slice(0, match.index); pending = pending.slice(match.index + match[0].length)
-        const parts = raw.split(/\r?\n/).filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart())
+      let boundary
+      while ((boundary = pending.indexOf('\n\n')) >= 0) {
+        const raw = pending.slice(0, boundary); pending = pending.slice(boundary + 2)
+        const parts = raw.split('\n').filter(line => line.startsWith('data:')).map(line => line.slice(5).trimStart())
         if (parts.length) yield parts.join('\n')
       }
     }

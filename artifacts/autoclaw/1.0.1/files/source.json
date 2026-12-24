@@ -1,0 +1,35 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-autoclaw-auth",
+    "version": "0.2.46",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "sourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY",
+    "sourceTreeSha256": "1796c2aade3d1c1a48185df16017778caff9e1a131a4968b6ba56f0700556318",
+    "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3"
+  },
+  "taskId": "C033",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "portedThrough": "0.2.46 (git 545c080a); 0.2.47 opencode2 transport fix is N/A to the independent host",
+  "gaps": [
+    "Magpie 0.2.30-0.2.46 logic is ported where the independent OFM host has a matching port: identity rewrites, check-in streak card plus daily task merge, v2/v1 wallet fallback and 410000 classification, expiring instances, 406/413 error classification and redacted reply text. Real AutoClaw account verification remains NOT_RUN.",
+    "Browser guide pages, OAuth loopback listener placement, cross-region HTTP fallbacks outside the declared network origins and the opencode2 transport wrapper are N/A to this host-driven package. z.ai is not added as an unverified overseas wallet host."
+  ]
+}

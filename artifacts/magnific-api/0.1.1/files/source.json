@@ -1,0 +1,64 @@
+{
+  "taskId": "C037",
+  "packageId": "magnific-api",
+  "kind": "provider",
+  "distribution": "market",
+  "implementation": "independent-ofm-native-protocol",
+  "upstream": {
+    "package": "@magpie-community/magpie-magnific-api",
+    "version": "0.1.1",
+    "license": "MIT",
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/magnific-api"
+    },
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "integrity": null,
+    "shasum": null,
+    "localFileSha256": {
+      "args.mjs": "81496bfcbb29fce76d0737d8cc32d71e7c50ed3b7d25630e5007864bf355f17b",
+      "catalog.json": "62bad30e675e930b773a8bfe61936b07799638b2717ad72f665ac4fb0884f117",
+      "catalog.mjs": "dad7b640976af4efd0467a690bfbbade0f0486c18856aa0bd156634c0f00c716",
+      "index.mjs": "dc252b8f81d2fd285bf5db10f78e0a2fc835ab89413a4da0a9570ba5a6f16b14",
+      "index.test.mjs": "c20ddaf4300dc1a03d6a3ce26c964a9172648d8e87e2f46cd3b25ff9ab9c9a6e",
+      "LICENSE": "88d9f4813d7d51c1f6008afcbcebcc8f2bf0b651017a469105a00d0e3da5d055",
+      "magnific.mjs": "1c19196f699df027a2174cfcc68be24d7159bd965b60e6a0953d1f4953d7b862",
+      "native.mjs": "b459b3f0053f6d696c5cf44f2d11278689cf6c5313f5a0999534d1a7e22326a6",
+      "package.json": "0dee2ff7b881449597a842b7660f55d851ae01f3c5902d88b334dbf3a011ec0c",
+      "README.md": "1ee5f0bda893530ea23c9499dc5541a3d2643d2a8fcd5cf385e55a77babb083f",
+      "scripts/build-catalog.mjs": "06f942be4702a95b1c556481601d916ec30b8812ba04226ff58cdcd2c7cfbac0"
+    }
+  },
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "snapshot": "USER_SUPPLIED_LOCAL_CHECKOUT",
+    "licenseSource": "package.json",
+    "localFilesHashed": true,
+    "networkAccess": "NOT_USED"
+  },
+  "review": {
+    "providerApi": "ofm-provider-api/3",
+    "factoryCompatibility": [
+      "ofm-provider-api/3",
+      "ofm-native-mechanism/1"
+    ],
+    "implementation": "Independently authored package; upstream implementation modules are not imported or shipped.",
+    "referenceTemplate": "packages/atomcode/source.json was absent; source-review.json reviewed and requested provenance fields supplied."
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionRegistration": "NOT_CONNECTED",
+    "fixtures": "tests/contract.test.mjs"
+  },
+  "gaps": [
+    "magnific.mjs:19-45: upstream environment and local credential-file searches are replaced by explicit host-vault API-key sign-in; no ambient file or environment access.",
+    "native.mjs:39-68: upstream placeholder context/output limits of 1 and zero prices are not verified capabilities; OFM reports unknown capacities and pricing as null.",
+    "catalog.mjs:45-68; native.mjs:94-117: all 140 endpoint/parameter schema facts and 20 native mappings are retained as data; min/max constraints are enforced in addition to upstream type/enum checks. Local file conversion requires a host asset port rather than disk reads.",
+    "native.mjs:134-175; magnific.mjs:107-124: media bytes/downloads require a reviewed scoped mediaPort.materialize plus host download/resource authority; absent ports fail MEDIA_IMPORT_PORT_REQUIRED. No arbitrary CDN network grants, automatic local files or fake base64 outputs are created.",
+    "magnific.mjs:87-103: async tasks use the host operations polling lifecycle; no upstream cancellation endpoint is evidenced, so upstream cancellation fails explicitly instead of pretending to cancel.",
+    "catalog.json:5079 snapshot contains a trailing apostrophe in mystic aspect_ratio social_post_4_5'; this upstream schema-data anomaly is retained rather than silently inventing a corrected value.",
+    "No authorized account or real service was used. Source-derived behavior is not a successful real-upstream run; production factory registration, reviewed custom host ports, locked-bundle synchronization and market publication are outside this package-only task."
+  ]
+}

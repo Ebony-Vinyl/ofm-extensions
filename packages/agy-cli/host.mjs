@@ -8,7 +8,65 @@ const canonical = value => Array.isArray(value) ? value.map(canonical) : value &
 const digest = value => createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex')
 const required = value => { if (typeof value !== 'string' || !value.trim() || value.length > 65536 || /[\r\n\u0000]/.test(value)) fail('AGY_INVALID_AUTH_INPUT'); return value.trim() }
 const accountData = credential => { try { return JSON.parse(credential.secrets.accountData) } catch { fail('AGY_INVALID_ACCOUNT_DATA') } }
-const failure = code => Object.assign(new Error(code), { code })
+const failure = (code, details) => Object.assign(new Error(code), { code, ...(details ?? {}) })
+const EMPTY_REPLY_PROMPT = 'Your last reply was empty. Continue: make the tool call you were about to make, or give your answer.'
+// Workspace seats end with this notice (Magpie 0.1.281, plugins#2857). Hold
+// only a possible notice prefix so a quoted or continued reply still streams.
+const PLAN_HEAD = /^⚠ You(?:(?:'ve| have) reached your (?:[A-Za-z0-9.+_-]+ ){0,6}(?:quota|usage) limit|r (?:[A-Za-z0-9.+_-]+ ){0,6}(?:quota|usage) limit has been reached)\b/i
+const PLAN_LINE = /^⚠ You(?:(?:'ve| have) reached your (?:[A-Za-z0-9.+_-]+ ){0,6}(?:quota|usage) limit|r (?:[A-Za-z0-9.+_-]+ ){0,6}(?:quota|usage) limit has been reached)(?:\.(?: Contact your administrator to enable overages\.)?)?$/i
+const PLAN_HOLD_MAX = 160
+const PLAN_WORDS = ['quota limit', 'usage limit']
+const PLAN_STARTS = [
+  ["⚠ you've reached your ", PLAN_WORDS],
+  ['⚠ you have reached your ', PLAN_WORDS],
+  ['⚠ your ', PLAN_WORDS.map(words => words + ' has been reached')],
+]
+const PLAN_CONTACT = '. Contact your administrator to enable overages.'
+function planHead(line) {
+  if (PLAN_HEAD.test(line)) return 'full'
+  if (line.includes('\n') || line.length > PLAN_HOLD_MAX) return null
+  const lower = line.toLowerCase()
+  const known = PLAN_STARTS.find(([start]) => lower.startsWith(start))
+  if (!known) return PLAN_STARTS.some(([start]) => start.startsWith(lower)) ? 'partial' : null
+  const [start, ends] = known
+  const rest = lower.slice(start.length)
+  for (let at = 0, words = 0; ; words++) {
+    if (ends.some(end => end.startsWith(rest.slice(at)))) return 'partial'
+    const space = rest.indexOf(' ', at)
+    if (words === 6) return null
+    if (space < 0) return /^[a-z0-9.+_-]+$/.test(rest.slice(at)) ? 'partial' : null
+    if (!/^[a-z0-9.+_-]+$/.test(rest.slice(at, space))) return null
+    at = space + 1
+  }
+}
+function quotaCandidate(text) {
+  const value = String(text ?? '').replace(/^\s+/, '')
+  if (!value) return true
+  if (value.length > 400) return false
+  const lines = value.split('\n'), first = lines[0], head = planHead(first)
+  if (head === null) return false
+  if (head === 'partial') return lines.length === 1
+  const matched = PLAN_HEAD.exec(first)
+  if (!matched) return false
+  const tail = first.slice(matched[0].length), allowed = ['.', PLAN_CONTACT]
+  if (!allowed.some(item => item.toLowerCase().startsWith(tail.toLowerCase()))) return false
+  return lines.slice(1).every(line => {
+    const row = line.trim()
+    return !row || 'error id: '.startsWith(row.toLowerCase()) || /^Error ID: [^\n]+$/i.test(row)
+  })
+}
+function quotaReply(text) {
+  const lines = String(text ?? '').trim().split('\n').map(line => line.trim()).filter(Boolean)
+  if (!lines.length || !PLAN_LINE.test(lines[0])) return null
+  return lines.slice(1).every(line => /^Error ID: \S+$/i.test(line)) ? lines[0] : null
+}
+const quotaFailure = () => failure('AGY_QUOTA', { status: 429, statusCode: 429, retryable: false })
+function flushHeld(turn) {
+  if (turn.holdText === null) return
+  const text = turn.holdText
+  turn.holdText = null
+  if (text) turn.queue.push({ type: 'text', payload: { text, index: 0 } })
+}
 function queue() {
   const values = []; let resolve, closed = false, bytes = 0, overflow = false
   return { push(value) { if (closed) return; bytes += JSON.stringify(value).length; if (values.length >= 4096 || bytes > 8 * 1024 * 1024) { overflow = true; closed = true; values.length = 0 } else values.push(value); resolve?.(); resolve = null }, end() { closed = true; resolve?.(); resolve = null }, async next() { while (!values.length && !closed) await new Promise(done => { resolve = done }); if (overflow) fail('AGY_STREAM_BACKPRESSURE'); const value = values.shift(); if (value) bytes -= JSON.stringify(value).length; return value }, get length() { return values.length } }
@@ -63,8 +121,18 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
         const text = update.content.text
         if (typeof text !== 'string' || !text) return
         const type = update.sessionUpdate === 'agent_message_chunk' ? 'text' : 'reasoning'
-        if (type === 'text') record.turn.text += text
-        record.turn.queue.push({ type, payload: { text, index: 0 } })
+        record.turn.output = true
+        if (type === 'text') {
+          record.turn.text += text
+          if (record.turn.holdText !== null) {
+            record.turn.holdText += text
+            if (!quotaCandidate(record.turn.holdText)) flushHeld(record.turn)
+          } else if (quotaCandidate(text)) record.turn.holdText = text
+          else record.turn.queue.push({ type, payload: { text, index: 0 } })
+        } else {
+          flushHeld(record.turn)
+          record.turn.queue.push({ type, payload: { text, index: 0 } })
+        }
       },
       async onRequest(method, params) {
         if (record.session && params?.sessionId !== record.session.sessionId) throw failure('AGY_UNKNOWN_SESSION')
@@ -192,6 +260,8 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
   function acceptTool(record, input) {
     const turn = record.turn
     if (!turn || turn.done || record.closed) return { content: [{ type: 'text', text: 'No active OFM request.' }], isError: true }
+    flushHeld(turn)
+    turn.toolCalled = true
     const toolId = `call_${randomBytes(12).toString('hex')}`
     return new Promise(resolve => {
       const call = { toolId, name: input.name, arguments: restoreCommands(input.arguments, record.commands), resolve, index: turn.calls.length }
@@ -234,6 +304,12 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
     record.busy = true; clearTimeout(record.idleTimer)
     const abort = () => { cancelled = true; if (record.session) void record.connection.notify('session/cancel', { sessionId: record.session.sessionId }).catch(() => {}); record.turn?.queue.push({ internal: 'cancelled' }); record.controller.abort() }
     context.signal?.addEventListener('abort', abort, { once: true })
+    const startPrompt = (turn, prompt) => {
+      turn.promise = record.connection.request('session/prompt', { sessionId: record.session.sessionId, prompt }, Math.min(request.timeoutMs ?? 300000, 600000)).then(
+        result => { turn.done = true; clearTimeout(turn.pauseTimer); turn.queue.push({ internal: 'result', result }) },
+        cause => { turn.done = true; clearTimeout(turn.pauseTimer); turn.queue.push({ internal: 'error', code: cause.code ?? 'AGY_ACP_REJECTED' }) }
+      )
+    }
     try {
       open(context.signal)
       yield { requestId: request.requestId, sequence: sequence++, type: 'start', payload: { providerId: 'agy-cli', modelId: request.modelId } }
@@ -245,10 +321,10 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
           record = await privateAccount(context, credential => createSession(credential, context, { key, tools, sessionId: `conversation-${key.slice(0, 32)}` })); record.signature = signature; record.busy = true; sessions.set(key, record)
         }
         await selectModel(record.connection, record.session, request.modelId, request.input.reasoning_effort)
-        const turn = { queue: queue(), pending: new Map(), calls: [], done: false, text: '', inputMessages: clone(request.input.messages), pauseTimer: null }
+        const turn = { queue: queue(), pending: new Map(), calls: [], done: false, text: '', output: false, toolCalled: false, holdText: null, retried: false, inputMessages: clone(request.input.messages), pauseTimer: null }
         record.turn = turn
         const prompt = promptParts(request.input, record.initial.agentCapabilities ?? {}, { commands: record.commands })
-        turn.promise = record.connection.request('session/prompt', { sessionId: record.session.sessionId, prompt }, Math.min(request.timeoutMs ?? 300000, 600000)).then(result => { turn.done = true; clearTimeout(turn.pauseTimer); turn.queue.push({ internal: 'result', result }) }, cause => { turn.done = true; clearTimeout(turn.pauseTimer); turn.queue.push({ internal: 'error', code: cause.code ?? 'AGY_ACP_REJECTED' }) })
+        startPrompt(turn, prompt)
       }
       const turn = record.turn
       for (;;) {
@@ -256,7 +332,7 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
         if (cancelled || context.signal?.aborted) { yield { requestId: request.requestId, sequence: sequence++, type: 'cancelled', reason: 'AGY_CANCELLED' }; finished = true; break }
         if (!event) fail('AGY_STREAM_TRUNCATED')
         scope(request, context)
-        if (event.internal === 'error') throw failure(event.code)
+        if (event.internal === 'error') throw event.code === 'AGY_QUOTA' ? quotaFailure() : failure(event.code)
         if (event.internal === 'tools') { if (!turn.pending.size) continue; yield { requestId: request.requestId, sequence: sequence++, type: 'finish', reason: 'tool_calls' }; finished = true; break }
         if (event.internal === 'result') {
           if (turn.pending.size) fail('AGY_UNRESOLVED_TOOL_CALLS')
@@ -264,6 +340,29 @@ export function createAgyCliHostServices({ authPorts = {}, processPorts = {}, cl
           if (event.result?.stopReason === 'cancelled') { yield { requestId: request.requestId, sequence: sequence++, type: 'cancelled', reason: 'AGY_UPSTREAM_CANCELLED' }; finished = true; break }
           if (event.result?.stopReason === 'refusal') fail('AGY_MODEL_REFUSED')
           if (!event.result?.stopReason) fail('AGY_MISSING_STOP_REASON')
+          if (event.result.stopReason === 'end_turn' && !turn.output && !turn.toolCalled && !turn.calls.length && !turn.pending.size) {
+            if (!turn.retried) {
+              turn.retried = true
+              turn.done = false
+              turn.text = ''
+              turn.output = false
+              turn.calls = []
+              turn.toolCalled = false
+              turn.pending.clear()
+              turn.pauseTimer = null
+              turn.queue = queue()
+              turn.holdText = null
+              startPrompt(turn, [{ type: 'text', text: EMPTY_REPLY_PROMPT }])
+              continue
+            }
+            throw failure('AGY_EMPTY_REPLY')
+          }
+          if (quotaReply(turn.text)) throw quotaFailure()
+          if (turn.holdText !== null) {
+            const text = turn.holdText
+            turn.holdText = null
+            yield { requestId: request.requestId, sequence: sequence++, type: 'text', payload: { text, index: 0 } }
+          }
           const observed = promptUsage(event.result.usage, request.accountRef, clock())
           if (observed.state === 'known') yield { requestId: request.requestId, sequence: sequence++, type: 'usage', usage: observed }
           yield { requestId: request.requestId, sequence: sequence++, type: 'finish', reason: event.result.stopReason === 'max_tokens' ? 'length' : 'stop' }; finished = true; break

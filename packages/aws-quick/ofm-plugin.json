@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "aws-quick",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Amazon Quick",
   "description": "Independent Amazon Quick social/AIDP session adapter with binary WebSocket chat, four agent modes, OIDC refresh and tenant entitlements. Requires a credential-bound host WebSocket port; live upstream NOT_RUN.",
   "author": "OFM Extensions maintainers",
@@ -134,8 +134,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.14",
-              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "version": "0.1.25",
+              "source": "Static review of locked magpie-aws-quick@0.1.25 (4b0e92b); no live upstream validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             }
@@ -159,8 +159,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.14",
-              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "version": "0.1.25",
+              "source": "Static review of locked magpie-aws-quick@0.1.25 (4b0e92b); no live upstream validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             }
@@ -184,8 +184,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.14",
-              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "version": "0.1.25",
+              "source": "Static review of locked magpie-aws-quick@0.1.25 (4b0e92b); no live upstream validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             }
@@ -209,8 +209,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.14",
-              "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+              "version": "0.1.25",
+              "source": "Static review of locked magpie-aws-quick@0.1.25 (4b0e92b); no live upstream validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             }
@@ -218,8 +218,8 @@
         ],
         "requiredCapabilities": [],
         "evidence": {
-          "version": "0.1.14",
-          "source": "Static review of locked magpie-aws-quick@0.1.14; no live upstream validation",
+          "version": "0.1.25",
+          "source": "Static review of locked magpie-aws-quick@0.1.25 (4b0e92b); no live upstream validation",
           "verifiedAt": null,
           "evidenceRef": "source.json"
         },
@@ -243,6 +243,7 @@
     "chat"
   ],
   "changelog": [
+    "0.1.1: accept OIDC snake_case/camelCase refresh responses and access tokens, classify usage HTTP failures, and keep entitlement parsing conservative.",
     "0.1.0 Independent session-bound Quick WebSocket protocol, CRC validation, scoped host services, OIDC refresh, usage and contract fixtures."
   ],
   "extensions": {

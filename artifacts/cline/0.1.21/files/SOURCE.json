@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "packageId": "cline",
+  "taskId": "C024",
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
+  "reference": {
+    "package": "@magpie-community/opencode-cline-auth",
+    "version": "0.1.21",
+    "license": "MIT",
+    "archiveSha256": null,
+    "integrity": null
+  },
+  "implementation": "Independent OFM API3 implementation from the reference protocol. No upstream runtime imports, personal credential discovery or private Magpie services.",
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "reason": "No authorized real Cline account or API key supplied"
+  },
+  "gaps": [
+    "No team/organization switching, matching reference scope",
+    "No bundled model snapshot: at least one live model feed must answer, or an existing in-process cache is used",
+    "Client identity version is frozen at Cline CLI 3.0.68/core 0.0.90, matching reference",
+    "Explicit upstream routing may be rejected or ignored by Cline; no silent retry unpinned"
+  ]
+}

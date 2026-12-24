@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
-import { COSY_VERSION, PATHS, SITES, assertUpstream, configuredSites, descriptor, fail, httpsOrigin, parseModels, pickSite, usageFromEnvelope, when } from './protocol.mjs'
+import { COSY_VERSION, PATHS, SITES, assertUpstream, configuredSites, declaredModels, descriptor, fail, httpsOrigin, parseModels, pickSite, usageFromEnvelope, when } from './protocol.mjs'
 import { signCosy } from './crypto.mjs'
 import { classifyFailure, transformQoderStream } from './stream.mjs'
 import { legacyMappings, prepareLegacyImport } from './legacy-import.mjs'
@@ -87,8 +87,11 @@ export function createQoderHostServices({ configuration = {}, authPorts = {}, cl
       return finish(site, chat, device, { ...extra, userId: required(values.userId), ...(values.organizationId ? { organizationId: required(values.organizationId) } : {}), ...(values.organizationName ? { organizationName: required(values.organizationName) } : {}), ...(site.deviceOnly ? { deviceChat: 'true' } : {}) }, input.signal)
     }
     const verifier = randomBytes(64).toString('base64url'), nonce = randomUUID(), challenge = createHash('sha256').update(verifier).digest('base64url')
-    const url = new URL('/device/selectAccounts', site.web)
-    for (const [key, value] of Object.entries({ challenge, challenge_method: 'S256', nonce, machine_id: extra.machineId, client_id: site.clientId, ...(site.deviceOnly && site.id !== 'qwenwork-enterprise' ? { redirect_uri: 'qwenwork-cn://' } : {}) })) url.searchParams.set(key, value)
+    // A site with a device wrapper of its own names the client, redirect and host that
+    // wrapper accepts (QwenWork Intl: the brand's client and the bare qwenwork:// deeplink
+    // on the gateway); everywhere else the site's own are the wrapper's (magpie qoder 0.2.112).
+    const url = new URL('/device/selectAccounts', site.deviceWeb ?? site.web), deviceClientId = site.deviceClientId ?? site.clientId, deviceRedirect = site.deviceRedirect ?? (site.deviceOnly && site.id !== 'qwenwork-enterprise' ? 'qwenwork-cn://' : undefined)
+    for (const [key, value] of Object.entries({ challenge, challenge_method: 'S256', nonce, machine_id: extra.machineId, client_id: deviceClientId, ...(deviceRedirect ? { redirect_uri: deviceRedirect } : {}) })) url.searchParams.set(key, value)
     if (input.host?.browser?.open) await input.host.browser.open(url.href)
     return { state: 'waiting', presentation: { url: url.href, verificationUri: url.href, instructions: `Authorize this device with ${site.name}.`, intervalMs: 2000 }, privateState: { variant: site.variant, providerId: id, verifier, nonce, expiresAt: clock() + 900000, ...extra } }
   }
@@ -115,13 +118,22 @@ export function createQoderHostServices({ configuration = {}, authPorts = {}, cl
     let token
     if (old.deviceChat === 'true' || site.deviceOnly) {
       const refresh = required(old.deviceRefresh ?? old.refreshToken)
-      token = await bootstrap(site, 'deviceRefresh', { body: { refresh_token: refresh, ...(site.deviceOnly ? old.identity === 'biz' && old.teamId ? { target: 'biz', team_id: old.teamId, client_id: site.clientId, ...(site.id === 'qwenwork' ? { redirect_uri: 'qwenwork-cn://' } : {}) } : { target: 'c', client_id: site.clientId, ...(site.id === 'qwenwork' ? { redirect_uri: 'qwenwork-cn://' } : {}) } : {}) } }, signal)
+      // The pair that minted the token is the one to renew it: the device wrapper's where
+      // the site has one of its own, the site's own otherwise (magpie qoder 0.2.112).
+      const deviceClientId = site.deviceClientId ?? site.clientId, deviceRedirect = site.deviceRedirect ?? (site.id === 'qwenwork' ? 'qwenwork-cn://' : undefined)
+      token = await bootstrap(site, 'deviceRefresh', { body: { refresh_token: refresh, ...(site.deviceOnly ? old.identity === 'biz' && old.teamId ? { target: 'biz', team_id: old.teamId, client_id: deviceClientId, ...(deviceRedirect ? { redirect_uri: deviceRedirect } : {}) } : { target: 'c', client_id: deviceClientId, ...(deviceRedirect ? { redirect_uri: deviceRedirect } : {}) } : {}) } }, signal)
       const access = required(token.token ?? token.access_token)
-      return stored({ secrets: { ...old, accessToken: access, usageToken: access, deviceToken: access, refreshToken: required(token.refresh_token ?? token.refreshToken), deviceRefresh: required(token.refresh_token ?? token.refreshToken) }, expiresAt: expiry(token, true) })
+      const renewed = required(token.refresh_token ?? token.refreshToken)
+      // A renewal that hands the same token back is not a renewal: keep the stored credential
+      // unchanged so the free view is not renewed again for it (magpie qoder 0.2.80).
+      if (access === old.accessToken && renewed === (old.deviceRefresh ?? old.refreshToken)) return stored(credential)
+      return stored({ secrets: { ...old, accessToken: access, usageToken: access, deviceToken: access, refreshToken: renewed, deviceRefresh: renewed }, expiresAt: expiry(token, true) })
     }
     try { token = await bootstrap(site, 'refresh', { body: { refresh_token: required(old.refreshToken) } }, signal) }
     catch (error) { if (!old.pat || signal?.aborted || error.status && ![400, 401, 403].includes(error.status)) throw error; token = await bootstrap(site, 'pat', { body: { personal_token: old.pat } }, signal) }
-    const secrets = { ...old, accessToken: required(token.token ?? token.access_token), refreshToken: required(token.refresh_token ?? token.refreshToken) }
+    const access = required(token.token ?? token.access_token), renewed = required(token.refresh_token ?? token.refreshToken)
+    if (access === old.accessToken && renewed === old.refreshToken) return stored(credential)
+    const secrets = { ...old, accessToken: access, refreshToken: renewed }
     if (!old.deviceToken) secrets.usageToken = secrets.accessToken
     return stored({ secrets, expiresAt: expiry(token) })
   }
@@ -145,8 +157,16 @@ export function createQoderHostServices({ configuration = {}, authPorts = {}, cl
     const site = await readSite(context)
     let answer
     try { answer = await request(context, site, 'models') }
-    catch (error) { if (site.id !== 'qwenwork-enterprise' || error.status !== 503) throw error; answer = { qwork: ['flash', 'pro', 'qwen3.8-max-preview'].map((key, index) => ({ key, display_name: ['标准', '高级', 'Qwen3.8-Max'][index], is_vl: false, is_reasoning: false, max_input_tokens: 131072 })) } }
-    const result = parseModels(answer, input.accountRef, site, clock()); check(input, context); modelsCache.set(key, { at: clock(), models: clone(result) }); return result
+    catch (error) {
+      if (site.id === 'qwenwork-intl') answer = null
+      else { if (site.id !== 'qwenwork-enterprise' || error.status !== 503) throw error; answer = { qwork: ['flash', 'pro', 'qwen3.8-max-preview'].map((key, index) => ({ key, display_name: ['标准', '高级', 'Qwen3.8-Max'][index], is_vl: false, is_reasoning: false, max_input_tokens: 131072 })) } }
+    }
+    // QwenWork Intl's gateway serves three tiers and nothing else: a listing that gives
+    // none keeps the three declared tiers rather than an empty catalog (magpie qoder 0.2.112).
+    let result = []
+    try { result = answer === null ? [] : parseModels(answer, input.accountRef, site, clock()) } catch (error) { if (site.id !== 'qwenwork-intl') throw error }
+    if (result.length === 0 && site.id === 'qwenwork-intl') result = declaredModels(site, input.accountRef, clock())
+    check(input, context); modelsCache.set(key, { at: clock(), models: clone(result) }); return result
   }
   async function usage(input, context) { check(input, context); const site = await readSite(context), page = await request(context, site, 'usage'); let wallets; if (site.endpoints.wallets) { try { wallets = await request(context, site, 'wallets') } catch (error) { if (context.signal?.aborted) throw error } }; check(input, context); return usageFromEnvelope(input.accountRef, site, page, wallets, clock()) }
   async function actions(input, context) {

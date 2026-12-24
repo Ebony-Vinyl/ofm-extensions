@@ -1,5 +1,5 @@
 export const PACKAGE_ID = 'opendesign'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const CONTROL_ORIGIN = 'https://amr-api.open-design.ai'
 export const MODEL_ORIGIN = 'https://amr-link.open-design.ai'
 export const clone = value => structuredClone(value)
@@ -18,27 +18,52 @@ export function scoped(input, context) {
 const validModel = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/.test(value)
 const positive = value => Number.isSafeInteger(value) && value > 0 ? value : null
 const quantity = value => (typeof value === 'number' || typeof value === 'string' && value.trim()) && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : null
-export const evidence = { version: '0.1.14', source: 'npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation', verifiedAt: null, evidenceRef: 'source.json' }
+export const evidence = { version: '0.1.37', source: 'npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation', verifiedAt: null, evidenceRef: 'source.json' }
 const outputCaps = { 'glm-5.3-flash': 131072, 'gemini-3.8-flash': 65536 }
 const preferredWires = { 'claude-haiku-5.5': 'openai-responses', 'deepseek-v4-pro': 'openai-responses', 'glm-5.3-flash': 'anthropic-messages' }
-const seeds = [
-  ['claude-haiku-5.5', 'Claude Haiku 5.5', 1000000, 132000, ['image'], 2],
-  ['deepseek-v4-flash', 'DeepSeek V4 Flash', 1048000, 232000, [], 1],
-  ['deepseek-v4-flash-vision-exp', 'DeepSeek V4 Flash Vision (exp)', 1048000, 232000, ['image'], 1],
-  ['deepseek-v4-pro', 'DeepSeek V4 Pro', 1048000, 232000, [], 1],
-  ['deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 1048000, 232000, ['image'], 0.5],
-  ['deepseek-v4.1-flash-eco', 'DeepSeek V4.1 Flash Eco', 1048000, 232000, ['image'], 0.27],
-  ['glm-5.3-flash', 'GLM 5.3 Flash', 1048000, 131072, ['image', 'video'], 1],
-  ['glm-5.3-flashx', 'GLM 5.3 FlashX', 1000000, 232000, ['image', 'video'], 2],
-  ['gpt-6-luna', 'GPT-6 Luna', 1050000, 304000, ['image'], 4],
-  ['kimi-k2.7-code', 'Kimi K2.7 Code', 262000, 262000, ['image'], 1],
-  ['mimo-v2.6-flash', 'MiMo V2.6 Flash', 1048000, 232000, ['image', 'audio', 'video'], 1],
-  ['mimo-v2.6-pro', 'MiMo V2.6 Pro', 1048000, 232000, ['image', 'audio', 'video'], 1],
-]
-function modelDescriptor(id, name, contextWindow, maxOutput, modalities, source, multiplier = null) {
-  return { id: `${PACKAGE_ID}/${id}`, upstreamId: id, providerId: PACKAGE_ID, name, wire: preferredWires[id] ?? 'openai-chat', operationKinds: ['chat', 'responses', 'messages'], contextWindow, maxOutput: maxOutput === null ? null : Math.min(maxOutput, outputCaps[id] ?? Infinity), inputModalities: [...new Set(['text', ...modalities])], outputModalities: ['text'], tools: false, pricing: null, source: clone(source), extensions: { quotaMultiplier: multiplier, liveEntitlement: 'NOT_RUN', toolsVerified: false } }
+// Magpie 0.1.30/0.1.31/0.1.35 (plugins#2700, #2754, #2856): the Design Plan's
+// own deduction multipliers from open-design.ai/zh/model-credits. The rate
+// table wins over any catalog word, and a model it does not name has no rate.
+export const RATES = {
+  'claude-haiku-5.5': 4,
+  'deepseek-v4-flash': 1,
+  'deepseek-v4-flash-vision-exp': 1,
+  'deepseek-v4-pro': 1,
+  'deepseek-v4.1-flash': 0.42,
+  'deepseek-v4.1-flash-1214': 0.42,
+  'deepseek-v4.1-flash-eco': 0.27,
+  'deepseek-v4.1-flash-eco-1214': 0.27,
+  'glm-5.3-flash': 1,
+  'gpt-6-luna': 4,
+  'hy4-flash': 1,
+  'hy4-preview': 1,
+  'kimi-k2.7-code': 1,
+  'kimi-k3.2-flash': 0.75,
+  'mimo-v2.6-flash': 4,
+  'mimo-v2.6-pro': 4,
+  'minimax-m3.1-flash': 1,
+  'minimax-m4': 1,
 }
-export const models = seeds.map(([id, name, capacity, output, modalities, multiplier]) => modelDescriptor(id, name, capacity, output, modalities, evidence, multiplier))
+const seeds = [
+  ['claude-haiku-5.5', 'Claude Haiku 5.5', 1000000, 132000, ['image'], 4, ['low', 'high', 'max']],
+  ['deepseek-v4-flash', 'DeepSeek V4 Flash', 1048000, 232000, [], 1, ['low', 'high', 'max']],
+  ['deepseek-v4-flash-vision-exp', 'DeepSeek V4 Flash Vision (exp)', 1048000, 232000, ['image'], 1, ['low', 'high', 'max']],
+  ['deepseek-v4-pro', 'DeepSeek V4 Pro', 1048000, 232000, [], 1, ['low', 'high', 'max']],
+  ['deepseek-v4.1-flash', 'DeepSeek V4.1 Flash', 1048000, 232000, ['image'], 0.42, ['none', 'low', 'high', 'max']],
+  ['deepseek-v4.1-flash-1214', 'DeepSeek V4.1 Flash 1214', 1048000, 232000, ['image'], 0.42, ['none', 'low', 'high', 'max']],
+  ['deepseek-v4.1-flash-eco', 'DeepSeek V4.1 Flash Eco', 1048000, 232000, ['image'], 0.27, ['none', 'low', 'high', 'max']],
+  ['deepseek-v4.1-flash-eco-1214', 'DeepSeek V4.1 Flash Eco 1214', 1048000, 328000, ['image'], 0.27, ['none', 'low', 'high', 'max']],
+  ['glm-5.3-flash', 'GLM 5.3 Flash', 1048000, 131072, ['image', 'video'], 1, ['low', 'high', 'max']],
+  ['glm-5.3-flashx', 'GLM 5.3 FlashX', 1000000, 232000, ['image', 'video'], null, ['low', 'high', 'max']],
+  ['gpt-6-luna', 'GPT-6 Luna', 1050000, 304000, ['image'], 4, []],
+  ['kimi-k2.7-code', 'Kimi K2.7 Code', 262000, 262000, ['image'], 1, ['low', 'high', 'max']],
+  ['mimo-v2.6-flash', 'MiMo V2.6 Flash', 1048000, 232000, ['image', 'audio', 'video'], 4, ['low', 'high', 'max']],
+  ['mimo-v2.6-pro', 'MiMo V2.6 Pro', 1048000, 232000, ['image', 'audio', 'video'], 4, ['low', 'high', 'max']],
+]
+function modelDescriptor(id, name, contextWindow, maxOutput, modalities, source, multiplier = null, efforts = null) {
+  return { id: `${PACKAGE_ID}/${id}`, upstreamId: id, providerId: PACKAGE_ID, name, wire: preferredWires[id] ?? 'openai-chat', operationKinds: ['chat', 'responses', 'messages'], contextWindow, maxOutput: maxOutput === null ? null : Math.min(maxOutput, outputCaps[id] ?? Infinity), inputModalities: [...new Set(['text', ...modalities])], outputModalities: ['text'], tools: false, pricing: null, source: clone(source), extensions: { quotaMultiplier: multiplier, reasoningEfforts: efforts === null ? null : [...efforts], liveEntitlement: 'NOT_RUN', toolsVerified: false } }
+}
+export const models = seeds.map(([id, name, capacity, output, modalities, multiplier, efforts]) => modelDescriptor(id, name, capacity, output, modalities, evidence, multiplier, efforts))
 export const descriptor = {
   id: PACKAGE_ID, name: 'Open Design', regions: ['global'], operationKinds: ['chat', 'responses', 'messages'],
   authMethods: [
@@ -56,7 +81,7 @@ export function modelsFromCatalog(body, accountRef, at) {
     if (!validModel(row?.id)) fail('OPENDESIGN_MODEL_INVALID')
     const seed = models.find(item => item.upstreamId === row.id), metadata = row.metadata ?? {}
     const modalities = [...new Set([...(seed?.inputModalities ?? []), ...(Array.isArray(row.architecture?.input_modalities) ? row.architecture.input_modalities.filter(value => ['text', 'image', 'audio', 'video', 'pdf'].includes(value)) : [])])]
-    const item = modelDescriptor(row.id, seed?.name ?? row.id, positive(Number(metadata.context_limit)) ?? seed?.contextWindow ?? null, positive(Number(metadata.context_budget)) ?? seed?.maxOutput ?? null, modalities, { ...evidence, source: MODEL_ORIGIN + '/v1/models', verifiedAt: at }, seed?.extensions.quotaMultiplier ?? null)
+    const item = modelDescriptor(row.id, seed?.name ?? row.id, positive(Number(metadata.context_limit)) ?? seed?.contextWindow ?? null, positive(Number(metadata.context_budget)) ?? seed?.maxOutput ?? null, modalities, { ...evidence, source: MODEL_ORIGIN + '/v1/models', verifiedAt: at }, RATES[row.id] ?? seed?.extensions.quotaMultiplier ?? null, seed?.extensions.reasoningEfforts ?? null)
     item.accountRef = clone(accountRef); rows.set(row.id, item)
   }
   if (!rows.size) fail('OPENDESIGN_CATALOG_EMPTY')

@@ -34,8 +34,9 @@ export function createJunieHostServices({ authPorts = {}, randomBytes, clock = (
   }
   function credentialFrom(answer, previousRefresh) {
     if (answer?.error) throw Object.assign(new Error('JUNIE_AUTH_REJECTED'), errorOf(answer))
-    const accessToken = secret(answer?.id_token ?? answer?.access_token), refreshToken = answer?.refresh_token ?? previousRefresh
-    return { secrets: { accessToken, ...(refreshToken ? { refreshToken: secret(refreshToken) } : {}) }, ...(positive(answer.expires_in) ? { expiresAt: clock() + answer.expires_in * 1000 } : {}) }
+    const accessToken = secret(answer?.id_token ?? answer?.idToken ?? answer?.access_token ?? answer?.accessToken), refreshToken = answer?.refresh_token ?? answer?.refreshToken ?? previousRefresh
+    const expiresIn = positive(answer?.expires_in ?? answer?.expiresIn)
+    return { secrets: { accessToken, ...(refreshToken ? { refreshToken: secret(refreshToken) } : {}) }, ...(expiresIn ? { expiresAt: clock() + expiresIn * 1000 } : {}) }
   }
   async function renew(refreshToken, signal) {
     const answer = await bootstrap('refresh', { client_id: 'junie-cli', grant_type: 'refresh_token' }, signal, { secrets: { refreshToken: secret(refreshToken) } })
@@ -71,17 +72,21 @@ export function createJunieHostServices({ authPorts = {}, randomBytes, clock = (
       })
     },
     async step(context) { runtime.open(context?.signal); fail('AUTH_RESTART_REQUIRED') },
-    async refresh(context) { accountKey(context?.accountRef); return runtime.run(context.signal, signal => renew(secret(context.credential?.secrets?.refreshToken), signal)) },
+    async refresh(context) { accountKey(context?.accountRef); const refreshToken = context.credential?.secrets?.refreshToken; if (!refreshToken) fail('REAUTH_REQUIRED'); return runtime.run(context.signal, signal => renew(secret(refreshToken), signal)) },
   }
   const list = (input, context) => { scoped(input, context); runtime.open(context.signal); return models.map(row => ({ ...clone(row), accountRef: clone(context.accountRef) })) }
   async function usage(input, context) {
     scoped(input, context)
     return runtime.run(context.signal, async signal => {
       if (typeof context.transport?.requestJson !== 'function') fail('JSON_PORT_REQUIRED')
-      const answer = await context.transport.requestJson({ requestId: 'junie-usage-' + (++sequence), transport: 'http', url: ORIGIN + '/auth/test', method: 'GET', credentialRef: clone(context.credentialRef) }, { signal, retry: { maxAttempts: 1 }, timeoutMs: 20000 })
-      runtime.open(signal)
-      if (answer?.error) throw Object.assign(new Error('JUNIE_USAGE_FAILED'), errorOf(answer))
-      return usageFromPayload(answer, context.accountRef, clock())
+      try {
+        const answer = await context.transport.requestJson({ requestId: 'junie-usage-' + (++sequence), transport: 'http', url: ORIGIN + '/auth/test', method: 'GET', credentialRef: clone(context.credentialRef) }, { signal, retry: { maxAttempts: 1 }, timeoutMs: 20000 })
+        runtime.open(signal)
+        const envelope = answer && Number.isInteger(answer.status) && Object.hasOwn(answer, 'body')
+        const status = envelope ? answer.status : 200, payload = envelope ? answer.body : answer
+        if (status >= 400 || payload?.error) { const error = errorOf({ ...(payload?.error ?? payload ?? {}), status }); throw Object.assign(new Error(error.code), error) }
+        return usageFromPayload(payload, context.accountRef, clock())
+      } catch (error) { runtime.open(signal); if (error?.code?.startsWith('JUNIE_')) throw error; const safe = errorOf(error); throw Object.assign(new Error(safe.code), safe) }
     })
   }
   const execute = (request, context) => executeStream(request, context, runtime, (input, call) => ({ ...prepareRequest(input, call), headers: { 'x-client-execution-id': 'junie-' + clock() + '-' + (++sequence) } }), responseEvents)

@@ -6,7 +6,7 @@
   "implementation": "independent-ofm-native-protocol",
   "upstream": {
     "package": "@magpie-community/opencode-astudio-auth",
-    "version": "0.2.6",
+    "version": "0.2.20",
     "license": "MIT",
     "repository": {
       "type": "git",

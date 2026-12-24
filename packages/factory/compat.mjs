@@ -82,7 +82,11 @@ const DSH_BROWSER_COMPAT = "The browser gives no implicit DOM, route, or screens
 // of a line of a system or developer prompt; the rest of Codex's prompt,
 // its skill list and the user's own words go as written.
 const CODEX_CLI_OPENING = /(^|\n)You are a coding agent running in the Codex CLI, a terminal-based coding assistant\. Codex CLI is an open source project led by OpenAI\./
-const CODEX_CLI_COMPAT = "You are a coding agent running in a terminal-based coding assistant."
+// plugins#2921 (gengyubo, 2026-12-24, factory 0.1.74): the replacement
+// sentence itself was refused, sent alone as well, and every turn of Codex
+// Desktop on factory/deepseek-v4.1-flash-1017 and -1214 came back 400
+// content_policy_rejected. This one is taken.
+const CODEX_CLI_COMPAT = "You are an AI software engineering agent."
 const CODEX_REFERS = /\n\nWithin this context, Codex refers to the open-source agentic coding interface \(not the old Codex language model built by OpenAI\)\.(?=\n|$)/
 const CODEX_GPT_OPENING = /(^|\n)You are Codex, (?:(an? (?:coding |AI )?agent) )?based on (GPT-[0-9][0-9.]*?)\.(?=\s|$)/
 const CODEX_RUNNING = "You are running as a coding agent in the Codex CLI on a user's computer."
@@ -575,13 +579,46 @@ const HOOK_OUTPUT = /^(?:SessionStart|SubagentStart)(?::[^\n]* hook success:| ho
 // bundle. This guard only stops rewriting; it does not adapt their output.
 const HOOK_NOTIFICATION = /^[A-Z][A-Za-z]*(?::[^\n]* hook success:| hook additional context:)/
 const DEFERRED_TOOLS_OPENING = 'The following deferred tools are now available via ToolSearch. Their schemas are NOT loaded — calling them directly will fail with InputValidationError. Use ToolSearch with query "select:<name>[,<name>...]" to load tool schemas before calling them:\n'
+const TOOL_NAME = /^[\w.:-]+$/
+const TOOL_HINTED = /^[\w.:-]+: \S/
+function deferredTools(text) {
+  const parts = text.split(DEFERRED_TOOLS_OPENING)
+  let out = parts[0]
+  for (const part of parts.slice(1)) {
+    const own = (out === "" || out.endsWith("\n")) && !insideFence(out, out.length)
+    out += DEFERRED_TOOLS_OPENING + (own ? namesOnOneLine(part) : part)
+  }
+  return out
+}
+function namesOnOneLine(text) {
+  const end = text.search(/\n\n|\n<\/system-reminder>|\n?$/)
+  const lines = text.slice(0, end).split("\n")
+  if (!lines.every((line) => TOOL_NAME.test(line) || TOOL_HINTED.test(line))) return text
+  const joined = lines.reduce((list, line, i) =>
+    list + (i === 0 ? "" : TOOL_NAME.test(line) && TOOL_NAME.test(lines[i - 1]) ? ", " : "\n") + line, "")
+  return joined + text.slice(end)
+}
+// A restored file's note, or its Read call, that isn't alone in a reminder:
+// magpie joins Claude Code's system messages into the system prompt for a
+// Gemini, chat or Responses model, where it is one line among others
+// (plugins#2885). Worded as compactContext words the whole reminder. A
+// system message that stays a message goes through restoredContext, which
+// asks for the complete generated turn.
+const RESTORED_LINE = /^(?:Note: ([^\n]+) was read before the last conversation was summarized, but the contents are too large to include\. Use Read tool if you need to access it\.|Called the Read tool with the following input: \{[^\n]*\})$/gm
+function restoredLines(text) {
+  return text.replace(RESTORED_LINE, (line, _path, at) => {
+    if (insideFence(text, at)) return line
+    const open = "<system-reminder>\n", close = "\n</system-reminder>"
+    return compactContext(open + line + close).slice(open.length, -close.length)
+  })
+}
 const HOOK_CONTEXT = "\n# Environment\nYou have been invoked in the following environment:"
 const SYSTEM_TOKEN_OPENING = /^<total_tokens>\d+ tokens left<\/total_tokens>\n\n/
 // Skill updates can omit the opening token marker (for example on leaving
 // auto mode). Require the generated list opening and a complete token tail.
 const SYSTEM_SKILL_CONTEXT = /^The following skills are available for use with the Skill tool:\n\n- [\s\S]*\n\n<total_tokens>\d+ tokens left<\/total_tokens>$/
 function systemContext(text) {
-  text = changedFileContext(text)
+  text = changedFileContext(deferredTools(text))
   text = announcedSkills(text)
   const restored = restoredContext(text)
   if (restored !== null) return restored
@@ -1078,7 +1115,7 @@ function claudeEnvironment(text) {
 
 // promptText adapts a system prompt's text.
 function promptText(text) {
-  return harnessText(configSkillText(clientOpening(systemModelLine(claudeIdentity(claudeEnvironment(zcodeRuntimeContext(text)))))))
+  return harnessText(configSkillText(clientOpening(systemModelLine(claudeIdentity(claudeEnvironment(restoredLines(deferredTools(zcodeRuntimeContext(text)))))))))
 }
 
 // systemMessageText adapts a system message's text after the prompt.

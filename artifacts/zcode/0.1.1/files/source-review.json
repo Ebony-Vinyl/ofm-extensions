@@ -1,0 +1,22 @@
+{
+  "packageId": "zcode",
+  "sourcePackage": "@magpie-community/opencode-zcode-auth",
+  "sourceVersion": "0.1.73",
+  "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+  "sourceIntegrity": "sha512-KDP5huhzGc/Er6EhHlRi4MzXh8T6nUZCCM61f/s7T0Cz6tD3cWw+cYnMlvVnjm/smor7Dpo55tNf2rtenD3Piw==",
+  "implementation": "Independent OFM adapter; reviewed source is not imported or shipped.",
+  "capabilities": [
+    "ZCode browser OAuth and explicit session-token import",
+    "Start Plan and Coding Plan Anthropic Messages chat",
+    "Dynamic account model configuration and gift trial model rows",
+    "Token-unit balance and claimable-plan observations",
+    "Daily activation and grant claim with duplicate/captcha outcomes"
+  ],
+  "hostServices": ["auth.begin", "auth.step", "accounts.refresh", "models.list", "usage.read", "actions.invoke"],
+  "limitations": ["Captcha claims may require user completion in the ZCode app", "Live upstream and production host behavior are NOT_RUN"],
+  "providerApi": "ofm-provider-api/3",
+  "hostContract": "ofm-zcode-host/1",
+  "behavior": "NOT_RUN",
+  "realUpstream": "NOT_RUN",
+  "fixture": true
+}

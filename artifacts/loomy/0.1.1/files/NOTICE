@@ -1,0 +1,3 @@
+OFM Loomy native provider
+
+Protocol behavior reviewed from magpie-community/plugins packages/loomy 0.1.12 at d065859462647722214164d5112279815d70d0c5, licensed MIT. The actual community license is retained as LICENSE.magpie-community. The reviewed reference credits aimod-cc/agent2api; no code or assets from agent2api are incorporated in this independently written package. The current secondary repository license differs from the reference README and is recorded in SOURCE.json. The account-domain HMAC constants reproduce a public application fingerprint, not user credentials. Loomy and iFlytek are third-party services; no affiliation is claimed.

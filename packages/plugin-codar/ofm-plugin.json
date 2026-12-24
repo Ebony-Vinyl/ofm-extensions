@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "plugin-codar",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Codar",
   "description": "Independent Codar API3 provider with explicit key/password authentication, native text streaming, model catalog and remaining points.",
   "author": "OFM Extensions maintainers",
@@ -648,6 +648,7 @@
     "text"
   ],
   "changelog": [
+    "0.1.1: treat native Responses response.incomplete as a length/content-filter terminal and surface response-level errors.",
     "0.1.0 Adds independent API3 protocol, artifact-bound host registration and contract/VM fixtures."
   ]
 }

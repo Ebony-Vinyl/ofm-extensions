@@ -21,11 +21,18 @@ function modelRow(raw, accountRef, fetchedAt) {
   if (!id || id.length > 256) return null
   const capabilities = record(raw.capabilities) ? raw.capabilities : {}
   const modalities = record(raw.modalities) ? raw.modalities : {}
-  const input = Array.isArray(modalities.input) ? [...new Set(modalities.input.filter(x => ['text', 'image', 'video'].includes(x)))] : (capabilities.vision === true ? ['text', 'image'] : ['text'])
+  // ZCode's provider config declares what a model takes: inputFormat.supportsImage/Video/Audio/Pdf
+  // (GLM-5.4 and GLM-5.3-Flash are image+video+pdf). Reading only supportsImage made a video
+  // request fail before it was sent (magpie zcode 0.1.86).
+  const fmt = record(raw.inputFormat) ? raw.inputFormat : record(raw.config?.properties?.inputFormat) ? raw.config.properties.inputFormat : record(raw.properties?.inputFormat) ? raw.properties.inputFormat : null
+  const fromFormat = fmt ? ['image', 'video', 'audio', 'pdf'].filter(kind => fmt[`supports${kind[0].toUpperCase()}${kind.slice(1)}`] === true) : null
+  const input = Array.isArray(modalities.input) ? [...new Set(modalities.input.filter(x => ['text', 'image', 'video', 'audio', 'pdf'].includes(x)))]
+    : fromFormat && fromFormat.length ? ['text', ...fromFormat]
+    : capabilities.vision === true ? ['text', 'image'] : ['text']
   const reasoning = record(raw.reasoning) ? raw.reasoning : {}
   const levels = record(reasoning.levels) ? Object.keys(reasoning.levels).filter(x => typeof x === 'string' && x.length < 32) : []
   const contextWindow = number(raw.contextWindow), maxOutput = number(raw.maxCompletionTokens ?? raw.maxTokens)
-  return { id, name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 256) : id, providerId: PACKAGE_ID, accountRef: clone(accountRef), upstreamId: id, region: null, wire: 'anthropic-messages', operationKinds: ['chat'], contextWindow: contextWindow && Number.isSafeInteger(contextWindow) ? contextWindow : null, maxOutput: maxOutput && Number.isSafeInteger(maxOutput) ? maxOutput : null, inputModalities: input.length ? input : ['text'], outputModalities: ['text'], tools: capabilities.toolUse === true || capabilities.tools === true ? true : null, pricing: null, source: { version: SOURCE_VERSION, source: `${ORIGIN}/api/v1/client/configs`, verifiedAt: fetchedAt }, extensions: { zcode: { reasoningLevels: levels, defaultReasoningLevel: typeof reasoning.defaultLevel === 'string' ? reasoning.defaultLevel : null, behavior: 'SOURCE_DECLARATION_REAL_BEHAVIOR_NOT_RUN' } } }
+  return { id, name: typeof raw.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 256) : id, providerId: PACKAGE_ID, accountRef: clone(accountRef), upstreamId: id, region: null, wire: 'anthropic-messages', operationKinds: ['chat'], contextWindow: contextWindow && Number.isSafeInteger(contextWindow) ? contextWindow : null, maxOutput: maxOutput && Number.isSafeInteger(maxOutput) ? maxOutput : null, inputModalities: input.length ? input : ['text'], outputModalities: ['text'], tools: capabilities.toolUse === true || capabilities.tools === true ? true : null, pricing: null, source: { version: SOURCE_VERSION, source: `${ORIGIN}/api/v1/client/configs`, verifiedAt: fetchedAt }, extensions: { zcode: { reasoningLevels: levels, defaultReasoningLevel: typeof reasoning.defaultLevel === 'string' ? reasoning.defaultLevel : null, input: Object.fromEntries(['text', 'image', 'video', 'audio', 'pdf'].map(kind => [kind, kind === 'text' ? true : input.includes(kind)])), behavior: 'SOURCE_DECLARATION_REAL_BEHAVIOR_NOT_RUN' } } }
 }
 
 export function modelsFromConfig(payload, accountRef, fetchedAt, balance = null) {
@@ -87,8 +94,20 @@ export function prepareChat(input, call = {}) {
   const ref = input.extensions?.ofmCredentialRef; if (!record(ref) || typeof ref.id !== 'string' || !Number.isSafeInteger(ref.revision) || ref.revision < 1) fail('ZCODE_CREDENTIAL_REFERENCE_REQUIRED')
   const payload = record(input.input) ? input.input : {}; const rawModel = input.modelId ?? payload.model; if (typeof rawModel !== 'string' || !rawModel.trim()) fail('ZCODE_MODEL_REQUIRED')
   const model = rawModel.startsWith(`${PACKAGE_ID}/`) ? rawModel.slice(PACKAGE_ID.length + 1) : rawModel; const trial = model.endsWith('-Trial'); const upstreamModel = trial ? model.slice(0, -6) : model
-  const normalized = normalizeMessages(payload.messages); const body = { model: upstreamModel, max_tokens: Number.isSafeInteger(payload.max_tokens) && payload.max_tokens > 0 ? payload.max_tokens : 8192, stream: payload.stream !== false, messages: normalized.messages, ...(normalized.system.length ? { system: normalized.system.map(text => ({ type: 'text', text })) } : {}), ...(payload.temperature === undefined ? {} : { temperature: payload.temperature }), ...(Array.isArray(payload.tools) && payload.tools.length ? { tools: clone(payload.tools) } : {}) }
+  const normalized = normalizeMessages(payload.messages)
+  // zcode.z.ai's risk control suspends an account whose Start Plan request names a
+  // non-ZCode client at the head of its system prompt, so the three client openers go out
+  // as one generic opener and the rest of the text is left as sent (magpie zcode 0.1.87).
+  const system = trial ? normalized.system.map(neutralOpener) : normalized.system
+  const body = { model: upstreamModel, max_tokens: Number.isSafeInteger(payload.max_tokens) && payload.max_tokens > 0 ? payload.max_tokens : 8192, stream: payload.stream !== false, messages: normalized.messages, ...(system.length ? { system: system.map(text => ({ type: 'text', text })) } : {}), ...(payload.temperature === undefined ? {} : { temperature: payload.temperature }), ...(Array.isArray(payload.tools) && payload.tools.length ? { tools: clone(payload.tools) } : {}) }
   return { requestId: input.requestId, transport: body.stream ? 'sse' : 'http', url: `${trial ? ORIGIN : CODING_ORIGIN}/api/${trial ? 'v1/zcode-plan/anthropic/v1' : 'anthropic/v1'}/messages`, method: 'POST', headers: { accept: body.stream ? 'text/event-stream' : 'application/json', 'content-type': 'application/json', 'anthropic-version': '2023-06-01' }, body, credentialRef: clone(ref), responseProtocol: 'anthropic-messages', extensions: { ofmNative: { endpointId: trial ? 'zcode.start.chat' : 'zcode.coding.chat', model: upstreamModel, trial } } }
+}
+
+const CLIENT_OPENERS = ["You are omp's trusted coding assistant.", 'You are a coding assistant running inside pi, a coding agent harness.', 'You are a coding agent running in the Codex CLI, a terminal-based coding assistant.']
+export const NEUTRAL_OPENER = 'You are a coding assistant.'
+export function neutralOpener(text) {
+  for (const opener of CLIENT_OPENERS) if (text.startsWith(opener)) return NEUTRAL_OPENER + text.slice(opener.length)
+  return text
 }
 
 export function parseClaim(data) {

@@ -32,14 +32,14 @@ const auth = (method, extra = {}) => ({ packageId: ID, providerId: ID, method: {
   assert.ok(fs.existsSync(path.join(root, 'main.mjs')), 'provider implementation must exist')
   const manifest = read('ofm-plugin.json'), build = read('ofm-build.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, ID); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, ID); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const actual = fs.readdirSync(root, { recursive: true }).filter(name => fs.statSync(path.join(root, name)).isFile()).map(name => name.replaceAll('\\', '/')).sort()
   assert.deepEqual([...build.files].sort(), actual); assert.deepEqual(manifest.files, build.files)
   assert.ok(build.files.includes('tests/contract.test.mjs')); assert.deepEqual(build.licenseFiles, ['LICENSE']); assert.deepEqual(build.noticeFiles, ['NOTICE.md'])
 })
 
 test('factory rejects wrong package, version and contract', async () => {
-  const { createPlugin } = await m(), identity = { contract: 'ofm-provider-api/3', packageId: ID, version: '0.1.0' }
+  const { createPlugin } = await m(), identity = { contract: 'ofm-provider-api/3', packageId: ID, version: '0.1.1' }
   for (const extra of [{ packageId: 'other' }, { version: '0.0.0' }, { contract: 'other' }]) await assert.rejects(createPlugin({ ...identity, ...extra }), { code: `${PREFIX}_FACTORY_IDENTITY` })
   for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) {
     const plugin = await createPlugin({ ...identity, contract }); assert.equal(typeof plugin.providers[ID]['request.prepare'], 'function')
@@ -176,6 +176,14 @@ test('JetBrains refresh-token exchange prefers id_token and preserves a rotated 
   assert.equal(new TextDecoder().decode(signed.body), 'client_id=junie-cli&code=a%2Bb'); await host.close()
 })
 
+test('refresh accepts camelCase token replies and missing refresh material fails as reauth', async () => {
+  const host = (await h()).createJunieHostServices(ports({ authPorts: { bootstrapJson: async () => ({ idToken: 'camel-id', refreshToken: 'camel-refresh', expiresIn: 1800 }) } }))
+  const value = await host.adapter.begin(auth('refresh-token', { input: { refreshToken: 'original-refresh' } }))
+  assert.equal(value.credential.secrets.accessToken, 'camel-id'); assert.equal(value.credential.secrets.refreshToken, 'camel-refresh'); assert.equal(value.credential.expiresAt, 1000000 + 1800000)
+  await assert.rejects(host.adapter.refresh({ accountRef, credential: { secrets: { accessToken: 'no-refresh' } } }), { code: 'JUNIE_REAUTH_REQUIRED' })
+  await host.close()
+})
+
 test('PKCE runs only with host entropy and loopback ports, binds state, and uses public SHA vectors', async () => {
   const codec = await import('../codec.mjs')
   assert.equal(codec.sha256('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad')
@@ -211,6 +219,15 @@ test('JetBrains balance-only usage is not percent used and service calls stay co
     assert.equal(failure.at(-1).error.code, raw === 'UPDATE_REQUIRED' ? 'JUNIE_CLIENT_UPDATE_REQUIRED' : 'JUNIE_LICENSE_REQUIRED')
   }
   await host.close()
+})
+
+test('usage HTTP failures are classified without leaking response bodies', async () => {
+  for (const [status, code] of [[401, 'JUNIE_AUTH_REJECTED'], [429, 'JUNIE_USAGE_LIMIT']]) {
+    const host = (await h()).createJunieHostServices(ports())
+    await assert.rejects(host.services.read.methods['usage.read']({ accountRef }, call({ transport: { requestJson: async () => ({ status, body: { error: { code: 'secret-code' } } }) } })), error => error.code === code && !JSON.stringify(error).includes('secret-code'))
+    await assert.rejects(host.services.read.methods['usage.read']({ accountRef }, call({ transport: { requestJson: async () => { throw Object.assign(new Error('secret-detail'), { status }) } } })), error => error.code === code && !JSON.stringify(error).includes('secret-detail'))
+    await host.close()
+  }
 })
 
 test('JetBrains rejects state confusion and invalid_grant without exposing vendor details', async () => {

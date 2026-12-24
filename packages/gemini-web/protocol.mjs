@@ -1,5 +1,5 @@
 export const ID = 'gemini-web'
-export const VERSION = '1.1.0'
+export const VERSION = '1.1.1'
 export const APP = 'https://gemini.google.com'
 export const GENERATE_PATH = '/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate'
 export const MODELS_PATH = '/_/BardChatUi/data/batchexecute'
@@ -42,6 +42,11 @@ function content(value) {
   return value.map(part => {
     if (typeof part === 'string') return part
     if (['text', 'input_text', 'output_text'].includes(part?.type) && typeof part.text === 'string') return part.text
+    // Magpie 0.2.18 (plugins#2852): a part that cannot be uploaded is marked where
+    // it stood instead of dropping the whole turn; the native HTTP path has no
+    // upload port, so the marker is what the model is told about the attachment.
+    if (['image_url', 'input_image', 'image'].includes(part?.type)) return '[image omitted: only text reaches this model]'
+    if (['file', 'input_file'].includes(part?.type)) return '[file omitted: only text reaches this model]'
     fail('GEMINI_WEB_TEXT_ONLY')
   }).join('')
 }
@@ -94,14 +99,76 @@ function heldAt(text) {
   for (let n = Math.min(OPEN.length - 1, text.length); n > 0; n--) if (OPEN.startsWith(text.slice(-n))) return text.length - n
   return text.length
 }
+const MAX_BRACKET_FIXES = 6
+const TAIL_JUNK = /^(?:\s|<[^<>\s]{0,48}>|<[^<>\s]{0,48}$|[^<>\s\]}\x60]{1,48}>|[\]}]|\x60\x60\x60)*$/
+// repairJson mends bounded slips in a text-form tool call (Magpie 0.2.14,
+// plugins#2789): at most MAX_BRACKET_FIXES bracket fixes, invalid JSON
+// backslash escapes kept as literal backslashes, raw control chars inside
+// strings escaped, and trailing closing-tag fragments / stray brackets dropped.
+// Never closes a reply cut inside a string, a key, a comma or arguments.
+function repairJson(text) {
+  const s = String(text ?? '').trim().replace(/^\x60\x60\x60(?:json)?\s*/i, '').replace(/\s*\x60\x60\x60$/, '')
+  if (s[0] !== '{' && s[0] !== '[') return null
+  let out = '', stack = [], inString = false, fixes = 0, i = 0, closed = false
+  for (; i < s.length; i++) {
+    const ch = s[i]
+    if (inString) {
+      if (ch === '\\') {
+        const n = s[i + 1]
+        if (n === undefined) return { cut: true }
+        if ('"\\/bfnrt'.includes(n)) { out += ch + n; i++ }
+        else if (n === 'u' && /^[0-9a-fA-F]{4}$/.test(s.slice(i + 2, i + 6))) { out += s.slice(i, i + 6); i += 5 }
+        else out += '\\\\'
+        continue
+      }
+      if (ch === '"') inString = false
+      else if (ch < ' ') { out += ch === '\n' ? '\\n' : ch === '\r' ? '\\r' : ch === '\t' ? '\\t' : '\\u' + ch.charCodeAt(0).toString(16).padStart(4, '0'); continue }
+      out += ch
+      continue
+    }
+    if (ch === '"') { inString = true; out += ch; continue }
+    if (ch === '{' || ch === '[') { stack.push(ch === '{' ? '}' : ']'); out += ch; continue }
+    if (ch === '}' || ch === ']') {
+      if (stack.at(-1) !== ch) {
+        if (++fixes > MAX_BRACKET_FIXES) return null
+        const under = stack.lastIndexOf(ch)
+        if (under === -1) continue
+        while (stack.length > under + 1) out += stack.pop()
+      }
+      stack.pop(); out += ch
+      if (!stack.length) { closed = true; break }
+      continue
+    }
+    if (ch === '<' || ch === '\x60') { if (TAIL_JUNK.test(s.slice(i))) break }
+    out += ch
+  }
+  if (inString) return { cut: true }
+  if (closed) {
+    if (!TAIL_JUNK.test(s.slice(i + 1))) return null
+    let value; try { value = JSON.parse(out) } catch { return null }
+    return value == null ? null : { value, closed: false }
+  }
+  const callDepth = s[0] === '[' ? 2 : 1
+  if (!/(?:["}\]\d]|true|false|null)\s*$/.test(out) || stack.length > callDepth || fixes + stack.length > MAX_BRACKET_FIXES) return { cut: true }
+  let value; try { value = JSON.parse(out + stack.reverse().join('')) } catch { return { cut: true } }
+  return value == null ? { cut: true } : { value, closed: true }
+}
+function readToolCall(raw, allowed) {
+  let item
+  try { item = JSON.parse(raw) } catch { const mended = repairJson(raw); if (!mended || !mended.value) return null; item = mended.value }
+  const fn = item?.function ?? item, name = fn?.name
+  if (typeof name !== 'string' || !allowed.includes(name)) return null
+  let args = fn.arguments ?? {}
+  if (typeof args === 'string') { try { args = JSON.parse(args) } catch { return null } }
+  if (!args || typeof args !== 'object' || Array.isArray(args)) return null
+  return { name, args }
+}
 function splitTools(text, allowed, requestId) {
   let index = 0
-  const calls = [], output = text.replace(/<tool_call>([\s\S]*?)<\/tool_call>/g, (whole, raw) => {
-    let item; try { item = JSON.parse(raw) } catch { return whole }
-    const fn = item?.function ?? item, name = fn?.name
-    if (typeof name !== 'string' || !allowed.includes(name)) return whole
-    let args = fn.arguments ?? {}; try { if (typeof args === 'string') args = JSON.parse(args) } catch { return whole }
-    if (!args || typeof args !== 'object' || Array.isArray(args)) return whole
+  const calls = [], output = text.replace(/<tool_call>([\s\S]*?)(?:<\/tool_call>|$)/g, (whole, raw) => {
+    const call = readToolCall(raw, allowed)
+    if (!call) return whole
+    const name = call.name, args = call.args
     calls.push({ index, id: `call_${requestId}_${index++}`, type: 'function', function: { name, arguments: JSON.stringify(args) } }); return ''
   })
   return { text: output, calls }

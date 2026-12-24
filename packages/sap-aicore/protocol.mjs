@@ -1,5 +1,5 @@
 // Independent OFM protocol implementation; endpoint facts are attributed in source.json.
-export const ID = "sap-aicore", PROVIDER_ID = "sap-aicore", VERSION = '0.1.0'
+export const ID = "sap-aicore", PROVIDER_ID = "sap-aicore", VERSION = '0.1.1'
 export const descriptor = {"id": "sap-aicore", "name": "SAP AI Core", "regions": ["global"], "plans": [], "operationKinds": ["responses", "messages"], "authMethods": [{"id": "service-key", "label": "Supply SAP client-secret credential JSON", "kind": "manual", "inputSchema": {"type": "object", "properties": {"authUrl": {"type": "string", "minLength": 1, "maxLength": 65536}, "baseUrl": {"type": "string", "minLength": 1, "maxLength": 65536}, "clientId": {"type": "string", "minLength": 1, "maxLength": 65536}, "clientSecret": {"type": "string", "minLength": 1, "maxLength": 65536}, "resourceGroup": {"type": "string", "minLength": 1, "maxLength": 65536}}, "required": ["authUrl", "baseUrl", "clientId", "clientSecret", "resourceGroup"], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.3.3", "source": "Independent review of @magpie-community/opencode-sap-aicore-auth at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-sap-aicore-host/1", "realUpstream": "NOT_RUN", "distribution": "market"}}
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -229,19 +229,87 @@ export function listModels(payload, ref, now, scope = {}) {
  }
  return [...chosen.values()].sort((a,b)=>a.id.localeCompare(b.id))
 }
+const CACHE_CONTROL = value => { if(value===undefined) return; keys(value,['type','ttl'],'INVALID_CACHE_CONTROL'); if(value.type!=='ephemeral' || value.ttl!==undefined && typeof value.ttl!=='string') fail('INVALID_CACHE_CONTROL') }
+const textBlock = block => { keys(block,['type','text','cache_control'],'INVALID_CONTENT'); if(block.type!=='text'||typeof block.text!=='string') fail('INVALID_CONTENT'); CACHE_CONTROL(block.cache_control) }
+const imageBlock = (block,allowImage) => {
+ if(!allowImage) fail('IMAGE_UNSUPPORTED'); keys(block,['type','source','cache_control'],'INVALID_CONTENT')
+ const source=block.source; if(!record(source)||source.type!=='base64') fail('IMAGE_UNSUPPORTED'); keys(source,['type','media_type','data'],'INVALID_CONTENT')
+ if(typeof source.media_type!=='string'||!source.media_type||typeof source.data!=='string'||!source.data) fail('INVALID_CONTENT'); CACHE_CONTROL(block.cache_control)
+}
+const toolResult = (block,allowImage) => { if(typeof block.content!=='string'){ if(!Array.isArray(block.content)) fail('INVALID_CONTENT'); for(const part of block.content) part?.type==='image'?imageBlock(part,allowImage):textBlock(part) } CACHE_CONTROL(block.cache_control) }
+const contentBlock = (block,allowImage) => {
+ if(!record(block)||typeof block.type!=='string') fail('INVALID_CONTENT')
+ if(block.type==='text') return textBlock(block)
+ if(block.type==='image') return imageBlock(block,allowImage)
+ if(block.type==='tool_use'){ keys(block,['type','id','name','input','cache_control'],'INVALID_CONTENT'); if(typeof block.id!=='string'||!block.id||typeof block.name!=='string'||!block.name||!record(block.input)) fail('INVALID_CONTENT'); return CACHE_CONTROL(block.cache_control) }
+ if(block.type==='tool_result'){ keys(block,['type','tool_use_id','content','is_error','cache_control'],'INVALID_CONTENT'); if(typeof block.tool_use_id!=='string'||!block.tool_use_id||block.is_error!==undefined&&typeof block.is_error!=='boolean') fail('INVALID_CONTENT'); return toolResult(block,allowImage) }
+ if(block.type==='thinking'){ keys(block,['type','thinking','signature'],'INVALID_CONTENT'); if(typeof block.thinking!=='string'||typeof block.signature!=='string'||!block.signature) fail('INVALID_CONTENT'); return }
+ if(block.type==='redacted_thinking'){ keys(block,['type','data'],'INVALID_CONTENT'); if(typeof block.data!=='string'||!block.data) fail('INVALID_CONTENT'); return }
+ fail('UNSUPPORTED_CONTENT')
+}
+function messagesOf(value,allowImage){
+ if(!Array.isArray(value)||!value.length||value.length>1000) fail('INVALID_CONVERSATION')
+ for(const message of value){ keys(message,['role','content'],'INVALID_CONVERSATION'); if(!['user','assistant'].includes(message.role)) fail('INVALID_CONVERSATION'); if(typeof message.content==='string') continue; if(!Array.isArray(message.content)||!message.content.length) fail('INVALID_CONVERSATION'); for(const block of message.content) contentBlock(block,allowImage) }
+}
+function systemOf(value){ if(value===undefined||typeof value==='string') return; if(!Array.isArray(value)) fail('INVALID_SYSTEM'); for(const block of value) textBlock(block) }
+function toolsOf(value,wire){
+ if(value===undefined) return
+ if(!Array.isArray(value)) fail('INVALID_TOOLS')
+ for(const tool of value){
+  if(wire==='messages'){ keys(tool,['type','name','description','input_schema','strict','cache_control','eager_input_streaming','defer_loading'],'INVALID_TOOLS'); if(tool.type!==undefined&&tool.type!=='custom'||typeof tool.name!=='string'||!tool.name||!record(tool.input_schema)||tool.description!==undefined&&typeof tool.description!=='string'||tool.strict!==undefined&&typeof tool.strict!=='boolean'||tool.eager_input_streaming!==undefined&&typeof tool.eager_input_streaming!=='boolean'||tool.defer_loading!==undefined&&typeof tool.defer_loading!=='boolean') fail('INVALID_TOOLS'); CACHE_CONTROL(tool.cache_control) }
+  else { keys(tool,['type','name','description','parameters','strict'],'INVALID_TOOLS'); if(tool.type!=='function'||typeof tool.name!=='string'||!tool.name||tool.parameters!==undefined&&!record(tool.parameters)||tool.description!==undefined&&typeof tool.description!=='string'||tool.strict!==undefined&&typeof tool.strict!=='boolean') fail('INVALID_TOOLS') }
+ }
+}
+function toolChoiceOf(value,wire,tools){
+ if(value===undefined) return
+ if(wire==='messages'){ if(!record(value)||!['auto','any','tool','none'].includes(value.type)) fail('INVALID_TOOL_CHOICE'); keys(value,['type','name','disable_parallel_tool_use'],'INVALID_TOOL_CHOICE'); if(value.disable_parallel_tool_use!==undefined&&typeof value.disable_parallel_tool_use!=='boolean') fail('INVALID_TOOL_CHOICE'); if(value.type==='tool'&&(typeof value.name!=='string'||!value.name)||value.type!=='tool'&&value.name!==undefined) fail('INVALID_TOOL_CHOICE'); if((value.type==='any'||value.type==='tool')&&(!Array.isArray(tools)||!tools.length)) fail('INVALID_TOOL_CHOICE'); if(value.type==='tool'&&!tools?.some(tool=>tool.name===value.name)) fail('INVALID_TOOL_CHOICE') }
+ else { if(value==='auto'||value==='none') return; if(value==='required'){ if(!Array.isArray(tools)||!tools.length) fail('INVALID_TOOL_CHOICE'); return } if(!record(value)||value.type!=='function'||typeof value.name!=='string'||!value.name||Object.keys(value).some(key=>!['type','name'].includes(key))) fail('INVALID_TOOL_CHOICE'); if(!Array.isArray(tools)||!tools.some(tool=>tool.name===value.name)) fail('INVALID_TOOL_CHOICE') }
+}
+function thinkingOf(value){
+ if(value===undefined) return; if(!record(value)||!['enabled','disabled','adaptive'].includes(value.type)) fail('INVALID_THINKING'); keys(value,['type','budget_tokens','display','block_binding'],'INVALID_THINKING')
+ if(value.type==='enabled'?positive(value.budget_tokens)===null:value.budget_tokens!==undefined) fail('INVALID_THINKING')
+ if(value.display!==undefined&&typeof value.display!=='string'||value.block_binding!==undefined&&(!record(value.block_binding)||Object.keys(value.block_binding).some(key=>key!=='prefix_mismatch_behavior'))) fail('INVALID_THINKING')
+}
+function outputConfigOf(value){ if(value===undefined) return; keys(value,['effort'],'INVALID_OUTPUT_CONFIG'); if(value.effort!==undefined&&!['low','medium','high','max'].includes(value.effort)) fail('INVALID_OUTPUT_CONFIG') }
+function responsePart(part,allowImage,role='input'){
+ if(!record(part)) fail('INVALID_CONTENT')
+ if(role==='assistant'){
+  if(part.type==='output_text'||part.type==='text'){ if(typeof part.text!=='string') fail('INVALID_CONTENT'); return }
+  if(part.type==='refusal'){ if(typeof part.refusal!=='string') fail('INVALID_CONTENT'); return }
+  fail('UNSUPPORTED_CONTENT')
+ }
+ if(part.type==='input_text'||part.type==='text'){ if(typeof part.text!=='string') fail('INVALID_CONTENT'); return }
+ if(part.type==='input_image'){ if(!allowImage) fail('IMAGE_UNSUPPORTED'); const url=part.image_url; if(typeof url!=='string'||!/^(?:data:image\/|https:\/\/)/i.test(url)||part.detail!==undefined&&!['auto','low','high'].includes(part.detail)) fail('IMAGE_UNSUPPORTED'); return }
+ fail('UNSUPPORTED_CONTENT')
+}
+function responseInputOf(value,allowImage){
+ if(typeof value==='string'){ if(!value.trim()) fail('INVALID_CONVERSATION'); return }
+ if(!Array.isArray(value)||!value.length) fail('INVALID_CONVERSATION')
+ for(const item of value){
+  if(!record(item)) fail('INVALID_CONVERSATION')
+  const type=item.type
+  if(type===undefined||type==='message'){ keys(item,['type','role','content'],'INVALID_CONVERSATION'); if(!['user','assistant','system','developer'].includes(item.role)) fail('INVALID_CONVERSATION'); if(typeof item.content==='string'){ if(!item.content.trim()) fail('INVALID_CONVERSATION'); continue } if(!Array.isArray(item.content)) fail('INVALID_CONVERSATION'); const role=item.role==='assistant'?'assistant':'input'; for(const part of item.content) responsePart(part,allowImage,role) }
+  else if(type==='function_call'){ keys(item,['type','call_id','name','arguments'],'INVALID_CONVERSATION'); if(typeof item.call_id!=='string'||!item.call_id||typeof item.name!=='string'||!item.name||typeof item.arguments!=='string') fail('INVALID_CONVERSATION') }
+  else if(type==='function_call_output'){ keys(item,['type','call_id','output'],'INVALID_CONVERSATION'); if(typeof item.call_id!=='string'||!item.call_id) fail('INVALID_CONVERSATION'); if(typeof item.output==='string') continue; if(!Array.isArray(item.output)) fail('INVALID_CONVERSATION'); for(const part of item.output) responsePart(part,allowImage) }
+  else if(type==='reasoning'){ keys(item,['type','summary','encrypted_content'],'INVALID_CONVERSATION'); if(!Array.isArray(item.summary)||!item.summary.every(part=>record(part)&&part.type==='summary_text'&&typeof part.text==='string')||item.encrypted_content!==undefined&&typeof item.encrypted_content!=='string') fail('INVALID_CONVERSATION') }
+  else fail('UNSUPPORTED_CONTENT')
+ }
+}
 export function prepareRequest(raw,context){
- const messages=raw?.kind==='messages', fields=messages?['model','messages','system','max_tokens','temperature','top_p','top_k','stop_sequences','tools','tool_choice','thinking','output_config','stream','metadata','anthropic_version','context_management','anthropic_beta']:['model','input','instructions','max_output_tokens','temperature','top_p','tools','tool_choice','parallel_tool_calls','reasoning','text','stream','store','include']
+ const messages=raw?.kind==='messages', fields=messages?['model','messages','system','max_tokens','temperature','top_p','top_k','stop_sequences','tools','tool_choice','thinking','output_config','stream','metadata','anthropic_version','context_management','anthropic_beta']:['model','input','instructions','max_output_tokens','temperature','top_p','tools','tool_choice','parallel_tool_calls','reasoning','text','stream','store','include','background','prompt_cache_key']
  const {body,model}=requestInput(raw,context,['responses','messages'],fields)
  const row=context.catalogModels?.find(item=>item.id===model)
  if(!row) fail('DISCOVERY_REQUIRED')
  if(row.accountRef && accountKey(row.accountRef)!==accountKey(context.accountRef)) fail('ACCOUNT_SCOPE')
- const route=row.extensions??row, origin=sapOrigin(route.aiOrigin), id=route.deploymentId
+ const route=row.extensions??row, origin=sapOrigin(route.aiOrigin), id=route.deploymentId, allowImage=row.inputModalities?.includes('image')
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(id??'')) fail('DEPLOYMENT_DENIED')
  if(messages!==(row.wire==='anthropic-messages')) fail('PROTOCOL_MISMATCH')
  if(body.stream!==undefined && typeof body.stream!=='boolean') fail('INVALID_STREAM')
- if(messages && (!Array.isArray(body.messages) || positive(body.max_tokens)===null) || !messages && !(typeof body.input==='string'||Array.isArray(body.input))) fail('INVALID_CONVERSATION')
  const stream=body.stream===true
  if(messages){
+  if(positive(body.max_tokens)===null) fail('INVALID_CONVERSATION'); messagesOf(body.messages,allowImage); systemOf(body.system); toolsOf(body.tools,'messages'); toolChoiceOf(body.tool_choice,'messages',body.tools); thinkingOf(body.thinking); outputConfigOf(body.output_config)
+  if(body.temperature!==undefined&&(typeof body.temperature!=='number'||!Number.isFinite(body.temperature))) fail('INVALID_SAMPLING'); if(body.top_p!==undefined&&(typeof body.top_p!=='number'||!Number.isFinite(body.top_p))) fail('INVALID_SAMPLING'); if(body.top_k!==undefined&&(!Number.isSafeInteger(body.top_k)||body.top_k<1)) fail('INVALID_SAMPLING')
+  if(body.stop_sequences!==undefined&&(!Array.isArray(body.stop_sequences)||body.stop_sequences.some(v=>typeof v!=='string'))) fail('INVALID_STOP_SEQUENCES')
   if(route.streaming===false && stream) fail('STREAMING_NOT_SUPPORTED')
   if(body.anthropic_version!==undefined && body.anthropic_version!=='bedrock-2023-05-31') fail('ANTHROPIC_VERSION_DENIED')
   if(route.baselinePolicy && model==='claude-opus-4-8' && (body.temperature!==undefined||body.top_p!==undefined||body.thinking?.type==='enabled')) fail('MODEL_POLICY_DENIED')
@@ -251,7 +319,17 @@ export function prepareRequest(raw,context){
   if(body.tools) body.tools=body.tools.map(tool=>{const copy=clone(tool); delete copy.eager_input_streaming; delete copy.defer_loading; return copy})
   if(body.context_management && !body.anthropic_beta) body.anthropic_beta=['context-management-2025-06-27']
   body.anthropic_version='bedrock-2023-05-31'
- }else body.model=model
+ } else {
+  responseInputOf(body.input,allowImage); if(body.instructions!==undefined&&typeof body.instructions!=='string') fail('INVALID_INSTRUCTIONS')
+  if(body.prompt_cache_key!==undefined&&typeof body.prompt_cache_key!=='string') fail('INVALID_PROMPT_CACHE_KEY')
+  if(body.reasoning!==undefined){ if(!record(body.reasoning)||Object.keys(body.reasoning).some(key=>!['effort','summary'].includes(key))||!['low','medium','high'].includes(body.reasoning.effort)||body.reasoning.summary!==undefined&&body.reasoning.summary!=='auto') fail('INVALID_REASONING') }
+  if(body.include!==undefined&&(!Array.isArray(body.include)||body.include.some(value=>value!=='reasoning.encrypted_content'))) fail('INVALID_INCLUDE')
+  if(body.background!==undefined&&body.background!==false) fail('INVALID_BACKGROUND'); if(body.store!==undefined&&body.store!==false) fail('INVALID_STORE')
+  toolsOf(body.tools,'responses'); toolChoiceOf(body.tool_choice,'responses',body.tools)
+  const reasoningHistory=Array.isArray(body.input)&&body.input.some(item=>item?.type==='reasoning'); body.store=false; if(body.background===false) body.background=false
+  if(!('include' in body)&&(reasoningHistory||body.reasoning!==undefined||Array.isArray(body.tools)&&body.tools.length)) body.include=['reasoning.encrypted_content']
+  body.model=model
+ }
  return plan(raw,origin+'/v2/inference/deployments/'+id+(messages?(stream?'/invoke-with-response-stream':'/invoke'):'/responses'),body,messages?'anthropic-messages':'openai-responses',stream)
 }
 export function usageFromPayload(_payload,ref,now){return unknownUsage(ref,now)}

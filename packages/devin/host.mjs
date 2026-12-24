@@ -133,6 +133,12 @@ export function createDevinHostServices({ authPorts = {}, clock = () => Date.now
         open(signal)
         if (item.type === 'tokens') yield event('usage', { usage: tokenUsage(context.accountRef, item.tokens, clock()) })
         else if (item.type === 'finish') terminal = item
+        else if (item.type === 'tool-call') {
+          // A call id handed to the client never exceeds 64 characters (magpie devin 0.1.54):
+          // Devin's own ids are short, and anything longer goes out as dh_ + a digest head.
+          const payload = item.payload, id = typeof payload.id === 'string' && payload.id.length > 64 ? 'dh_' + createHash('sha256').update(payload.id).digest('hex').slice(0, 40) : payload.id
+          yield event(item.type, { payload: id === undefined ? payload : { ...payload, id } })
+        }
         else yield event(item.type, { payload: item.payload })
       }
       await stream.completion; open(signal)

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C001",
+  "packageId": "v0",
+  "sourcePackage": "@magpie-community/opencode-v0-auth",
+  "source": {
+    "repository": "https://github.com/magpie-community/plugins",
+    "directory": "packages/v0/",
+    "version": "0.1.4",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "archiveSha256": null,
+    "treeSha256": {
+      "sourcesLock": null,
+      "sourceByteAudit": null,
+      "communitySourceLock": null,
+      "sourceRevisionReviewBaselineAndCurrent": null,
+      "status": "NOT_RECHECKED_AT_545C080"
+    },
+    "files": [
+      {"path": "chat.mjs", "sha256": "f3f497b235fbb9b295d864d09b90731f8cc318c299fde0434b86204860c7017b", "rawCommitBytesVerified": true},
+      {"path": "index.test.mjs", "sha256": "36ed30623f521126fb48be7e165811bc32814dde71c7905bee670911ef6d9efa", "rawCommitBytesVerified": true},
+      {"path": "opencode.mjs", "sha256": "f84242bdd207ef80496c9685784a73923e3cbf8991a75efb8cbfa5e475156c89", "rawCommitBytesVerified": true},
+      {"path": "opencode2.mjs", "sha256": "5bb700f5668aacf71d2959fdfaa7198604cf4e55385c5e4eeb305b6ad923f9fd", "rawCommitBytesVerified": true},
+      {"path": "package.json", "sha256": "826697d7583b9bd60324f2672c72e8da7543b091e5be778daafae9a117bd079c", "rawCommitBytesVerified": true},
+      {"path": "README.md", "sha256": "ef5910b3b59f5ee5101936b4214bc38090f701af7373395469c676af92009de4", "rawCommitBytesVerified": true}
+    ],
+    "rootLicense": {
+      "spdxDeclaration": "MIT",
+      "sha256": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679",
+      "status": "ROOT_LICENSE_BYTES_READ_FROM_LOCAL_GIT_CHECKOUT"
+    },
+    "npmMetadata": {
+      "url": "https://registry.npmjs.org/%40magpie-community%2Fopencode-v0-auth/latest",
+      "status": "NOT_RECHECKED_AT_545C080",
+      "integrity": null,
+      "tarball": null
+    },
+    "archiveEvidence": {
+      "previousAuditPath": ".verify/ofm-market-01/research/community-d065859462647722214164d5112279815d70d0c5.tgz",
+      "previousAuditPathStatus": "MISSING_AT_RECHECK",
+      "newLocalArchivePath": ".verify/ofm-market-01/C001-source-review-20261128T052509859Z/source-commit.tar.gz",
+      "newLocalArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+      "retainedFileHashReview": ".verify/ofm-market-01/C001-source-review-20261128T052509859Z/file-hash-review.json",
+      "note": "C13 read files directly from the clean local git checkout at 545c080 and did not create a new archive."
+    }
+  },
+  "dependencies": {
+    "direct": [],
+    "transitive": [],
+    "status": "NO_PACKAGE_DEPENDENCIES_DECLARED_BY_SOURCE"
+  },
+  "capabilities": {
+    "providerIds": ["v0"],
+    "authentication": ["v0 Platform API key"],
+    "models": ["v0-mini", "v0-pro", "v0-max", "v0-max-fast"],
+    "operationKinds": ["chat"],
+    "inputModalities": ["text"],
+    "outputModalities": ["text"],
+    "clientTools": false,
+    "images": false,
+    "usage": "GET /v1/user/billing (monthly and Gift credits; live NOT_RUN)",
+    "checkIn": false,
+    "generatedProjectResources": false,
+    "modelLimits": "unknown",
+    "sourceCapabilityReview": "STATIC_DOCUMENTATION_ONLY",
+    "realBehavior": "NOT_RUN"
+  },
+  "hostIntegration": {
+    "requiredRequest": "POST https://api.v0.dev/v1/chats with {privacy:'private', modelConfiguration:{modelId}, message}; GET https://api.v0.dev/v1/user/billing for usage.read",
+    "requiredCredentialBinding": "OFM private vault secret apiKey -> Authorization: Bearer <secret>; raw key never enters package worker or log",
+    "responseContract": "v0-private-chat/1 (supported by candidate host transport wire decoder)",
+    "responseMapping": ["validate chat.id", "select final assistant message", "emit canonical text event", "emit finish with verified stop/length reason", "chat responses keep usage unknown; host usage.read reads GET /v1/user/billing into monthly and Gift windows"],
+    "currentStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production registration and real behavior NOT_RUN",
+    "nonBehaviorEvidence": "packages/v0/tests/protocol.test.mjs, host.test.mjs, contract.test.mjs and c13-magpie-parity.test.mjs validate pure request preparation, response normalization and billing mapping with fixture transports; they do not send an upstream request"
+  },
+  "migration": "No prior OFM v0 package/account schema is present in this candidate; no package-owned migration is required. Existing accounts from other hosts remain out of scope until a specific migration source is registered."
+}

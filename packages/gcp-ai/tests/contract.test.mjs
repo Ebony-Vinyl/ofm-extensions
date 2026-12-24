@@ -37,9 +37,9 @@ const decisionReply = { model: 'gpt-6-luna', answers: [{ name: 'q', type: 'predi
 test('implementation exists before exercising the contract', () => assert.ok(present, 'provider implementation is not present'))
 test('manifest and build describe exactly nine real files', async () => {
   const manifest = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root)))
-  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const build = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root)))
-  assert.equal(build.files.length, 9); assert.deepEqual([...build.files].sort(), [...manifest.files].sort())
+  assert.equal(build.files.length, 10); assert.deepEqual([...build.files].sort(), [...manifest.files].sort())
   for (const file of build.files) assert.ok(fs.statSync(new URL(file, root)).isFile(), file)
   assert.deepEqual(build.licenseFiles, ['LICENSE']); assert.deepEqual(build.noticeFiles, ['NOTICE.md'])
   const source = JSON.parse(fs.readFileSync(new URL('source.json', root)))
@@ -48,8 +48,8 @@ test('manifest and build describe exactly nine real files', async () => {
 })
 test('factory validates package, version and both supported contracts', async () => {
   const [main] = await api()
-  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.0', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
-  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.0', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
+  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.1', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
+  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.1', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
 })
 test('unknown configuration and host ports fail closed', async () => {
   const [,, host] = await api(); assert.throws(() => factory(host)({ configuration: { endpoint: 'https://evil.invalid' } }), /CONFIGURATION/)
@@ -147,7 +147,7 @@ test('factory, preparation, response decoding and cancellation run inside restri
     const modules = new Map(), context = createContext({ setTimeout, clearTimeout, TextEncoder, TextDecoder, AbortController, URL, URLSearchParams, structuredClone, console: Object.freeze({log(){},warn(){},error(){}}) }, { codeGeneration: { strings: false, wasm: false } })
     const moduleFor = url => { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href, importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')} }); modules.set(url.href, module); return module }
     const entry = moduleFor(new URL('main.mjs', root)); await entry.link((specifier, ref) => { if (!specifier.startsWith('./') && !specifier.startsWith('../')) throw Error('HOST_IMPORT_DENIED'); return moduleFor(new URL(specifier, ref.identifier)) }); await entry.evaluate()
-    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.0' })})
+    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.1' })})
     const request = ${JSON.stringify(request())}, call = ${JSON.stringify(context)}
     const plan = plugin.providers[${JSON.stringify(providerId)}]['request.prepare'](request, call); assert.equal(plan.url, ${JSON.stringify(expectedUrl)})
     const protocol = moduleFor(new URL('protocol.mjs', root)).namespace

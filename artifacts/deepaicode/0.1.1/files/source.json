@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C049",
+  "implementation": "independent OFM provider API3; no upstream runtime imports",
+  "upstream": {
+    "package": "magpie-deepaicode",
+    "version": "0.2.7",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-deepaicode/-/magpie-deepaicode-0.2.7.tgz",
+    "integrity": "sha512-zNjtazl0p5HGHMOy7DzYWPxcdriXD+wFDLmZTRppI6YwuszLWvoxOlMrM9XdaE6sr9YGJsBZefHgfSj4YDVbAw==",
+    "shasum": "efd3533b3e8c857ad8914ca7e49bd0848c7d69e6",
+    "sha512Verified": true,
+    "shasumVerified": true,
+    "repository": "https://github.com/aqiu817/magpie-deepaicode",
+    "gitHead": "68b7be2ba7ec347692f256925ccd3d8af1685f62"
+  },
+  "reviewedFiles": ["index.mjs", "PROTOCOL.md", "src/constants.mjs", "src/direct.mjs", "src/catalog.mjs", "src/fetch.mjs", "src/machine.mjs", "src/usage.mjs", "src/util.mjs", "package.json"],
+  "protocol": {
+    "origin": "https://api.deepai.org",
+    "chat": "/deepai_code/chat/completions",
+    "responses": "/deepai_code/responses",
+    "catalog": "/deepai_code/models",
+    "allowance": "/deepai_code/theos",
+    "summary": "/get_usage_summary",
+    "authentication": "Api-Key header, NOT Authorization",
+    "device": "sha256(trim(lowercase(actual host device identity))); same real device shared across accounts",
+    "instance": "host randomId() yields 32 lowercase hex characters once per registration",
+    "lane": "X-DeepAI-Code-Theos defaults to 4; host configuration may explicitly choose another numeric version",
+    "bodyShape": "chat begins with system/developer; Responses requires instructions; sessionId maps to prompt_cache_key",
+    "models": "27 seed records from src/constants.mjs, 2026-11-23 (newer than PROTOCOL.md 18-model snapshot); current catalog takes precedence",
+    "usage": "Theos granted/balance strings; derive used only when both are known and granted >= balance; summary fields not inferred"
+  },
+  "hostPorts": { "deviceIdentity": "sync function returning actual UUID/machine-id; no account argument", "randomId": "sync trusted random source returning 32 lowercase hex characters", "transport": "controlled context.transport.requestJson/requestStream", "clock": "optional clock for cache timestamps" },
+  "acceptance": { "realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN" },
+  "gaps": [
+    "No authorized account was provided. Upstream device/lane acceptance, entitlement, quota, actual inference and subscription fields remain NOT_RUN.",
+    "Host factory requires explicit real-device and random-id ports. Production factory wiring/default bundle/market publication is outside this package's scope.",
+    "Only explicit API key import is declared. Browser desktop_auth exchange, credential-file discovery and local credential migration are not implemented.",
+    "Only text Chat/Responses operations are implemented. Images, mixed-media splitting and tool calls are rejected rather than advertised.",
+    "Automatic lane-version probing is not implemented: fixed registration policy defaults to 4. lane_version_unsupported is a distinct non-retryable error, not an expired account.",
+    "Theos queries are explicit and cached ten minutes per account/credential revision. No automatic check-in/background polling or fingerprint rotation is performed.",
+    "Subscription summary is fetched but its undocumented plan/cost fields are not mapped. Pricing, consumed usage without both balance/granted, and missing capacities remain null.",
+    "Transport redirects are prohibited by the host; this package makes no fetch calls and never follows login redirects."
+  ]
+}

@@ -90,6 +90,13 @@ function accountForAuth(context) {
 
 export function createGumloopHostServices({ authPorts = {}, clock = () => Date.now() } = {}) {
   let closed = false
+  const lastModels = new Map()
+  const cacheKey = ref => JSON.stringify([ref.packageId, ref.providerId, ref.accountId])
+  const rememberModels = (key, models) => {
+    lastModels.delete(key)
+    lastModels.set(key, clone(models))
+    while (lastModels.size > 32) lastModels.delete(lastModels.keys().next().value)
+  }
   const now = () => {
     if (closed) fail('GUMLOOP_HOST_CLOSED')
     if (typeof clock !== 'function') fail('GUMLOOP_CLOCK_NOT_READY')
@@ -133,16 +140,25 @@ export function createGumloopHostServices({ authPorts = {}, clock = () => Date.n
       open(context?.signal)
       const accountRef = readContext(input, context)
       if (typeof context.transport?.requestJson !== 'function') fail('GUMLOOP_TRANSPORT_NOT_READY')
+      const key = cacheKey(accountRef)
       try {
         const payload = await context.transport.requestJson(requestPlan('models', context.requestId, context.credentialRef), {
           signal: context.signal, timeoutMs: 20000, maxJsonBytes: 2 * 1024 * 1024, retry: { maxAttempts: 1 },
         })
         open(context.signal)
-        return parseModels(payload, accountRef)
+        if (record(payload) && (payload.status === 401 || payload.status === 403)) fail('GUMLOOP_CREDENTIAL_REJECTED')
+        const models = parseModels(payload, accountRef)
+        rememberModels(key, models)
+        return clone(models)
       } catch (error) {
-        if (context.signal?.aborted || error?.code === 'CANCELLED') fail('GUMLOOP_CANCELLED')
+        if (closed) fail('GUMLOOP_HOST_CLOSED')
+        if (context.signal?.aborted || error?.code === 'CANCELLED' || /CANCEL/.test(error?.code ?? '')) fail('GUMLOOP_CANCELLED')
+        if (error?.status === 401 || error?.status === 403 || /AUTH|CREDENTIAL_REJECTED/.test(error?.code ?? '')) fail('GUMLOOP_CREDENTIAL_REJECTED')
+        // A failed re-read keeps this account's own last list, never another account's (#1642).
+        const previous = lastModels.get(key)
+        if (previous) return clone(previous)
         if (error?.code === 'GUMLOOP_MODEL_CATALOG_INVALID' || error?.code === 'GUMLOOP_NO_USABLE_MODELS') throw error
-        fail(error?.status === 401 || error?.status === 403 ? 'GUMLOOP_CREDENTIAL_REJECTED' : 'GUMLOOP_MODEL_LIST_FAILED')
+        fail('GUMLOOP_MODEL_LIST_FAILED')
       }
     },
     async 'models.refresh'(input, context) { return readMethods['models.list'](input, context) },
@@ -174,7 +190,7 @@ export function createGumloopHostServices({ authPorts = {}, clock = () => Date.n
       return { code, status, retryable: false }
     },
     integrationStatus: Object.freeze({ authValidation: 'HOST_BOOTSTRAP_PORT_REQUIRED', liveAuth: 'NOT_RUN', usage: 'UNKNOWN_NO_GUMLOOP_BALANCE_ENDPOINT' }),
-    async close() { closed = true },
+    async close() { closed = true; lastModels.clear() },
   })
 }
 

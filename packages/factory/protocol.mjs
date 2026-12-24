@@ -1,6 +1,6 @@
 import { MODELS, ANTHROPIC, RESPONSES, GEMINI, rateOf, groupedModels } from './catalog.mjs'
 import { anthropicInput, responsesInput, geminiInput } from './wire-input.mjs'
-export const ID = 'factory', VERSION = '0.1.0', CLIENT_VERSION = '0.242.0', CLIENT_ID = 'client_01HNM792M5G5G1A2THWPXKFMXB'
+export const ID = 'factory', VERSION = '0.1.1', CLIENT_VERSION = '0.242.0', CLIENT_ID = 'client_01HNM792M5G5G1A2THWPXKFMXB'
 export const API = 'https://api.factory.ai', EU = 'https://api.eu.factory.ai', WORKOS = 'https://api.workos.com'
 export const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value))
 export const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
@@ -13,7 +13,7 @@ export const pathOf = model => ({ 'anthropic-messages': '/api/llm/a/v1/messages'
 export function modelsOf(accountRef, origin, now, grouped = false) {
   scope(accountRef)
   const rows = grouped ? Object.values(groupedModels(Object.fromEntries(MODELS.map(model => [model.id, model])))) : MODELS
-  return rows.map(model => ({ id: `${ID}/${model.id}`, upstreamId: model.id, name: model.name, providerId: ID, accountRef: clone(accountRef), wire: wireOf(model), operationKinds: ['chat', ...(model.wire === ANTHROPIC ? ['messages'] : model.wire === RESPONSES ? ['responses'] : [])], contextWindow: model.context > 0 ? model.context : null, maxOutput: model.output > 0 ? model.output : null, inputModalities: model.images ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: '0.1.60', source: 'frozen Droid registry in pinned Factory source', verifiedAt: null }, extensions: { factoryOrigin: origin, catalogSource: 'compiled-registry; not live entitlement', availability: 'requires upstream plan/feature flags; not probed', factoryProvider: model.upstream, reasoning: model.efforts.length > 0, reasoningLevels: clone(model.efforts), ...rateOf(model, now), rateUnit: 'token-multiplier' } }))
+  return rows.map(model => ({ id: `${ID}/${model.id}`, upstreamId: model.id, name: model.name, providerId: ID, accountRef: clone(accountRef), wire: wireOf(model), operationKinds: ['chat', ...(model.wire === ANTHROPIC ? ['messages'] : model.wire === RESPONSES ? ['responses'] : [])], contextWindow: model.context > 0 ? model.context : null, maxOutput: model.output > 0 ? model.output : null, inputModalities: model.images ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: '0.1.75', source: 'frozen Droid registry in pinned Factory source', verifiedAt: null }, extensions: { factoryOrigin: origin, catalogSource: 'compiled-registry; not live entitlement', availability: 'requires upstream plan/feature flags; not probed', factoryProvider: model.upstream, reasoning: model.efforts.length > 0, reasoningLevels: clone(model.efforts), ...rateOf(model, now), rateUnit: 'token-multiplier' } }))
 }
 export function prepareRequest(request, context = {}) {
   if (scope(request?.accountRef) !== scope(context.accountRef)) fail('FACTORY_ACCOUNT_SCOPE_MISMATCH')

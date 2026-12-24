@@ -37,7 +37,7 @@ const decisionReply = { model: 'gpt-6-luna', answers: [{ name: 'q', type: 'predi
 test('implementation exists before exercising the contract', () => assert.ok(present, 'provider implementation is not present'))
 test('manifest and build describe exactly nine real files', async () => {
   const manifest = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root)))
-  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const build = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root)))
   assert.equal(build.files.length, 9); assert.deepEqual([...build.files].sort(), [...manifest.files].sort())
   for (const file of build.files) assert.ok(fs.statSync(new URL(file, root)).isFile(), file)
@@ -48,8 +48,8 @@ test('manifest and build describe exactly nine real files', async () => {
 })
 test('factory validates package, version and both supported contracts', async () => {
   const [main] = await api()
-  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.0', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
-  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.0', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
+  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.1', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
+  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.1', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
 })
 test('unknown configuration and host ports fail closed', async () => {
   const [,, host] = await api(); assert.throws(() => factory(host)({ configuration: { endpoint: 'https://evil.invalid' } }), /CONFIGURATION/)
@@ -147,7 +147,7 @@ test('factory, preparation, response decoding and cancellation run inside restri
     const modules = new Map(), context = createContext({ setTimeout, clearTimeout, TextEncoder, TextDecoder, AbortController, URL, URLSearchParams, structuredClone, console: Object.freeze({log(){},warn(){},error(){}}) }, { codeGeneration: { strings: false, wasm: false } })
     const moduleFor = url => { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href, importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')} }); modules.set(url.href, module); return module }
     const entry = moduleFor(new URL('main.mjs', root)); await entry.link((specifier, ref) => { if (!specifier.startsWith('./') && !specifier.startsWith('../')) throw Error('HOST_IMPORT_DENIED'); return moduleFor(new URL(specifier, ref.identifier)) }); await entry.evaluate()
-    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.0' })})
+    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.1' })})
     const request = ${JSON.stringify(request())}, call = ${JSON.stringify(context)}
     const plan = plugin.providers[${JSON.stringify(providerId)}]['request.prepare'](request, call); assert.equal(plan.url, ${JSON.stringify(expectedUrl)})
     const protocol = moduleFor(new URL('protocol.mjs', root)).namespace
@@ -216,7 +216,7 @@ test('InkStone image preflight strips ignored reasoning without changing the cal
  const [,p]=await api(),req=request();req.input.reasoning_effort='high';req.input.thinking={enabled:true};req.input.output_config={effort:'high',other:true};req.input.messages[0].content=[{type:'image_url',image_url:{url:'data:image/png;base64,YQ=='}}]
  const plan=p.prepareRequest(req,context);assert.equal(plan.body.reasoning_effort,undefined);assert.equal(plan.body.thinking,undefined);assert.deepEqual(plan.body.output_config,{other:true});assert.equal(plan.body.messages[0].content[0].image_url.detail,'auto');assert.equal(req.input.messages[0].content[0].image_url.detail,undefined)
  for(const url of ['data:image/svg+xml;base64,YQ==','https://example.invalid/a.tiff']){req.input.messages[0].content[0].image_url.url=url;assert.throws(()=>p.prepareRequest(req,context),/IMAGE_TYPE/)}
- req.input.messages[0].content=Array.from({length:9},()=>({type:'image_url',image_url:{url:'https://example.invalid/a.png'}}));assert.throws(()=>p.prepareRequest(req,context),/IMAGE_COUNT/)
+ req.input.messages[0].content=Array.from({length:100},()=>({type:'image_url',image_url:{url:'https://example.invalid/a.png'}}));assert.doesNotThrow(()=>p.prepareRequest(req,context));req.input.messages[0].content=Array.from({length:101},()=>({type:'image_url',image_url:{url:'https://example.invalid/a.png'}}));assert.throws(()=>p.prepareRequest(req,context),/IMAGE_COUNT/)
 })
 test('InkStone quota windows derive spending only from real limits and remaining',async()=>{const [,p]=await api();const usage=p.usageFromResponse({data:{available_credits:'123',usage_windows:{'5h':{limit_credits:'100',remaining_credits:'60',next_recover_at:1800000000},'7d':{enabled:false}}},packages:{data:{packages:[{remaining_credits:10,status:'available',current_cycle:{end_at:1800000000}}]}}},accountRef,1000);assertContract('UsageSnapshot',usage);assert.equal(usage.windows[0].used,40);assert.equal(usage.windows[0].resetsAt,1800000000000);assert.equal(usage.windows[1].used,null);assert.equal(usage.windows[1].endsAt,1800000000000)})
 test('InkStone key provisioning uses cookie only for key APIs and keeps browser cleanup',async()=>{
@@ -248,4 +248,54 @@ test('OpenAI text, tools and token usage match the product event consumer',async
  const events=await collect(p.responseEvents(sse(frames),request(),context)),tool=events.find(e=>e.type==='tool-call').payload,usage=events.find(e=>e.type==='usage').usage
  assert.equal(tool.toolId,'call-1');assert.equal(tool.name,'lookup');assert.equal(tool.fragment,'{"q":1}');assert.equal(tool.index,0)
  assert.equal(usage.windows.find(row=>row.id==='input_tokens').used,10);assert.equal(usage.windows.find(row=>row.id==='cache_read_tokens').used,3);assert.equal(usage.windows.find(row=>row.id==='reasoning_tokens').used,2)
+})
+
+test('InkStone image preflight takes up to 100 images per request, history included', async () => {
+  const [, p] = await api(), req = request()
+  const many = n => Array.from({ length: n }, () => ({ type: 'image_url', image_url: { url: 'https://example.invalid/a.png' } }))
+  req.input.messages[0].content = many(100)
+  const plan = p.prepareRequest(req, context)
+  assert.equal(plan.body.messages[0].content.length, 100)
+  req.input.messages[0].content = many(101)
+  assert.throws(() => p.prepareRequest(req, context), /IMAGE_COUNT/)
+})
+test('InkStone vendor error details strip HTML and mask credentials', async () => {
+  const [, p] = await api()
+  const masked = p.cleanDetail('refused &amp; denied Bearer abcdefghijklmnop secret-token-abcdefgh', 'secret-token-abcdefgh')
+  assert.equal(masked.includes('secret-token-abcdefgh'), false)
+  assert.equal(masked.includes('Bearer abcdefghijklmnop'), false)
+  assert.equal(masked.includes('&amp;'), false)
+  assert.equal(p.replyDetail('<div>refused &amp; denied</div>', 200), 'refused & denied')
+  assert.equal(p.replyDetail('<script>x()</script>safe', 200), 'safe')
+  assert.equal(p.replyDetail('plain text', 4), 'plai\u2026')
+  assert.equal(p.classifyFailure(400, { msg: '<p>invalid &lt;media&gt;</p>' }).message, 'Upstream request was refused.')
+})
+test('InkStone check-in for an account granted nothing is ineligible once a day with its reason', async () => {
+  const [,, module] = await api()
+  let clock = 1_000_000, calls = 0
+  const host = factory(module)({ clock: () => clock })
+  const raw = { actionId: 'checkin', requestId: 'claim', idempotencyKey: 'once', accountRef, input: {} }
+  const transport = { requestJson: async plan => { assert.ok(plan.url.endsWith('/users/free-grant')); calls++; return { code: 0, data: { has_received: false, grant_check: { reason: '<b>account is not eligible</b>' } } } } }
+  const first = await host.services.actions.invoke(raw, { ...context, transport })
+  assertContract('ActionInvocation', first)
+  assert.equal(first.state, 'succeeded')
+  assert.equal(first.result.outcome, 'ineligible')
+  assert.equal(first.result.reason, 'account is not eligible')
+  const second = await host.services.actions.invoke({ ...raw, idempotencyKey: 'twice' }, { ...context, transport })
+  assert.equal(second.result.outcome, 'ineligible'); assert.equal(calls, 1)
+  clock += 86_400_000
+  const nextDay = await host.services.actions.invoke({ ...raw, idempotencyKey: 'next' }, { ...context, transport })
+  assert.equal(nextDay.result.outcome, 'ineligible'); assert.equal(calls, 2)
+  clock += 86_400_000
+  const granted = await host.services.actions.invoke(raw, { ...context, transport: { requestJson: async () => ({ code: 0, data: { has_received: true } }) } })
+  assert.equal(granted.result.outcome, 'done')
+  await host.close()
+})
+test('InkStone check-in without a console reason stays ineligible and says nothing invented', async () => {
+  const [,, module] = await api()
+  const host = factory(module)({ clock: () => 1_000_000 })
+  const raw = { actionId: 'checkin', requestId: 'claim', idempotencyKey: 'once', accountRef, input: {} }
+  const reply = await host.services.actions.invoke(raw, { ...context, transport: { requestJson: async () => ({ code: 0, data: { has_received: false } }) } })
+  assert.equal(reply.result.outcome, 'ineligible'); assert.equal(JSON.stringify(reply).includes('reason'), false)
+  await host.close()
 })

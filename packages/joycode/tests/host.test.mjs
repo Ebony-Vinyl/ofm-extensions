@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { createHmac } from 'node:crypto'
 import { createJoyCodeHostServices } from '../host.mjs'
 import { createPlugin } from '../main.mjs'
-import { normalizeFraming, endpoint } from '../protocol.mjs'
+import { normalizeFraming, endpoint, VERSION } from '../protocol.mjs'
 const ref = { packageId: 'joycode', providerId: 'joycode', accountId: 'one' }
 const secret = { secrets: { ptKey: 'fixture-ticket', loginType: 'PIN_JD_CLOUD', tenant: 'team', userId: 'upstream-user', orgFullName: 'Org' } }
 const bytes = async function* (text) { const value = new TextEncoder().encode(text); for (let i = 0; i < value.length; i += 3) yield value.slice(i, i + 3) }
@@ -42,6 +42,48 @@ test('JoyCode framing normalization is incremental and uses the standard host pa
   await assert.rejects(textOf(normalizeFraming(bytes('data: too large\n'), { maximumLineBytes: 4 })), /TOO_LARGE/)
   const controller = new AbortController(); controller.abort()
   await assert.rejects(textOf(normalizeFraming(bytes(standard), { signal: controller.signal })), /CANCELLED/)
-  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'joycode' })
+  // The host always passes the manifest version (src/plugin-platform/loader.mjs); a missing or wrong version is rejected.
+  await assert.rejects(createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'joycode' }), { message: 'JOYCODE_FACTORY_SCOPE' })
+  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'joycode', version: VERSION })
   assert.equal(typeof plugin.providers.joycode['request.prepare'], 'function')
+})
+
+test('JoyCode signer sends the IDE caller headers and a failed model read keeps the account own last list', async () => {
+  const host = createJoyCodeHostServices({ clock: () => 42, configuration: { signKey: 'fixture-public-protocol-key', ideVersion: '0.7.9' } })
+  const draft = { url: endpoint('chat_completions'), method: 'POST', headers: {}, body: Buffer.from('{}') }
+  const signed = host.signers['joycode-gateway'](draft, { credential: secret })
+  assert.equal(signed.headers['x-joycode-caller'], 'IDE'); assert.equal(signed.headers['x-joycode-ide-version'], '0.7.9')
+  const fallback = createJoyCodeHostServices({ clock: () => 42, configuration: { signKey: 'fixture' } })
+  const signedDefault = fallback.signers['joycode-gateway'](draft, { credential: secret })
+  assert.equal(signedDefault.headers['x-joycode-ide-version'], '0.7.0')
+  const account = id => ({ packageId: 'joycode', providerId: 'joycode', accountId: id })
+  const catalog = model => [{ chatApiModel: model, label: model, adapterType: 'openai', features: ['function_call'] }]
+  let fail = false
+  const context = (id, model) => ({
+    accountRef: account(id), artifactDigest: 'a'.repeat(64), expectedRevision: 1, credentialRef: { id: 'credential-1', revision: 1 },
+    signal: new AbortController().signal,
+    transport: { async requestJson(plan) {
+      if (fail) throw Object.assign(new Error('temporary outage'), { code: 'JOYCODE_UPSTREAM_REJECTED' })
+      if (new URL(plan.url).searchParams.get('functionId') === 'joycode_modelList') return catalog(model)
+      return { billingRates: [] }
+    } },
+  })
+  const contextA = context('account-a', 'model-a'), contextB = context('account-b', 'model-b')
+  const list = (ctx, method = 'models.list') => host.services.read.methods[method]({ accountRef: ctx.accountRef }, ctx)
+  assert.deepEqual((await list(contextA)).map(row => row.upstreamId), ['model-a'])
+  assert.deepEqual((await list(contextB)).map(row => row.upstreamId), ['model-b'])
+  fail = true
+  const keptA = await list(contextA, 'models.refresh')
+  const keptB = await list(contextB, 'models.refresh')
+  assert.deepEqual(keptA.map(row => row.upstreamId), ['model-a'])
+  assert.deepEqual(keptA.map(row => row.accountRef.accountId), ['account-a'])
+  assert.deepEqual(keptB.map(row => row.upstreamId), ['model-b'])
+  assert.deepEqual(keptB.map(row => row.accountRef.accountId), ['account-b'])
+  const contextC = context('account-c', 'model-c')
+  await assert.rejects(list(contextC), { code: 'JOYCODE_UPSTREAM_REJECTED' })
+  const rejected = { ...contextA, transport: { async requestJson() { throw Object.assign(new Error('expired'), { code: 'JOYCODE_AUTH_EXPIRED' }) } } }
+  await assert.rejects(list(rejected), { code: 'JOYCODE_AUTH_EXPIRED' })
+  const controller = new AbortController(); controller.abort()
+  const cancelled = { ...contextA, signal: controller.signal, transport: { async requestJson() { throw Object.assign(new Error('cancelled'), { code: 'CANCELLED' }) } } }
+  await assert.rejects(list(cancelled), { code: 'CANCELLED' })
 })

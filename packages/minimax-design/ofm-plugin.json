@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "minimax-design",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "provider",
   "name": "MiniMax Design",
   "description": "China and Global Design subscriptions: verified explicit desktop/token sign-in, live native chat and image/video models, durable media tasks and credit wallets.",
@@ -187,5 +187,8 @@
     "importPolicy": "explicit selected {config,tokenKeyBase64,configFile}; no personal-home discovery",
     "mediaDownloads": "requires exact approved asset origin; private signed URLs never leave resource host",
     "recoveryContract": "trusted hostExecute may retry recoveryStatuses once before any yielded event"
-  }
+  },
+  "changelog": [
+    "0.1.1: accept both OFM provider API 3 and native mechanism factory contracts; repair contract tests to use the locked SDK."
+  ]
 }

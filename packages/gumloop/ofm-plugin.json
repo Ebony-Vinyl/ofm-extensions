@@ -3,7 +3,7 @@
   "providerApi": 3,
   "apiVersion": "3.0.0",
   "id": "gumloop",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "name": "Gumloop",
   "description": "Gumloop API-key provider with per-account model discovery and OpenAI-compatible chat.",
   "author": "OFM Extensions maintainers",
@@ -97,8 +97,8 @@
         ],
         "optionalCapabilities": [],
         "evidence": {
-          "version": "0.1.2",
-          "source": "Pinned source review of @magpie-community/opencode-gumloop-auth at magpie-community/plugins@d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN",
+          "version": "0.1.4",
+          "source": "Pinned source review of @magpie-community/opencode-gumloop-auth at magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82; live behavior NOT_RUN",
           "verifiedAt": null,
           "evidenceRef": "source-review.json"
         },

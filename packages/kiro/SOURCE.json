@@ -3,7 +3,7 @@
   "packageId": "kiro",
   "reference": {
     "package": "@magpie-community/opencode-kiro-auth",
-    "version": "0.1.44",
+    "version": "0.1.60",
     "license": "MIT",
     "archiveSha256": "f4e6770254bf86cd58373a181c1fab2537424489689e6044b380dddae3efcded"
   },

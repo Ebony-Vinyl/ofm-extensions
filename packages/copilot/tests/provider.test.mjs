@@ -12,9 +12,11 @@ const catalog = { data: [{ id: 'server-model', name: 'Server model', model_picke
 
 test('Copilot catalog maps only service-supplied capabilities and capacities', async () => {
   const rows = (await p()).parseModels(catalog, ref)
-  assert.equal(rows.length, 1); assert.equal(rows[0].contextWindow, 32000)
+  assert.equal(rows.length, 3); assert.equal(rows[0].contextWindow, 32000)
   assert.deepEqual(rows[0].operationKinds, ['chat', 'responses']); assert.equal(rows[0].tools, true)
   assert.equal(validateContract('ModelDescriptor', rows[0]).ok, true)
+  assert.deepEqual(rows.slice(1).map(row => row.upstreamId), ['microsoft-decision-1-1', 'gpt-6-luna-decisions'])
+  for (const row of rows.slice(1)) { assert.equal(validateContract('ModelDescriptor', row).ok, true); assert.deepEqual(row.operationKinds, ['decision']); assert.equal(row.extensions.decides, true); assert.equal(row.tools, false) }
   const unknown = (await p()).parseModels({ data: [{ id: 'new', capabilities: { type: 'chat' } }] }, ref)[0]
   assert.equal(unknown.contextWindow, null); assert.equal(unknown.maxOutput, null); assert.equal(unknown.tools, null)
 })
@@ -102,7 +104,7 @@ test('Copilot native worker prepares Responses without host globals', async t =>
   const { fileURLToPath } = await import('node:url')
   const root = fileURLToPath(new URL('../', import.meta.url)), pkg = preparePackage(root)
   const raw = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
-  const runtime = new NativeRuntime({ host: { manifestVersions: [3], providerApis: [3], providerApiVersion: '3.0.0', hostVersion: '2.9.1', platform: 'win32-x64', contributionKinds: ['providers'], operationKinds: ['chat', 'responses'], capabilities: ['private-provider-services'], runtimeDependencies: [] } })
+  const runtime = new NativeRuntime({ host: { manifestVersions: [3], providerApis: [3], providerApiVersion: '3.0.0', hostVersion: '2.9.1', platform: 'win32-x64', contributionKinds: ['providers'], operationKinds: ['chat', 'responses', 'decision'], capabilities: ['private-provider-services'], runtimeDependencies: [] } })
   t.after(() => runtime.shutdown())
   await runtime.install({ root, ...runtimeBinding(raw, pkg.resources), artifactDigest: pkg.descriptor.digest })
   const describe = await runtime.invoke({ packageId: 'copilot', kind: 'providers', id: 'github-copilot', method: 'describe' })
@@ -118,4 +120,55 @@ test('Copilot SDK manifest, describe and native loader identities match', async 
   const { createPlugin } = await import('../main.mjs')
   const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'copilot', version: manifest.version })
   assert.deepEqual(validateContract('DescribeResult', plugin.providers['github-copilot'].describe()).issues, [])
+})
+
+test('Copilot decision models route to their own endpoint and wire', async () => {
+  const { decisionRoute, prepareDecision } = await p()
+  assert.deepEqual(decisionRoute('microsoft-decision-1-1'), { model: 'microsoft-decision-1-1', path: '/v1/systemone', wire: 'systemone' })
+  assert.deepEqual(decisionRoute('github-copilot/gpt-6-luna-decisions'), { model: 'gpt-6-luna-decisions', path: '/v1/decisions', wire: 'openai' })
+  assert.equal(decisionRoute('gpt-5'), null)
+  assert.throws(() => prepareDecision('gpt-5', { model: 'gpt-5', state: 'x', questions: { q: { type: 'noul' } } }), { code: 'COPILOT_DECISION_MODEL_UNKNOWN' })
+  assert.throws(() => prepareDecision('github-copilot/microsoft-decision-1-1', { model: 'gpt-6-luna-decisions', state: 'x', questions: { q: { type: 'noul' } } }), { code: 'COPILOT_DECISION_MODEL_MISMATCH' })
+})
+
+test('Copilot System One request translates to OpenAI Decisions and back', async () => {
+  const { toOpenAIRequest, fromOpenAIResponse } = await p()
+  const body = {
+    state: 'Customer support ticket: my card was charged twice.',
+    questions: {
+      department: { type: 'choice', instructions: 'Which department?', criteria: { billing: 'Payments', technical: 'Bugs' } },
+      urgent: { type: 'noul', instructions: 'Is this blocking the customer right now?' },
+      severity: { type: 'score', instructions: 'How severe?', criteria: ['Cosmetic', 'Workaround exists', 'Fully blocked'] },
+    },
+  }
+  const request = toOpenAIRequest({ ...body, ignored: 'dropped' }, 'gpt-6-luna-decisions')
+  assert.deepEqual(request, {
+    model: 'gpt-6-luna-decisions',
+    input: body.state,
+    questions: [
+      { name: 'department', type: 'choice', instructions: 'Which department?', choices: [{ value: 'billing', description: 'Payments' }, { value: 'technical', description: 'Bugs' }] },
+      { name: 'urgent', type: 'predicate', instructions: 'Is this blocking the customer right now?' },
+      { name: 'severity', type: 'score', instructions: 'How severe?', levels: [{ label: '0', description: 'Cosmetic' }, { label: '1', description: 'Workaround exists' }, { label: '2', description: 'Fully blocked' }] },
+    ],
+  })
+  const luna = {
+    model: 'gpt-6-luna',
+    answers: [
+      { type: 'choice', name: 'department', choice: 'billing', probabilities: [{ value: 'billing', probability: 0.99 }, { value: 'technical', probability: 0.01 }], confidence: 0.98 },
+      { type: 'predicate', name: 'urgent', probability: 0.52 },
+      { type: 'score', name: 'severity', score: 1.92, probabilities: [{ value: 0, label: '0', probability: 0.01 }, { value: 1, label: '1', probability: 0.06 }, { value: 2, label: '2', probability: 0.93 }], confidence: 0.88 },
+    ],
+  }
+  const out = fromOpenAIResponse(luna, request)
+  assert.deepEqual(Object.keys(out.answers), ['department', 'urgent', 'severity'])
+  assert.deepEqual(out.answers.department, { type: 'choice', choice: 'billing', probabilities: { billing: 0.99, technical: 0.01 }, confidence: 0.98 })
+  assert.deepEqual(out.answers.urgent, { type: 'noul', noul: 0.52 })
+  assert.equal(out.answers.severity.score, 1.92)
+  assert.deepEqual(out.answers.severity.legend, { 0: 'Cosmetic', 1: 'Workaround exists', 2: 'Fully blocked' })
+  const refused = fromOpenAIResponse({ ...luna, answers: [luna.answers[0], { type: 'refusal', name: 'urgent' }, luna.answers[2]] }, request)
+  assert.deepEqual(Object.keys(refused.answers), ['department', 'severity'])
+  assert.throws(() => fromOpenAIResponse({ ...luna, answers: luna.answers.slice(1) }, request), { code: 'COPILOT_DECISION_RESPONSE_INVALID' })
+  assert.throws(() => fromOpenAIResponse({ ...luna, answers: [luna.answers[0], luna.answers[1], { ...luna.answers[2], probabilities: [{ value: 0, label: '0', probability: 0.5 }] }] }, request), { code: 'COPILOT_DECISION_DISTRIBUTION_INVALID' })
+  assert.throws(() => toOpenAIRequest({ ...body, questions: { q: { type: 'box' } } }, 'gpt-6-luna-decisions'), { code: 'COPILOT_DECISION_BODY_INVALID' })
+  assert.throws(() => toOpenAIRequest({ ...body, questions: {} }, 'gpt-6-luna-decisions'), { code: 'COPILOT_DECISION_BODY_INVALID' })
 })

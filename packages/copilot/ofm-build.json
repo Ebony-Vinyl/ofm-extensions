@@ -5,6 +5,7 @@
     "NOTICE.txt",
     "host.mjs",
     "main.mjs",
+    "decision.mjs",
     "ofm-build.json",
     "ofm-plugin.json",
     "protocol.mjs",

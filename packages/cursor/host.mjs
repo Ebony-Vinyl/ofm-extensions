@@ -80,7 +80,23 @@ export function createCursorHostServices({ authPorts = {}, configuration = {}, c
     const key = scope(input, context), old = catalogs.get(key)
     if (!fresh && old && clock() - old.at < 600000) return clone(old.rows)
     if (flights.has(key)) return clone(await flights.get(key))
-    const task = (async () => { const [picker, usable, catalog] = await Promise.all([json(context, 'models', { useModelParameters: true, doNotUseMarkdown: true }), json(context, 'usable').catch(() => ({})), json(context, 'models', { useModelParameters: true, doNotUseMarkdown: true, scope: 3 }).catch(() => ({}))]); const rows = parseModels(picker, usable, catalog, input.accountRef, clock()); scope(input, context); catalogs.set(key, { at: clock(), rows: clone(rows) }); return rows })()
+    const task = (async () => {
+      // A secondary RPC (GetUsableModels or scope 3) that fails must not silently degrade the
+      // list: dropping models from an earlier fuller list, or leaving only Auto entries on a
+      // fresh start, fails instead so the caller keeps its prior list rather than delisting
+      // user picks (magpie cursor 0.2.85). A partial list is never pinned for 10 minutes.
+      const [picker, usableRes, catalogRes] = await Promise.all([
+        json(context, 'models', { useModelParameters: true, doNotUseMarkdown: true }),
+        json(context, 'usable').then(value => ({ ok: true, value }), () => ({ ok: false, value: {} })),
+        json(context, 'models', { useModelParameters: true, doNotUseMarkdown: true, scope: 3 }).then(value => ({ ok: true, value }), () => ({ ok: false, value: {} })),
+      ])
+      const rows = parseModels(picker, usableRes.value, catalogRes.value, input.accountRef, clock())
+      const partial = !usableRes.ok || !catalogRes.ok, autoOnly = rows.every(row => /^auto(?:[-_]|$)/i.test(String(row.id ?? '')))
+      if (partial && ((old && old.rows.length > rows.length) || (!old && autoOnly))) fail('CURSOR_MODELS_DEGRADED')
+      scope(input, context)
+      if (!partial) catalogs.set(key, { at: clock(), rows: clone(rows) })
+      return rows
+    })()
     flights.set(key, task); try { return clone(await task) } finally { flights.delete(key) }
   }
   async function usage(input, context) {

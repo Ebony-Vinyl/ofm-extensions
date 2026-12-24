@@ -15,12 +15,18 @@ function waitFor(operation, signal) {
     if (signal?.aborted) abort()
   })
 }
+function bounded(operation, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(Object.assign(new Error('DOUBAO_TIMEOUT'), { code: 'DOUBAO_TIMEOUT' })), ms)
+    Promise.resolve(operation).then(value => { clearTimeout(timer); resolve(value) }, error => { clearTimeout(timer); reject(error) })
+  })
+}
 export function createDoubaoWorkHostServices({ configuration = {}, desktop, state, clock = Date.now } = {}) {
   safe(configuration)
-  if (!record(configuration) || Object.keys(configuration).some(k => !['pollMs', 'idleMs', 'totalMs', 'catalogueTtlMs'].includes(k))) fail('DOUBAO_INVALID_CONFIGURATION')
-  const settings = { pollMs: 150, idleMs: 180000, totalMs: 900000, catalogueTtlMs: 21600000, ...configuration }
-  if (Object.entries(settings).some(([key, value]) => !Number.isSafeInteger(value) || value < 1 || value > (key === 'catalogueTtlMs' ? 86400000 : 900000)) || typeof clock !== 'function') fail('DOUBAO_INVALID_CONFIGURATION')
-  const cache = new Map(), sessions = new Map(), controllers = new Set()
+  if (!record(configuration) || Object.keys(configuration).some(k => !['pollMs', 'idleMs', 'totalMs', 'catalogueTtlMs', 'settleMs', 'checkinTtlMs'].includes(k))) fail('DOUBAO_INVALID_CONFIGURATION')
+  const settings = { pollMs: 150, idleMs: 180000, totalMs: 900000, catalogueTtlMs: 21600000, settleMs: 5000, checkinTtlMs: 60000, ...configuration }
+  if (Object.entries(settings).some(([key, value]) => !Number.isSafeInteger(value) || value < (key === 'settleMs' ? 0 : 1) || value > (key === 'catalogueTtlMs' ? 86400000 : key === 'checkinTtlMs' ? 3600000 : key === 'settleMs' ? 600000 : 900000)) || typeof clock !== 'function') fail('DOUBAO_INVALID_CONFIGURATION')
+  const cache = new Map(), checkinCache = new Map(), sessions = new Map(), controllers = new Set()
   let closed = false, queue = Promise.resolve(), closeJob
   function open(signal) { if (closed) fail('DOUBAO_CLOSED'); aborted(signal) }
   function scope(input, context) {
@@ -65,7 +71,7 @@ export function createDoubaoWorkHostServices({ configuration = {}, desktop, stat
     }
     // Old menu caches keep real work models, not the historical chat-only rows.
     const rows = Array.isArray(old?.rows) ? old.rows.filter(r => !['快速', '专家'].includes(r.label)) : null
-    const result = { table: modelTable(rows?.length ? rows : FALLBACK), at: old?.version === 2 && Number.isFinite(old.at) ? old.at : 0, triedAt: null, missAt: null }
+    const result = { table: modelTable(rows?.length ? rows : FALLBACK), at: old?.version === 3 && Number.isFinite(old.at) ? old.at : 0, triedAt: null, missAt: null }
     if (cache.size >= 128) cache.delete(cache.keys().next().value)
     cache.set(key, result); return result
   }
@@ -74,7 +80,7 @@ export function createDoubaoWorkHostServices({ configuration = {}, desktop, stat
     const rows = catalogRows(raw)
     if (!rows?.length) fail('DOUBAO_CATALOG_UNAVAILABLE')
     entry.table = modelTable(rows, entry.table); entry.at = clock()
-    if (state) await state.write(`models:${key}`, { version: 2, at: entry.at, rows: Object.values(entry.table).map(m => copy(m)) })
+    if (state) await state.write(`models:${key}`, { version: 3, at: entry.at, rows: Object.values(entry.table).map(m => copy(m)) })
     open(context.signal); return entry.table
   }
   function authContext(raw) {
@@ -158,7 +164,7 @@ export function createDoubaoWorkHostServices({ configuration = {}, desktop, stat
   }
   async function* execute(request, context) {
     scope(request, context); const prepared = prepareRequest(request, context), job = controller(context.signal)
-    let release, sequence = 0
+    let release, sequence = 0, replyFinished = false
     try {
       release = await lock(job.signal)
       const local = { ...context, signal: job.signal }, key = scope(request, context), entry = await loadCache(key)
@@ -202,31 +208,41 @@ export function createDoubaoWorkHostServices({ configuration = {}, desktop, stat
             const signature = JSON.stringify([snapshot.text, snapshot.reasoning])
             if (signature !== previous) { previous = signature; changed = clock(); yield snapshot }
             else if (snapshot.finished) yield snapshot
-            if (snapshot.finished) return
+            if (snapshot.finished) { replyFinished = true; return }
           } else if (clock() - started > 120000) fail('DOUBAO_REPLY_TIMEOUT', { status: 504 })
           if (clock() - changed > settings.idleMs || clock() - started > settings.totalMs) fail('DOUBAO_REPLY_TIMEOUT', { status: 504 })
           await pause(settings.pollMs, job.signal)
         }
       }
-      for await (const event of responseEvents(snapshots(), { requestId: request.requestId, accountRef: context.accountRef, prompt: prepared.body.prompt, signal: job.signal, now: clock })) yield { ...event, sequence: sequence++ }
+      for await (const event of responseEvents(snapshots(), { requestId: request.requestId, accountRef: context.accountRef, prompt: prepared.body.prompt, signal: job.signal, now: clock, settleMs: settings.settleMs, tools: prepared.body.tools, toolChoice: prepared.body.toolChoice })) yield { ...event, sequence: sequence++ }
     } catch (error) {
       if (job.signal.aborted || error.code === 'DOUBAO_CANCELLED') yield { requestId: request.requestId, sequence: sequence++, type: 'cancelled', reason: 'DOUBAO_CANCELLED' }
       else yield { requestId: request.requestId, sequence: sequence++, type: 'error', error: errorOf(error) }
-    } finally { job.abort(); job.release(); release?.() }
+    } finally {
+      if (!replyFinished) { try { await bounded(invoke('stop', {}, { ...context, signal: undefined }, true), 5000) } catch {} }
+      job.abort(); job.release(); release?.()
+    }
   }
   const actions = {
     async invoke(input, context) {
-      exact(input, ['requestId', 'accountRef', 'actionId', 'input', 'idempotencyKey'], ['requestId', 'accountRef', 'actionId', 'input', 'idempotencyKey']); exact(input.input, []); scope(input, context)
+      exact(input, ['requestId', 'accountRef', 'actionId', 'input', 'idempotencyKey'], ['requestId', 'accountRef', 'actionId', 'input', 'idempotencyKey']); exact(input.input, []); const key = scope(input, context)
       if (input.actionId !== 'checkin' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.requestId) || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.idempotencyKey)) fail('DOUBAO_INVALID_ACTION')
+      const cached = checkinCache.get(key)
+      if (cached && clock() - cached.at < settings.checkinTtlMs) return { ...copy(cached.receipt), requestId: input.requestId, idempotencyKey: input.idempotencyKey }
       const job = controller(context.signal), release = await lock(job.signal)
       try {
-        const local = { ...context, signal: job.signal }, complete = await invoke('own-query', { waitMs: 8000 }, local, false)
-        const result = await performCheckin((endpoint, body) => invoke('campaign', { endpoint, body, ownQuery: true }, local, false), { complete: complete === true })
-        return { requestId: input.requestId, accountRef: copy(context.accountRef), actionId: 'checkin', input: {}, idempotencyKey: input.idempotencyKey, state: result.outcome === 'failed' ? 'failed' : 'succeeded', result, ...(result.outcome === 'failed' ? { error: { code: 'DOUBAO_CHECKIN_FAILED', message: 'DOUBAO_CHECKIN_FAILED', stage: 'checkin', retryable: true } } : {}) }
+        const again = checkinCache.get(key)
+        if (again && clock() - again.at < settings.checkinTtlMs) return { ...copy(again.receipt), requestId: input.requestId, idempotencyKey: input.idempotencyKey }
+        const local = { ...context, signal: job.signal }, complete = await invoke('own-query', { waitMs: 15000 }, local, false)
+        const call = (endpoint, body) => bounded(invoke('campaign', { endpoint, body, ownQuery: true }, local, false), endpoint === 'report' ? 2000 : 15000)
+        const result = await performCheckin(call, { complete: complete === true })
+        const receipt = { requestId: input.requestId, accountRef: copy(context.accountRef), actionId: 'checkin', input: {}, idempotencyKey: input.idempotencyKey, state: result.outcome === 'failed' ? 'failed' : 'succeeded', result, ...(result.outcome === 'failed' ? { error: { code: 'DOUBAO_CHECKIN_FAILED', message: 'DOUBAO_CHECKIN_FAILED', stage: 'checkin', retryable: true } } : {}) }
+        if (['claimed', 'done'].includes(result.outcome)) { checkinCache.set(key, { at: clock(), receipt: copy(receipt) }); while (checkinCache.size > 128) checkinCache.delete(checkinCache.keys().next().value) }
+        return receipt
       } finally { release(); job.release() }
     },
   }
   return { contract: HOST_CONTRACT, adapter, requestProfiles: {}, credentialBindings: [], providerDescriptor: copy(descriptor), services: { execute, read: { methods: read }, actions }, integrationStatus: { production: 'NOT_CONNECTED', realUpstream: 'NOT_RUN', desktop: typeof desktop?.invoke === 'function' ? 'PORT_INJECTED_NOT_VERIFIED' : 'NOT_READY', cachePersistence: state ? 'PORT_INJECTED' : 'MEMORY_ONLY' },
-    close() { if (!closeJob) { closed = true; for (const ac of controllers) ac.abort(); controllers.clear(); for (const s of sessions.values()) s.job.release(); sessions.clear(); cache.clear(); closeJob = Promise.resolve().then(() => desktop?.close?.()) }; return closeJob },
+    close() { if (!closeJob) { closed = true; for (const ac of controllers) ac.abort(); controllers.clear(); for (const s of sessions.values()) s.job.release(); sessions.clear(); cache.clear(); checkinCache.clear(); closeJob = Promise.resolve().then(() => desktop?.close?.()) }; return closeJob },
   }
 }

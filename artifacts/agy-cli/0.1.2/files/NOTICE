@@ -1,0 +1,31 @@
+OFM AGY CLI native provider
+
+Independent OFM API 3 implementation informed by @magpie-community/
+opencode-agy-cli-auth 0.1.160 at magpie-community/plugins commit
+0df06dd02837f96eadc80420d0c53012214c47c1, packages/agy-cli (MIT).
+The npm name returned 404 during source acquisition; the source commit,
+not an assumed npm release, is the locked reference.
+
+The original source credits DylanLIiii/opencode-antigravity-bridge,
+gitxm/opencode-antigravity-bridge and gitxm/yce-magpie-agy. All upstream
+copyrights are preserved in LICENSE, and the complete supplied origin
+notice is preserved without rewriting in UPSTREAM-NOTICE.md. The historical
+versions and local paths mentioned there are upstream historical claims.
+
+The AGY CLI executable is NOT included, downloaded, found on PATH, or
+relicensed by this package. A separately reviewed and SHA-256-locked host
+helper is required. Missing profiles fail NATIVE_PROCESS_PROFILE_NOT_READY.
+The trusted host creates account-isolated homes; this package never reads
+a user's OS credential manager, global token files, environment keys,
+Magpie private database, or the Antigravity application's gateway settings.
+
+Implemented: AGY terminal login, explicit selected/supplied import, CLI-owned
+refresh in a persistent isolated home, actual ACP offered models, /usage,
+reasoning/text/image prompts, scoped custom MCP tool call/result round trips,
+cancellation and explicit caller history replay.
+
+Acceptance remains NOT_RUN for the real CLI/account. ACP HTTP MCP support,
+real model eligibility, renewal behavior, and platform helper packaging must
+be verified with the reviewed binary. Native session resume/cache continuity,
+audio/video staging, image generation, hosted search, background CLI upgrade
+and the source's status-line quota fallback are not claimed by this candidate.

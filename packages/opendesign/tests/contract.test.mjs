@@ -29,7 +29,7 @@ const ports = overrides => ({ authPorts: { bootstrapJson: async () => ({}), with
   assert.ok(fs.existsSync(path.join(root, 'ofm-plugin.json')))
   const manifest = read('ofm-plugin.json'), build = read('ofm-build.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, 'opendesign'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, 'opendesign'); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   assert.equal(manifest.providerApi, 3); assert.equal(manifest.license, 'MIT')
   const files = fs.readdirSync(root, { recursive: true }).filter(name => fs.statSync(path.join(root, name)).isFile()).map(name => name.replaceAll('\\', '/')).sort()
   assert.deepEqual([...build.files].sort(), files); assert.deepEqual(manifest.files, build.files)
@@ -37,7 +37,7 @@ const ports = overrides => ({ authPorts: { bootstrapJson: async () => ({}), with
 })
 
 test('factory rejects package, version and contract confusion', async () => {
-  const { createPlugin } = await main(), context = { contract: 'ofm-provider-api/3', packageId: 'opendesign', version: '0.1.0' }
+  const { createPlugin } = await main(), context = { contract: 'ofm-provider-api/3', packageId: 'opendesign', version: '0.1.1' }
   for (const bad of [{ packageId: 'other' }, { version: '0.1.14' }, { contract: 'untrusted' }]) await assert.rejects(createPlugin({ ...context, ...bad }), { code: 'OPENDESIGN_FACTORY_IDENTITY' })
   const plugin = await createPlugin(context)
   assert.equal(typeof plugin.providers.opendesign['request.prepare'], 'function')
@@ -48,9 +48,9 @@ test('factory rejects package, version and contract confusion', async () => {
 
 test('descriptor and all seed models match manifest without invented tool support', async () => {
   const { descriptor, models } = await protocol(), { createPlugin } = await main()
-  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'opendesign', version: '0.1.0' })
+  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'opendesign', version: '0.1.1' })
   assert.deepEqual(descriptor, read('ofm-plugin.json').contributes.providers[0]); assert.deepEqual(descriptor.models, models)
-  assert.deepEqual(plugin.providers.opendesign.describe().providers, [descriptor]); assert.equal(models.length, 12)
+  assert.deepEqual(plugin.providers.opendesign.describe().providers, [descriptor]); assert.equal(models.length, 14)
   assert.equal(models.find(row => row.upstreamId === 'deepseek-v4-pro').wire, 'openai-responses')
   assert.equal(models.find(row => row.upstreamId === 'glm-5.3-flash').wire, 'anthropic-messages')
   assert.equal(models.find(row => row.upstreamId === 'glm-5.3-flash').maxOutput, 131072)

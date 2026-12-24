@@ -110,3 +110,67 @@ test('Agnes manifest and loader conform to the authoritative SDK', async () => {
   assert.deepEqual(validateContract('DescribeResult', plugin.providers.agnes.describe()).issues, [])
   await assert.rejects(createPlugin({ contract: 'wrong' }), /IDENTITY/)
 })
+
+const cnRef = { packageId: 'agnes', providerId: 'agnes-cn', accountId: 'one' }
+const cnContext = { ...context, accountRef: cnRef }
+const cnAuth = input => ({ method: { id: 'api-key' }, providerId: 'agnes-cn', transactionId: 'transaction', nonce: 'n'.repeat(24), signal: cnContext.signal, input })
+
+test('Agnes China site is its own provider: API-key only, live text catalog, no USD cost', async () => {
+  const p = await mod()
+  const rows = p.parseModels({ data: [{ id: 'agnes-3.0-flash' }, { id: 'agnes-image-x' }, { id: 'agnes-2.0-flash' }, { id: 'agnes-3.0-flash' }] }, cnRef)
+  assert.deepEqual(rows.map(r => r.id), ['agnes-cn/agnes-3.0-flash'])
+  assert.equal(rows[0].providerId, 'agnes-cn'); assert.equal(rows[0].upstreamId, 'agnes-3.0-flash')
+  assert.equal(validateContract('ModelDescriptor', rows[0]).ok, true)
+  const prepared = p.prepareChat({ requestId: 'chat', kind: 'chat', accountRef: cnRef, modelId: 'agnes-cn/agnes-3.0-flash', input: { messages: [{ role: 'user', content: 'hi' }] }, extensions: { ofmCredentialRef: credentialRef } }, cnContext)
+  assert.equal(prepared.url, 'https://api.agnes-ai.cn/v1/chat/completions'); assert.equal(prepared.body.model, 'agnes-3.0-flash')
+  assert.equal(validateContract('PreparedRequest', prepared).ok, true)
+  assert.throws(() => p.prepareChat({ requestId: 'chat', kind: 'chat', accountRef: cnRef, modelId: 'agnes/agnes-3.0-flash', input: { messages: [{ role: 'user', content: 'hi' }] }, extensions: { ofmCredentialRef: credentialRef } }, cnContext), /MODEL_MISMATCH/)
+})
+
+test('Agnes China site refuses a pasted console token and never sends it anywhere', async () => {
+  const p = await mod()
+  assert.equal(p.isConsoleToken('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig'), true)
+  assert.equal(p.isConsoleToken('sk-abcdef'), false)
+  const { createAgnesHostServices } = await host(); let calls = 0; const urls = []
+  const h = createAgnesHostServices({ authPorts: { bootstrapJson: async plan => { calls++; urls.push(plan.url); return { data: [{ id: 'agnes-3.0-flash' }] } } } })
+  await assert.rejects(h.adapter.begin(cnAuth({ apiKey: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.sig' })), { code: 'AGNES_CONSOLE_TOKEN_NOT_A_KEY' })
+  assert.equal(calls, 0)
+  const ok = await h.adapter.begin(cnAuth({ apiKey: 'cn-key' }))
+  assert.deepEqual(ok.credential.secrets, { apiKey: 'cn-key' })
+  assert.equal(calls, 1)
+  assert.equal(urls[0], 'https://api.agnes-ai.cn/v1/models')
+  await assert.rejects(h.adapter.begin(cnAuth({ apiKey: 'cn-key', consoleToken: 'x' })), { code: 'AGNES_AUTH_INPUT_INVALID' })
+})
+
+test('Agnes China site usage follows New API billing and renews only on two clean reads', async () => {
+  const p = await mod()
+  const renewed = p.parseCnUsage({ subscription: { hard_limit_usd: 10 }, used: { total_usage: 250 } }, cnRef, 100)
+  assert.equal(renewed.state, 'known'); assert.equal(renewed.windows[0].remaining, 7.5); assert.equal(renewed.windows[0].currency, null)
+  assert.equal(renewed.extensions.signIn, 'renewed'); assert.equal(validateContract('UsageSnapshot', renewed).ok, true)
+  const kept = p.parseCnUsage({ subscription: { hard_limit_usd: 10, error: { message: 'x' } }, used: { total_usage: 250 } }, cnRef, 100)
+  assert.equal(kept.extensions.signIn, 'kept'); assert.equal(kept.state, 'known')
+  const partial = p.parseCnUsage({ subscription: { hard_limit_usd: 10 } }, cnRef, 100)
+  assert.equal(partial.state, 'unknown'); assert.equal(partial.extensions.signIn, 'kept'); assert.equal(partial.windows.length, 0)
+  const unlimited = p.parseCnUsage({ subscription: { hard_limit_usd: 100000000 }, used: { total_usage: 250 } }, cnRef, 100)
+  assert.equal(unlimited.state, 'unknown'); assert.equal(unlimited.extensions.signIn, 'renewed')
+})
+
+test('Agnes China site host reads models and billing from api.agnes-ai.cn', async () => {
+  const { createAgnesHostServices } = await host(); const urls = []
+  const h = createAgnesHostServices({ clock: () => 100, authPorts: { withCredential: async (r, fn, opts) => { assert.equal(r.providerId, 'agnes-cn'); return fn({ credential: { secrets: { apiKey: 'cn-key' } }, signal: opts.signal }) } } })
+  const ctx = { ...cnContext, transport: { requestJson: async plan => { urls.push(plan.url); if (plan.url.endsWith('/v1/models')) return { status: 200, data: { data: [{ id: 'agnes-3.0-flash' }] } }; if (plan.url.endsWith('/subscription')) return { status: 200, data: { hard_limit_usd: 5 } }; return { status: 200, data: { total_usage: 100 } } } } }
+  const rows = await h.services.read.methods['models.list']({ accountRef: cnRef }, ctx)
+  assert.deepEqual(rows.map(r => r.id), ['agnes-cn/agnes-3.0-flash'])
+  const usage = await h.services.read.methods['usage.read']({ accountRef: cnRef }, ctx)
+  assert.equal(usage.windows[0].remaining, 4); assert.equal(usage.extensions.signIn, 'renewed')
+  assert.ok(urls.includes('https://api.agnes-ai.cn/v1/models'))
+  assert.ok(urls.includes('https://api.agnes-ai.cn/v1/dashboard/billing/subscription'))
+  assert.ok(urls.includes('https://api.agnes-ai.cn/v1/dashboard/billing/usage'))
+})
+
+test('Agnes request profiles cover the China site endpoints', async () => {
+  const { REQUEST_PROFILES } = await host()
+  for (const [id, path] of [['cnModels', '/v1/models'], ['cnChat', '/v1/chat/completions'], ['cnSubscription', '/v1/dashboard/billing/subscription'], ['cnUsage', '/v1/dashboard/billing/usage']]) {
+    assert.equal(REQUEST_PROFILES[id].origin, 'https://api.agnes-ai.cn'); assert.equal(REQUEST_PROFILES[id].path, path)
+  }
+})

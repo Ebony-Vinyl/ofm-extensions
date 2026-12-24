@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { assertContract, normalizeManifestV3 } from '../../../sdk/index.mjs'
+import { wireName } from '../protocol.mjs'
 
 const accountRef = { packageId: 'zen-free', providerId: 'opencode-zen-free', accountId: 'anonymous-1' }
 const ref = { id: 'opaque-reference', revision: 1 }
@@ -15,10 +16,10 @@ test('native and API3 factories retain the upstream provider identity and valid 
   const manifest = JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
   normalizeManifestV3(manifest)
   for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) {
-    const plugin = await createPlugin({ contract, packageId: 'zen-free', version: '0.1.0' })
+    const plugin = await createPlugin({ contract, packageId: 'zen-free', version: '0.1.1' })
     assertContract('DescribeResult', plugin.providers['opencode-zen-free'].describe())
   }
-  await assert.rejects(createPlugin({ contract: 'bad', packageId: 'zen-free', version: '0.1.0' }))
+  await assert.rejects(createPlugin({ contract: 'bad', packageId: 'zen-free', version: '0.1.1' }))
 })
 
 test('discovery intersects live listing, free cost and native protocol without manufacturing entitlement', async () => {
@@ -36,7 +37,7 @@ test('discovery intersects live listing, free cost and native protocol without m
 
 test('prepare routes chat, responses and messages with opaque credentials and preserved official assets', async () => {
   const { createPlugin } = await entry()
-  const provider = (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'zen-free', version: '0.1.0' })).providers['opencode-zen-free']
+  const provider = (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'zen-free', version: '0.1.1' })).providers['opencode-zen-free']
   for (const [kind, path, input] of [
     ['chat', '/inference/openai/v1/chat/completions', { messages: [{ role: 'user', content: 'Hello' }], tools: [{ type: 'function', function: { name: 'read', description: 'caller', parameters: { type: 'object' } } }] }],
     ['responses', '/inference/openai/v1/responses', { input: 'Hello', tools: [{ type: 'function', name: 'read', parameters: { type: 'object' } }] }],
@@ -70,7 +71,7 @@ test('canonical chat envelopes convert complete tool history and images to each 
   const input = { max_tokens: 100, messages: [{ role: 'system', content: 'Keep instructions' }, { role: 'user', content: [{ type: 'text', text: 'Look' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,eA==' } }] }, { role: 'assistant', content: null, tool_calls: [{ id: 'call_1', type: 'function', function: { name: 'lookup', arguments: '{"query":"x"}' } }] }, { role: 'tool', tool_call_id: 'call_1', content: 'found' }], tools: [{ type: 'function', function: { name: 'lookup', parameters: { type: 'object', properties: { query: { type: 'string' } } } } }] }
   const responses = prepare({ ...request('chat', 'native-responses-free', input), extensions: { ofmCredentialRef: ref, ofmModelWire: 'openai-responses' } })
   assert.equal(responses.body.max_output_tokens, 100)
-  assert.equal(responses.body.input.find(m => m.type === 'function_call').name, 'lookup')
+  assert.equal(responses.body.input.find(m => m.type === 'function_call').name, wireName('lookup'))
   assert.equal(responses.body.input.find(m => m.type === 'function_call_output').output, 'found')
   assert.equal(responses.body.input[0].content[1].type, 'input_image')
   const messages = prepare({ ...request('chat', 'native-anthropic-free', input), extensions: { ofmCredentialRef: ref, ofmModelWire: 'anthropic-messages' } })
@@ -116,7 +117,7 @@ test('worker pure modules instantiate in the actual VM import boundary with reta
       return module
     }
     const module = await load(new URL(manifest.main, root)); await module.evaluate()
-    const plugin = await module.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'zen-free', version: '0.1.0' })
+    const plugin = await module.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'zen-free', version: '0.1.1' })
     assert.ok(plugin.providers['opencode-zen-free'])
     const { officialPrompt, officialTools, assetDigests } = await import(new URL('official-assets.mjs', root))
     assert.equal(createHash('sha256').update(officialPrompt).digest('hex'), assetDigests.prompt)

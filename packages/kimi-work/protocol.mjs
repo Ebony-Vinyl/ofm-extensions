@@ -1,9 +1,13 @@
 export const ID = 'kimi-work'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.22'
 export const BASE = 'https://agent-gw.kimi.com/coding/v1'
 export const MENU = 'https://www.kimi.com/apiv2/kimi.gateway.config.v1.ConfigService/DescribeKimiWorkConfig'
 export const USAGE = 'https://www.kimi.com/apiv2/kimi.gateway.membership.v2.MembershipService/GetSubscriptionStats'
 export const REFRESH = 'https://auth.kimi.com/api/account.gateway.v1.AuthService/RefreshToken'
+export const CONTEXT_HEADER = 'X-Kimi-Context-Length'
+export const STANDARD_CONTEXT = 262144
+export const XL_SUFFIX = '-xl'
+export const XL_CONTEXT = 'CONTEXT_LENGTH_XL'
 export const fail = code => { throw Object.assign(new Error(code), { code }) }
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 export const scope = ref => { if (ref?.packageId !== ID || ref?.providerId !== ID || typeof ref.accountId !== 'string' || !ref.accountId) fail('KIMI_WORK_SCOPE_INVALID') }
@@ -11,6 +15,14 @@ const pick = (row, camel, snake) => row?.[camel] ?? row?.[snake]
 const finite = value => typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null
 const modelId = value => typeof value === 'string' && value.length <= 256 && /^[A-Za-z0-9][A-Za-z0-9._:-]*$/.test(value)
 const effort = value => String(value ?? '').replace(/^REASONING_EFFORT_/, '').toLowerCase()
+// Work's Extra Long context is no model of its own: a model lists CONTEXT_LENGTH_XL among its
+// options and the desktop asks for it with the window in a header, which costs more credits.
+// The plain id stays at Standard, and XL is a row of its own to pick.
+export function xlWindow(options, context) {
+  const offered = Array.isArray(options) && options.some(row => pick(row, 'contextLength', 'context_length') === XL_CONTEXT && pick(row, 'available', 'available') === true)
+  const window = Number(context)
+  return offered && Number.isSafeInteger(window) && window > STANDARD_CONTEXT ? window : 0
+}
 function efforts(rows) {
   return [...new Set((Array.isArray(rows) ? rows : []).map(row => effort(record(row) ? pick(row, 'reasoningEffort', 'reasoning_effort') ?? row.effort : row)).filter(value => /^[a-z][a-z0-9_-]{0,63}$/.test(value) && value !== 'unspecified'))]
 }
@@ -19,7 +31,7 @@ export function parseModels(gateway, menu, accountRef) {
   if (gateway !== null && (!Array.isArray(gateway?.data) || gateway.has_more || gateway.data.length > 100)) fail('KIMI_WORK_CATALOG_INVALID')
   const menuRows = [...(Array.isArray(menu?.models) ? menu.models : []), ...(Array.isArray(pick(menu, 'moreModels', 'more_models')) ? pick(menu, 'moreModels', 'more_models') : [])]
   if (menuRows.length > 100) fail('KIMI_WORK_CATALOG_INVALID')
-  const entries = new Map()
+  const entries = new Map(), xl = []
   for (const row of menuRows) {
     const request = pick(row, 'requestParams', 'request_params'), config = pick(row, 'daimonModelConfig', 'daimon_model_config'), id = pick(request, 'modelId', 'model_id')
     if (!modelId(id) || entries.has(id)) continue
@@ -32,12 +44,21 @@ export function parseModels(gateway, menu, accountRef) {
   for (const row of gateway?.data ?? []) {
     if (!modelId(row?.id)) continue
     const previous = entries.get(row.id)
+    const window = xlWindow(pick(row, 'contextLengthOptions', 'context_length_options'), row.context_length)
+    if (window) xl.push([row.id, window])
     entries.set(row.id, { id: row.id, name: previous?.name ?? row.display_name ?? row.id, context: finite(row.context_length) ?? previous?.context ?? null, output: finite(row.max_output_tokens) ?? previous?.output ?? null, image: typeof row.supports_image_in === 'boolean' ? row.supports_image_in : previous?.image ?? false, efforts: efforts(row.reasoningEffortOptions).length ? efforts(row.reasoningEffortOptions) : previous?.efforts ?? [], fast: previous?.fast ?? false })
   }
   if (!entries.size) fail('KIMI_WORK_CATALOG_EMPTY')
   const descriptor = row => ({ id: `${ID}/${row.id}`, name: row.name, providerId: ID, accountRef: structuredClone(accountRef), upstreamId: row.id, wire: 'openai-chat', operationKinds: ['chat'], contextWindow: row.context === null ? null : Math.min(row.context, 262144), maxOutput: row.output, inputModalities: row.image ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: VERSION, source: 'Kimi Work gateway models and account desktop menu', verifiedAt: null }, extensions: { reasoningEfforts: row.efforts, fastAvailable: row.fast, contextMode: 'standard', ...(row.fastOf ? { fastOf: row.fastOf, serviceTier: 'priority' } : {}) } })
   const result = [...entries.values()].map(descriptor)
   for (const row of entries.values()) if (row.fast && !entries.has(row.id + '-fast')) result.push(descriptor({ ...row, id: row.id + '-fast', name: row.name + ' Fast', fastOf: row.id }))
+  for (const [id, window] of xl) {
+    const row = entries.get(id), xlId = id + XL_SUFFIX
+    if (!row || entries.has(xlId)) continue
+    entries.set(xlId, { ...row, id: xlId, name: row.name + ' XL' })
+    const base = descriptor({ ...row, id: xlId, name: row.name + ' XL' })
+    result.push({ ...base, contextWindow: window, extensions: { ...base.extensions, contextMode: 'extended', xlOf: id, xlContext: window } })
+  }
   return result
 }
 function schemaTarget(root, pointer) {

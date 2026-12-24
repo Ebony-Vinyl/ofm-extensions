@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "catpaw",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "妙手 CatPaw",
   "description": "Independent API3 妙手 CatPaw provider using explicit host ports; live upstream validation NOT_RUN.",
   "author": "OFM Extensions maintainers",
@@ -106,8 +106,8 @@
         "requiredCapabilities": [],
         "optionalCapabilities": [],
         "evidence": {
-          "version": "0.2.6",
-          "source": "@magpie-community/opencode-catpaw-auth local source review at d065859462647722214164d5112279815d70d0c5",
+          "version": "0.2.15",
+          "source": "@magpie-community/opencode-catpaw-auth local source review at 545c080afdd20d38bc42181e1708f13b64064b82",
           "verifiedAt": null,
           "evidenceRef": "source.json"
         },
@@ -124,6 +124,7 @@
     "api3"
   ],
   "changelog": [
+    "0.1.1: turn usage with cache counts folded into prompt_tokens; tool calls on their own lines after prose; exact-name calls with missing args passed through; string args into one property.",
     "0.1.0: independent host-port implementation and offline contracts."
   ]
 }

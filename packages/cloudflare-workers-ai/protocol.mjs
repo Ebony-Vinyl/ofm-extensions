@@ -1,10 +1,10 @@
 // Independently authored OFM protocol primitives; all I/O belongs to host ports.
 export const PACKAGE_ID = 'cloudflare-workers-ai'
 export const PROVIDER_ID = 'cloudflare-workers-ai'
-export const VERSION = '0.1.0'
-export const SOURCE_VERSION = '0.0.7'
+export const VERSION = '0.1.1'
+export const SOURCE_VERSION = '0.0.8'
 export const FLAVOR = 'cloudflare-workers-ai'
-export const descriptor = {"id": "cloudflare-workers-ai", "name": "Cloudflare Workers AI", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "api-token", "label": "api-token sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 1}, "accountId": {"type": "string"}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.0.7", "source": "@magpie-community/opencode-cloudflare-workers-ai-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-cloudflare-workers-ai-host/1", "realUpstream": "NOT_RUN"}}
+export const descriptor = {"id": "cloudflare-workers-ai", "name": "Cloudflare Workers AI", "regions": ["global"], "plans": [], "operationKinds": ["chat", "embedding"], "authMethods": [{"id": "api-token", "label": "api-token sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 1}, "accountId": {"type": "string"}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.0.8", "source": "@magpie-community/opencode-cloudflare-workers-ai-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-cloudflare-workers-ai-host/1", "realUpstream": "NOT_RUN", "embeddingLane": "ai-run-or-embeddings"}}
 
 export function fail(code, details) {
   const error = new Error(`${PACKAGE_ID.toUpperCase().replace(/-/g, '_')}_${code}`)
@@ -78,7 +78,7 @@ export function baseRequest(request, context = {}) {
   safe(request)
   fields(request, ['requestId','accountRef','kind','modelId','sessionId','turnId','timeoutMs','input','protocol','extensions'], 'REQUEST_FIELDS')
   checkAccount(request, context)
-  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(request.requestId ?? '') || request.kind !== (FLAVOR === 'openai-decisions' ? 'decision' : 'chat')) fail('REQUEST_KIND')
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(request.requestId ?? '') || !(FLAVOR === 'openai-decisions' ? ['decision'] : FLAVOR === 'cloudflare-workers-ai' ? ['chat', 'embedding'] : ['chat']).includes(request.kind)) fail('REQUEST_KIND')
   if (context.signal?.aborted) fail('CANCELLED')
   const reference = request.extensions?.ofmCredentialRef
   if (!record(reference)) fail('CREDENTIAL_REQUIRED')
@@ -90,9 +90,10 @@ export function baseRequest(request, context = {}) {
   if (request.input.model !== undefined && request.input.model !== model) fail('MODEL_MISMATCH')
   return { model, credentialRef: copy(reference), body: copy(request.input) }
 }
-export function prepared(request, url, body, credentialRef, responseProtocol = 'openai-chat') {
-  return { requestId: request.requestId, transport: request.input.stream === false || FLAVOR === 'openai-decisions' ? 'http' : 'sse', url, method: 'POST',
-    headers: { accept: request.input.stream === false || FLAVOR === 'openai-decisions' ? 'application/json' : 'text/event-stream', 'content-type': 'application/json' }, body, credentialRef, responseProtocol }
+export function prepared(request, url, body, credentialRef, responseProtocol = 'openai-chat', transport) {
+  const mode = transport ?? (request.input.stream === false || FLAVOR === 'openai-decisions' ? 'http' : 'sse')
+  return { requestId: request.requestId, transport: mode, url, method: 'POST',
+    headers: { accept: mode === 'http' ? 'application/json' : 'text/event-stream', 'content-type': 'application/json' }, body, credentialRef, responseProtocol }
 }
 export function chatInput(body) {
   const allowed = ['model','messages','stream','stream_options','tools','tool_choice','parallel_tool_calls','temperature','top_p','max_tokens','max_completion_tokens','stop','seed','presence_penalty','frequency_penalty','response_format','reasoning','reasoning_effort','thinking','output_config','user','logprobs','top_logprobs','n']
@@ -213,7 +214,7 @@ export function openaiPayload(frame, state, request) {
 }
 // PACKAGE_PROTOCOL
 
-const paid=new Set(['@cf/moonshotai/kimi-k2.6','@cf/moonshotai/kimi-k2.7-code','@cf/zai-org/glm-5.2','@cf/zai-org/glm-5.3','@cf/zai-org/glm-5.3-flash','@cf/deepseek-ai/deepseek-v4-flash-0731','@cf/deepseek-ai/deepseek-v4.1-flash-1017','@cf/deepseek-ai/deepseek-v4-pro-0813'])
+const paid=new Set(['@cf/moonshotai/kimi-k2.6','@cf/moonshotai/kimi-k2.7-code','@cf/zai-org/glm-5.2','@cf/zai-org/glm-5.3','@cf/zai-org/glm-5.3-flash','@cf/deepseek-ai/deepseek-v4-flash-0731','@cf/deepseek-ai/deepseek-v4.1-flash-1017','@cf/deepseek-ai/deepseek-v4-pro-0813','@cf/thinkingmachines/inkling-2-small'])
 export function seedModels(ref){accountKey(ref);return []}
 export function modelsFromResponse(payload,ref){
  safe(payload);const models=payload?.['cloudflare-workers-ai']?.models
@@ -221,12 +222,45 @@ export function modelsFromResponse(payload,ref){
  return Object.entries(models).map(([id,meta])=>modelRow(id,ref,{name:(meta.name ?? id)+(paid.has(id)?' (Paid)':''),contextWindow:meta.limit?.context,maxOutput:meta.limit?.output,tools:meta.tool_call===true,inputModalities:meta.modalities?.input ?? ['text'],pricing:meta.cost?copy(meta.cost):null,extensions:{paidOnly:paid.has(id),reasoning:meta.reasoning===true,reasoningOptions:meta.reasoning_options ?? []}}))
 }
 export function cloudflareAccount(config){const id=config?.accountId;if(typeof id!=='string'||!/^[0-9a-f]{32}$/i.test(id))fail('CONFIGURATION_ACCOUNT_REQUIRED');return id}
-export function prepareRequest(request,context={}){
- const {model,body,credentialRef}=baseRequest(request,context);chatInput(body)
- if(context.models?.length && !context.models.some(row=>row.id===model))fail('MODEL_UNKNOWN')
- return prepared(request,'https://api.cloudflare.com/client/v4/accounts/'+cloudflareAccount(context.configuration)+'/ai/v1/chat/completions',{...body,model},credentialRef)
+export function cloudflareBase(configuration){return 'https://api.cloudflare.com/client/v4/accounts/'+cloudflareAccount(configuration)+'/ai/v1'}
+// models.dev catalogs chat models only, so the guard covers chat alone; Cloudflare decides every other lane.
+export function catalogGuard(models,model){if(!Array.isArray(models)||!models.length)return;if(!models.some(row=>row.id===model))fail('MODEL_UNKNOWN')}
+export const EMBEDDING_RUN=new Set(['@cf/google/embeddinggemma-2'])
+// Cloudflare's OpenAI embeddings endpoint refuses this model (400, 5006); /ai/run takes the same payload and wraps the reply in result.
+export function runEndpoint(base,model){return EMBEDDING_RUN.has(model)?base.replace(/\/v1$/,'')+'/run/'+model:null}
+export function unwrapRunPayload(value){return record(value)&&value.success!==false&&record(value.result)?value.result:value}
+export function embeddingInput(body){
+ fields(body,['model','input','encoding_format','dimensions','user'])
+ if(!(typeof body.input==='string'&&body.input.trim()!==''||Array.isArray(body.input)&&body.input.length>0))fail('INPUT_EMBEDDING')
+ return body
 }
-export const decodePayload=openaiPayload
+export function openaiEmbedding(frame,state,request){
+ const payload=unwrapRunPayload(frame)
+ if(!record(payload)||!Array.isArray(payload.data))fail('RESPONSE_EMBEDDINGS')
+ if(state.terminal)fail('DUPLICATE_FINISH')
+ state.terminal=true
+ if(payload.data.some(row=>!record(row)||!Array.isArray(row.embedding)||row.embedding.some(value=>typeof value!=='number'||!Number.isFinite(value))))fail('RESPONSE_EMBEDDINGS')
+ const parts=[]
+ if(record(payload.usage)){
+  const usage=unknownUsage(request.accountRef),prompt=numberOrNull(payload.usage.prompt_tokens),total=numberOrNull(payload.usage.total_tokens)
+  usage.windows=[['prompt_tokens',prompt],['total_tokens',total]].map(([id,used])=>usageWindow(id,'tokens',used,null,null))
+  usage.state=usage.windows.some(row=>row.state==='known')?'known':'unknown'
+  usage.extensions={tokenCounts:{input:prompt,total}}
+  parts.push({type:'usage',usage})
+ }
+ return {parts,terminal:true,output:{object:'list',data:payload.data.map(row=>({index:Number.isSafeInteger(row.index)?row.index:null,embedding:[...row.embedding]}))}}
+}
+export function prepareRequest(request,context={}){
+ const {model,body,credentialRef}=baseRequest(request,context),base=cloudflareBase(context.configuration)
+ if(request.kind==='embedding'){
+  embeddingInput(body)
+  const run=runEndpoint(base,model)
+  return prepared(request,run??base+'/embeddings',{...body,model},credentialRef,'openai-embedding','http')
+ }
+ chatInput(body);catalogGuard(context.models,model)
+ return prepared(request,base+'/chat/completions',{...body,model},credentialRef)
+}
+export const decodePayload=(frame,state,request)=>request.kind==='embedding'?openaiEmbedding(frame,state,request):openaiPayload(frame,state,request)
 export function analyticsBody(accountId,now=Date.now()){
  cloudflareAccount({accountId});const end=(Math.floor(now/86400000)+1)*86400000,start=end-86400000
  return {query:'query { viewer { accounts(filter: {accountTag: "'+accountId+'"}) { aiInferenceAdaptiveGroups(limit: 100, filter: {datetimeHour_geq: "'+new Date(start).toISOString()+'", datetimeHour_lt: "'+new Date(end).toISOString()+'"}) { sum { totalNeurons } } } } }'}

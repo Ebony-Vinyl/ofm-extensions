@@ -106,6 +106,11 @@ const MODELS = [
   ["gpt-6.1-terra", "GPT-6.1 Terra", RESPONSES, "openai", 1050000, 128000, E6, true, 0.4],
   ["gemini-4-neon", "Gemini 4 Neon", GEMINI, "google", 1048576, 65536, E4, true, 1.2],
   ["muse-spark-open", "Muse Spark Open", CHAT, "baseten", 1040000, 131072, E5, true, 0.5],
+  // droid 1.39.0's (testdata/droid-1.39.0-models.json), before the Fast Mode
+  // models so magpie's first 24 stay as they were.
+  ["claude-opus-5-6", "Opus 5.6", ANTHROPIC, "anthropic", 872000, 128000, E5, true, 1.6],
+  ["claude-sonnet-5-6", "Sonnet 5.6", ANTHROPIC, "anthropic", 872000, 128000, E5, true, 0.8],
+  ["deepseek-v4.1-flash-1214", "DeepSeek V4.1 Flash 1214", CHAT, "baseten", 1040000, 131072, ["none", "low", "high", "max"], true, 0.1],
   // The Fast Mode models come last: magpie shows a provider with no models
   // picked only the first 24 of its list, and placed beside their base
   // models in 0.1.27 they pushed GPT-5.3-Codex, Grok 4.7, Grok 4.6, GLM-5.3

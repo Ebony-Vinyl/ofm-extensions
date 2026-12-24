@@ -12,6 +12,7 @@
     "protocol.mjs",
     "source.json",
     "stream.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/context-errors.test.mjs",
     "tests/contract.test.mjs",
     "tests/host-adapters.mjs",

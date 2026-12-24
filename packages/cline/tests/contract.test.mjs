@@ -22,8 +22,8 @@ const request = (input = { messages: [{ role: 'user', content: '你好' }] }) =>
 test('single locked SDK validates API3 manifest, factory and provider description', async () => {
   assert.equal(verifySdkLock().artifactDigest, JSON.parse(fs.readFileSync(new URL('../../../sdk/sdk.lock.json', import.meta.url))).artifactDigest)
   normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
-  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) assertContract('DescribeResult', (await createPlugin({ contract, packageId: ID, version: '0.1.0' })).providers.cline.describe())
-  await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'other', version: '0.1.0' }), { code: 'CLINE_FACTORY_SCOPE' })
+  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) assertContract('DescribeResult', (await createPlugin({ contract, packageId: ID, version: '0.1.21' })).providers.cline.describe())
+  await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'other', version: '0.1.21' }), { code: 'CLINE_FACTORY_SCOPE' })
   assert.deepEqual(descriptor.operationKinds, ['chat'])
 })
 
@@ -128,4 +128,95 @@ test('catalog memoization scopes account/revision and refresh bypasses it; close
   await host.services.read.methods['models.refresh']({ accountRef }, context); assert.equal(calls.length, 4)
   await host.services.read.methods['models.list']({ accountRef }, { ...context, expectedRevision: 3 }); assert.equal(calls.length, 6)
   await host.close(); await assert.rejects(host.services.read.methods['models.list']({ accountRef }, context), { code: 'CLINE_CLOSED' })
+})
+
+test('usageOf marks a clean read renewed so a signed-out mark goes, and a partial read keeps it (#2156)', () => {
+  const clean = usageOf(me, { balance: 1000000 }, { limits: [{ type: 'five_hour', percentUsed: 10 }] }, accountRef, 1000, [])
+  assert.equal(clean.state, 'known'); assert.equal(clean.extensions.signIn, 'renewed')
+  const partial = usageOf(me, null, { limits: [] }, accountRef, 1000, ['balance'])
+  assert.equal(partial.state, 'error'); assert.equal(partial.extensions.signIn, 'kept')
+})
+
+test('usage host reports renewed only on a fully clean read, treating limits 404 as clean (#2156)', async t => {
+  const { host, context } = fixture(); t.after(() => host.close())
+  context.transport.requestJson = async plan => { if (plan.url.endsWith('/users/me')) return { success: true, data: me }; if (plan.url.endsWith('/usage-limits')) return { success: true, data: { limits: [{ type: 'weekly', percentUsed: 12 }] } }; return { success: true, data: { balance: 1000000 } } }
+  const clean = await host.services.read.methods['usage.read']({ accountRef }, context); assert.equal(clean.extensions.signIn, 'renewed'); assert.equal(clean.state, 'known')
+  context.transport.requestJson = async plan => { if (plan.url.endsWith('/users/me')) return { success: true, data: me }; if (plan.url.endsWith('/usage-limits')) throw Object.assign(new Error('no clinepass'), { status: 404 }); return { success: true, data: { balance: 1000000 } } }
+  const noPass = await host.services.read.methods['usage.read']({ accountRef }, context); assert.equal(noPass.extensions.signIn, 'renewed')
+  context.transport.requestJson = async plan => { if (plan.url.endsWith('/users/me')) return { success: true, data: me }; if (plan.url.endsWith('/usage-limits')) return { success: true, data: { limits: [{ type: 'weekly', percentUsed: 12 }] } }; throw Object.assign(new Error('balance down'), { status: 503 }) }
+  const partial = await host.services.read.methods['usage.read']({ accountRef }, context); assert.equal(partial.extensions.signIn, 'kept'); assert.equal(partial.state, 'error')
+})
+
+test('401 auth refusal marks the sign-in expired (#1909)', () => {
+  const failure = errorOf(401, { error: { message: 'unauthorized' } })
+  assert.equal(failure.code, 'CLINE_AUTH_REJECTED'); assert.deepEqual(failure.details, { status: 401, signIn: 'expired' })
+})
+
+test('a failed model re-read keeps the account last list, never another account list (#1642)', async t => {
+  let fail = false
+  const { host, context } = fixture({ authPorts: { async bootstrapJson(plan) {
+    if (fail) throw Object.assign(new Error('workspace config down'), { status: 503 })
+    if (plan.endpointId === 'cline.recommended') return recommended
+    if (plan.endpointId === 'cline.models') return catalog
+    throw new Error('Unexpected ' + plan.endpointId)
+  } } }); t.after(() => host.close())
+  const first = await host.services.read.methods['models.list']({ accountRef }, context)
+  assert.ok(first.length > 0)
+  fail = true
+  const kept = await host.services.read.methods['models.refresh']({ accountRef }, context)
+  assert.deepEqual(kept.map(row => row.upstreamId), first.map(row => row.upstreamId))
+  const other = { ...context, accountRef: { ...accountRef, accountId: 'fixture-two' } }
+  await assert.rejects(host.services.read.methods['models.list']({ accountRef: other.accountRef }, other))
+})
+
+test('a refresh token spent by another process adopts the newer saved pair instead of signing out (#1909)', async t => {
+  let stored = structuredClone(credential), exchanges = 0
+  const { host } = fixture({ settleMs: [1, 1, 1], authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(stored) }) },
+    async bootstrapJson(plan) {
+      assert.equal(plan.endpointId, 'cline.refresh'); exchanges++
+      if (exchanges === 1) {
+        setTimeout(() => { stored = { secrets: { ...stored.secrets, accessToken: 'other-access', refreshToken: 'other-refresh' }, expiresAt: 90000000 } }, 1)
+        return { status: 400, body: { error: 'invalid_grant', error_description: 'refresh token already used' } }
+      }
+      return { status: 200, body: { success: true, data: { accessToken: 'next-access', refreshToken: 'next-refresh', expiresAt: 20000000 } } }
+    },
+  } }); t.after(() => host.close())
+  const next = await host.adapter.refresh({ credential: structuredClone(credential), accountRef })
+  assert.equal(next.secrets.refreshToken, 'other-refresh'); assert.equal(next.secrets.accessToken, 'other-access')
+  assert.equal(exchanges, 1)
+})
+
+test('an adopted pair whose access token already expired is renewed from its own refresh token (#1909)', async t => {
+  const stored = { secrets: { ...credential.secrets, accessToken: 'other-access', refreshToken: 'other-refresh' }, expiresAt: 2000 }
+  const seen = []
+  const { host } = fixture({ settleMs: [1, 1], authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(stored) }) },
+    async bootstrapJson(plan) {
+      seen.push(plan.body.refreshToken)
+      if (plan.body.refreshToken === credential.secrets.refreshToken) return { status: 400, body: { error: 'invalid_grant' } }
+      return { status: 200, body: { success: true, data: { accessToken: 'fresh-access', refreshToken: 'fresh-refresh', expiresAt: 90000000 } } }
+    },
+  } }); t.after(() => host.close())
+  const next = await host.adapter.refresh({ credential: structuredClone(credential), accountRef })
+  assert.deepEqual(seen, ['private-refresh', 'other-refresh'])
+  assert.equal(next.secrets.refreshToken, 'fresh-refresh'); assert.equal(next.secrets.accessToken, 'fresh-access')
+})
+
+test('a refresh token turned away while the store still holds it is a sign-out (#1909)', async t => {
+  const { host } = fixture({ settleMs: [1, 1], authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(credential) }) },
+    async bootstrapJson() { return { status: 400, body: { error: 'invalid_grant', error_description: 'refresh token already used' } } },
+  } }); t.after(() => host.close())
+  await assert.rejects(host.adapter.refresh({ credential: structuredClone(credential), accountRef }), { code: 'CLINE_REFRESH_REJECTED', status: 401 })
+})
+
+test('concurrent beforeRequest calls share one account renewal (#2156)', async t => {
+  let renewals = 0
+  const { host, context } = fixture({ authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: { secrets: structuredClone(credential.secrets), expiresAt: 1000 } }) },
+    async refreshAccount() { renewals++; await new Promise(resolve => setTimeout(resolve, 5)); return { revision: 3 } },
+  } }); t.after(() => host.close())
+  await Promise.all([host.beforeRequest({ accountRef }, context), host.beforeRequest({ accountRef }, context)])
+  assert.equal(renewals, 1)
 })

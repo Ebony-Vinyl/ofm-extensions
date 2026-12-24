@@ -114,7 +114,7 @@ const extraServices={actions:{async invoke(input,context){
   let job,response,sequence=0,releaseAccount
   try{
    P.scoped({accountRef:request?.accountRef},context);job=rt.acquire(context.signal);const signal=job.signal
-   
+
    const rows=catalogs.get(cacheKey(context))??await readModels(context,signal),prepared=P.prepareRequest({...request,extensions:{...(request.extensions??{}),ofmCredentialRef:P.credential(context.credentialRef)}},{...context,catalogModels:rows,signal})
    if(typeof context.transport?.requestStream!=='function')P.fail('STREAM_PORT_REQUIRED');response=await context.transport.requestStream(prepared,{signal,timeoutMs:request.timeoutMs??120000,retry:{maxAttempts:1}})
    const body=response?.body??response

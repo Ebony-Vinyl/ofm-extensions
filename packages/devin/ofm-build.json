@@ -10,6 +10,7 @@
     "ofm-plugin.json",
     "protocol.mjs",
     "source.json",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs",
     "wire.mjs"
   ],

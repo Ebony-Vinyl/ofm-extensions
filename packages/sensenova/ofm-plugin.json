@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "sensenova",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "SenseNova 商汤 Token Plan",
   "description": "Independent SenseNova Token Plan provider with browser PKCE, headless JWE and API-key authentication, plan-filtered models, three inference wires, scoped key lifecycle and credit-pool usage.",
   "author": "OFM Extensions maintainers",
@@ -170,8 +170,8 @@
           "reasoning"
         ],
         "evidence": {
-          "version": "0.2.6",
-          "source": "@magpie-community/opencode-sensenova-auth at d065859462647722214164d5112279815d70d0c5; local static review only",
+          "version": "0.3.7",
+          "source": "@magpie-community/opencode-sensenova-auth at 545c080afdd20d38bc42181e1708f13b64064b82; local static review only",
           "verifiedAt": null
         },
         "extensions": {
@@ -193,7 +193,8 @@
     "sensetime"
   ],
   "changelog": [
-    "Independent API3 protocol with explicit authentication capability ports and private vault bindings."
+    "Independent API3 protocol with explicit authentication capability ports and private vault bindings.",
+    "0.1.1: follow the live 0.3.7 catalogue (6.9 Flash, 6.8 Flash), default capabilities when live rows omit supported_features, keep last models on 403/404, and narrow dedicated-pool defaults."
   ],
   "extensions": {
     "distribution": "builtin-20",

@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-inkstone-auth",
-    "version": "0.1.7",
+    "version": "0.1.27",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -12,7 +12,18 @@
       "directory": "packages/inkstone"
     },
     "commit": "d065859462647722214164d5112279815d70d0c5",
-    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "portedThrough": {
+      "version": "0.1.27",
+      "commits": [
+        "b36fc0e3 0.1.27: an account InkStone grants nothing is asked once a day, with its reason",
+        "9cd8120e 0.1.17: mask credentials and strip HTML in error body slices",
+        "3b0dd1fc 0.1.23: a real rate per model, none marked free",
+        "7d65dc99 0.1.8: up to 100 images in a request, history included",
+        "fcb50b18 0.1.24: no price is written in the plugin; rates follow the console"
+      ],
+      "portedAt": "2026-12-24"
+    }
   },
   "taskId": "C032",
   "registryTaskId": "C032",

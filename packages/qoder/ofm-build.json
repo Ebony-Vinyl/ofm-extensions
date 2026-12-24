@@ -16,6 +16,7 @@
     "qoder-auth-wasm.wasm",
     "source.json",
     "stream.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs",
     "tests/legacy-import.test.mjs",
     "wasm.mjs"

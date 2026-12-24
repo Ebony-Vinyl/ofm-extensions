@@ -2,9 +2,9 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "raccoon",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Raccoon",
-  "description": "Connect a Raccoon account with browser authorization, strict manual token import, or explicit read-only desktop import. Models and credit observations come from the account's live catalogue and usage endpoints.",
+  "description": "Connect a Raccoon account with browser authorization, strict manual token import, or explicit read-only desktop import. Models and credit observations come from the account's live catalogue and usage endpoints. Ban risk: Raccoon may restrict or block accounts used through third-party clients (200109/200114).",
   "author": "OFM Extensions maintainers",
   "license": "MIT",
   "minHost": "2.8.1",
@@ -122,13 +122,14 @@
         ],
         "models": [],
         "evidence": {
-          "version": "0.1.15",
-          "source": "Static study of magpie-community/plugins packages/raccoon at d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN"
+          "version": "0.1.45",
+          "source": "Static study of magpie-community/plugins packages/raccoon at 545c080afdd20d38bc42181e1708f13b64064b82; live behavior NOT_RUN"
         },
         "extensions": {
           "ofmHostService": "ofm-raccoon-host/1",
           "readiness": "requires-artifact-bound-host-services",
-          "liveBehavior": "NOT_RUN"
+          "liveBehavior": "NOT_RUN",
+          "banRisk": true
         }
       }
     ]
@@ -142,6 +143,6 @@
   ],
   "publishedAt": "2026-11-28T00:00:00.000Z",
   "changelog": [
-    "0.1.0 Independently authored OFM provider mechanism and host-service protocol."
+    "0.1.1 Port magpie raccoon 0.1.37-0.1.45: ban risk notice, 200114 model-service refusal, object tool schemas, same-token refresh, per-account paid/free catalog."
   ]
 }

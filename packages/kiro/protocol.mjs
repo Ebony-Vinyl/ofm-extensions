@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const REGIONS = Object.freeze(['us-east-1', 'eu-central-1'])
 export const OIDC_REGIONS = Object.freeze(['us-east-1', 'us-east-2', 'us-west-1', 'us-west-2', 'eu-central-1', 'eu-central-2', 'eu-west-1', 'eu-west-2', 'eu-west-3', 'eu-north-1', 'eu-south-1', 'eu-south-2', 'ap-east-1', 'ap-south-1', 'ap-south-2', 'ap-southeast-1', 'ap-southeast-2', 'ap-southeast-3', 'ap-southeast-4', 'ap-northeast-1', 'ap-northeast-2', 'ap-northeast-3', 'ca-central-1', 'ca-west-1', 'sa-east-1', 'af-south-1', 'me-south-1', 'me-central-1', 'il-central-1'])
 export const SCOPES = ['codewhisperer:completions', 'codewhisperer:analysis', 'codewhisperer:conversations', 'codewhisperer:transformations', 'codewhisperer:taskassist']
@@ -21,7 +21,7 @@ export const descriptor = {
     method('selected-import', 'Import an explicitly selected Kiro sign-in', 'manual', { selection: { type: 'string' } }, ['selection']),
     method('session-json', 'Import a supplied Kiro sign-in JSON', 'manual', { session: { type: 'string' } }, ['session']),
     method('api-key', 'Kiro API key', 'manual', { apiKey: { type: 'string' }, region: { type: 'string', enum: [...REGIONS] } }, ['apiKey']),
-  ], actions: [], evidence: { version: '0.1.44', source: 'npm:@magpie-community/opencode-kiro-auth@0.1.44', verifiedAt: null },
+  ], actions: [], evidence: { version: '0.1.60', source: 'npm:@magpie-community/opencode-kiro-auth@0.1.60', verifiedAt: null },
   extensions: { credentialImport: 'explicit-selection-only', regionalCredits: true },
 }
 export function parseModels(answer, accountRef, route, at) {

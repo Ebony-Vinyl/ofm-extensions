@@ -1,7 +1,7 @@
 import { digestHex } from './bytes.mjs'
 
 export const PACKAGE_ID = 'providers-hub'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const UPSTREAM_VERSION = '0.13.6'
 export const API_CONTRACT = 'ofm-provider-api/3'
 export const PROVIDER_IDS = Object.freeze([

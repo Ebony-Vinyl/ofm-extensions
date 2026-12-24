@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "qoder",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Qoder and QwenWork",
   "description": "Independent Qoder, Qoder CN, Teams and QwenWork subscriptions, device/PAT authentication, live models and COSY streaming.",
   "author": "OFM contributors",
@@ -25,6 +25,7 @@
     "qoder-auth-wasm.wasm",
     "source.json",
     "stream.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs",
     "tests/legacy-import.test.mjs",
     "wasm.mjs"
@@ -38,7 +39,9 @@
       "https://openapi.qoder.com.cn",
       "https://gateway.qoder.com.cn",
       "https://qoder.com.cn",
-      "https://gateway.qwenwork.cn"
+      "https://gateway.qwenwork.cn",
+      "https://qwenwork.ai",
+      "https://gateway.qwenwork.ai"
     ],
     "secrets": [
       "accessToken",
@@ -165,8 +168,8 @@
           }
         ],
         "evidence": {
-          "version": "0.2.79",
-          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "version": "0.2.112",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.112",
           "verifiedAt": null
         },
         "extensions": {
@@ -289,8 +292,8 @@
           }
         ],
         "evidence": {
-          "version": "0.2.79",
-          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "version": "0.2.112",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.112",
           "verifiedAt": null
         },
         "extensions": {
@@ -413,8 +416,8 @@
           }
         ],
         "evidence": {
-          "version": "0.2.79",
-          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "version": "0.2.112",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.112",
           "verifiedAt": null
         },
         "extensions": {
@@ -490,8 +493,85 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.2.79",
-          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "version": "0.2.112",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.112",
+          "verifiedAt": null
+        },
+        "extensions": {
+          "experimentalEnterpriseOrigin": false
+        }
+      },
+      {
+        "id": "qwenwork-intl",
+        "name": "QwenWork Intl",
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "qwenwork-intl-device",
+            "label": "Sign in to QwenWork Intl",
+            "kind": "device-code",
+            "resumable": true,
+            "expiresInMs": 900000,
+            "inputSchema": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          {
+            "id": "qwenwork-intl-import",
+            "label": "Import explicitly supplied session",
+            "kind": "manual",
+            "resumable": false,
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "token": {
+                  "type": "string"
+                },
+                "refreshToken": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string"
+                },
+                "deviceToken": {
+                  "type": "string"
+                },
+                "deviceRefresh": {
+                  "type": "string"
+                },
+                "machineId": {
+                  "type": "string"
+                },
+                "organizationId": {
+                  "type": "string"
+                },
+                "organizationName": {
+                  "type": "string"
+                },
+                "machineToken": {
+                  "type": "string"
+                },
+                "machineType": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "token",
+                "refreshToken",
+                "userId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        ],
+        "actions": [],
+        "evidence": {
+          "version": "0.2.112",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.112",
           "verifiedAt": null
         },
         "extensions": {
@@ -577,8 +657,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.2.79",
-          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.79",
+          "version": "0.2.112",
+          "source": "npm:@magpie-community/opencode-qoder-auth@0.2.112",
           "verifiedAt": null
         },
         "extensions": {

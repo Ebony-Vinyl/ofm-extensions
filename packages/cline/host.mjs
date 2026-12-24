@@ -3,8 +3,8 @@ import { ID, API, BASE, WORKOS, CLIENT_ID, VERIFICATION_ORIGINS, clientHeaders, 
 import { pieces, errorOf, tokenUsage } from './stream.mjs'
 const required = value => { if (typeof value !== 'string' || !value.trim() || value.length > 65536 || /[\r\n\u0000]/.test(value)) fail('CLINE_AUTH_INPUT_INVALID'); return value.trim() }
 const identity = value => { const id = String(value?.clineUserId ?? value?.subject ?? value?.id ?? ''); if (!/^[A-Za-z0-9_-]{1,256}$/.test(id)) fail('CLINE_IDENTITY_INVALID'); return id }
-export function createClineHostServices({ authPorts = {}, configuration = {}, clock = () => Date.now() } = {}) {
-  let closed = false; const cache = new Map(), flights = new Map(), rotations = new Map(), renewals = new Map(), controllers = new Set()
+export function createClineHostServices({ authPorts = {}, configuration = {}, clock = () => Date.now(), settleMs = [250, 500, 750] } = {}) {
+  let closed = false; const cache = new Map(), flights = new Map(), rotations = new Map(), renewals = new Map(), lastReads = new Map(), refreshing = new Map(), controllers = new Set()
   const requestProfiles = Object.fromEntries([['recommended', '/api/v1/ai/cline/recommended-models', 'GET'], ['models', '/api/v1/ai/cline/models', 'GET'], ['me', '/api/v1/users/me', 'GET'], ['limits', '/api/v1/users/me/plan/usage-limits', 'GET'], ['balance', '/api/v1/users/{userId}/balance', 'GET'], ['register', '/api/v1/auth/register', 'POST'], ['refresh', '/api/v1/auth/refresh', 'POST'], ['chat', '/api/v1/chat/completions', 'POST']].map(([name, path, method]) => [`cline.${name}`, { providerId: ID, origin: API, path, method, signerId: 'cline-account', ...(name === 'balance' ? { pathParams: { userId: { pattern: '^[A-Za-z0-9_-]{1,256}$' } } } : {}), ...(name === 'refresh' ? { acceptedStatuses: [400, 401, 403], responseEnvelope: true } : {}) }]))
   requestProfiles['cline.device'] = { providerId: ID, origin: WORKOS, path: '/user_management/authorize/device', method: 'POST', signerId: 'cline-form' }
   requestProfiles['cline.poll'] = { providerId: ID, origin: WORKOS, path: '/user_management/authenticate', method: 'POST', signerId: 'cline-form', acceptedStatuses: [400, 401, 403, 429], responseEnvelope: true }
@@ -52,19 +52,55 @@ export function createClineHostServices({ authPorts = {}, configuration = {}, cl
       if (old?.secrets?.authType === 'api-key') return (await complete(clone(old), context.signal)).credential
       const key = createHash('sha256').update(required(old?.secrets?.refreshToken)).digest('hex')
       if (rotations.has(key)) return clone(rotations.get(key)); if (renewals.has(key)) return clone(await renewals.get(key))
+      const spend = async credential => {
+        const response = await bootstrap('refresh', { body: { refreshToken: credential.secrets.refreshToken, grantType: 'refresh_token' }, signal: context.signal }), data = response?.body ?? response
+        if (response?.status >= 400) { const text = JSON.stringify(data); if ([400, 401, 403].includes(response.status) && /invalid|expired|revoked|unauthorized/i.test(text)) fail('CLINE_REFRESH_REJECTED', 401); fail('CLINE_REFRESH_FAILED', response.status) }
+        const next = credentialOf(data, credential); rotations.set(key, clone(next)); while (rotations.size > 128) rotations.delete(rotations.keys().next().value); return next
+      }
+      // A refresh token turned away may have been spent by another process that saved a newer pair a moment later (#1909).
+      const storedNewer = async spent => {
+        if (!context.accountRef || typeof authPorts.withCredential !== 'function') return null
+        for (const ms of [0, ...settleMs]) {
+          if (ms) await new Promise(resolve => setTimeout(resolve, ms))
+          open(context.signal)
+          try {
+            const stored = await authPorts.withCredential(context.accountRef, ({ credential }) => clone(credential), { signal: context.signal })
+            const refresh = stored?.secrets?.refreshToken
+            if (stored?.secrets?.authType !== 'api-key' && refresh && !spent.includes(refresh)) return stored
+          } catch (error) { if (closed || context.signal?.aborted) throw error }
+        }
+        return null
+      }
       const task = (async () => {
         try {
-          const response = await bootstrap('refresh', { body: { refreshToken: old.secrets.refreshToken, grantType: 'refresh_token' }, signal: context.signal }), data = response?.body ?? response
-          if (response?.status >= 400) { const text = JSON.stringify(data); if ([400, 401, 403].includes(response.status) && /invalid|expired|revoked|unauthorized/i.test(text)) fail('CLINE_REFRESH_REJECTED', 401); fail('CLINE_REFRESH_FAILED', response.status) }
-          const next = credentialOf(data, old); rotations.set(key, clone(next)); while (rotations.size > 128) rotations.delete(rotations.keys().next().value); return next
-        } catch (error) { open(context.signal); if (error.code !== 'CLINE_REFRESH_REJECTED' && old.expiresAt - clock() > 30000) return clone(old); throw error }
+          return await spend(old)
+        } catch (error) {
+          open(context.signal)
+          if (error.code === 'CLINE_REFRESH_REJECTED') {
+            const spent = [old.secrets.refreshToken]
+            for (let again = 0; again < 3; again++) {
+              const stored = await storedNewer(spent)
+              if (!stored) break
+              spent.push(stored.secrets.refreshToken)
+              if (stored.expiresAt && stored.expiresAt - clock() > 30000) { const adopted = clone(stored); rotations.set(key, clone(adopted)); return adopted }
+              try { return await spend(stored) } catch (next) { if (next.code !== 'CLINE_REFRESH_REJECTED') throw next; error = next }
+            }
+          }
+          if (error.code !== 'CLINE_REFRESH_REJECTED' && old.expiresAt - clock() > 30000) return clone(old)
+          throw error
+        }
       })(); renewals.set(key, task); try { return clone(await task) } finally { renewals.delete(key) }
     },
   }
   async function beforeRequest(input, context) {
     if (scope(input.accountRef) !== scope(context.accountRef)) fail('CLINE_ACCOUNT_SCOPE_MISMATCH'); let refresh
     try { refresh = await privateAccount(context, credential => credential.secrets.authType !== 'api-key' && (!credential.expiresAt || credential.expiresAt - clock() < 600000)) } catch (error) { if (error.code !== 'AUTH_ACCOUNT_UNAVAILABLE') throw error; refresh = true }
-    if (refresh) { if (typeof authPorts.refreshAccount !== 'function') fail('CLINE_REFRESH_PORT_REQUIRED'); await authPorts.refreshAccount(context.accountRef, { expectedRevision: context.expectedRevision, signal: context.signal }) }
+    if (!refresh) return
+    if (typeof authPorts.refreshAccount !== 'function') fail('CLINE_REFRESH_PORT_REQUIRED')
+    const key = scope(context.accountRef)
+    let task = refreshing.get(key)
+    if (!task) { task = Promise.resolve().then(() => authPorts.refreshAccount(context.accountRef, { expectedRevision: context.expectedRevision, signal: context.signal })).finally(() => { refreshing.delete(key) }); refreshing.set(key, task) }
+    await task; open(context.signal)
   }
   const accountSigner = (draft, { credential, signal }) => {
     open(signal); const url = new URL(draft.url), profile = Object.values(requestProfiles).find(row => row.origin === url.origin && row.method === draft.method && (row.path === url.pathname || row.path === '/api/v1/users/{userId}/balance' && /^\/api\/v1\/users\/[A-Za-z0-9_-]{1,256}\/balance$/.test(url.pathname)))
@@ -82,9 +118,23 @@ export function createClineHostServices({ authPorts = {}, configuration = {}, cl
   }
   const keyOf = context => JSON.stringify([scope(context.accountRef), context.expectedRevision, context.artifactDigest])
   async function models(input, context, fresh = false) {
-    if (scope(input.accountRef) !== scope(context.accountRef)) fail('CLINE_ACCOUNT_SCOPE_MISMATCH'); open(context.signal); const key = keyOf(context), old = cache.get(key)
+    if (scope(input.accountRef) !== scope(context.accountRef)) fail('CLINE_ACCOUNT_SCOPE_MISMATCH'); open(context.signal); const key = keyOf(context), old = cache.get(key), account = scope(context.accountRef)
     if (!fresh && old && clock() - old.at < 600000) return clone(old.models); if (flights.has(key)) return clone(await flights.get(key))
-    const task = (async () => { const values = await Promise.allSettled([bootstrap('recommended', { signal: context.signal }), bootstrap('models', { signal: context.signal })]); open(context.signal); if (values.every(row => row.status === 'rejected')) throw values[0].reason; const result = modelsOf(values[0].status === 'fulfilled' ? values[0].value : {}, values[1].status === 'fulfilled' ? values[1].value : [], context.accountRef, clock()); cache.set(key, { at: clock(), models: clone(result) }); while (cache.size > 128) cache.delete(cache.keys().next().value); return result })()
+    const task = (async () => {
+      try {
+        const values = await Promise.allSettled([bootstrap('recommended', { signal: context.signal }), bootstrap('models', { signal: context.signal })]); open(context.signal); if (values.every(row => row.status === 'rejected')) throw values[0].reason
+        const result = modelsOf(values[0].status === 'fulfilled' ? values[0].value : {}, values[1].status === 'fulfilled' ? values[1].value : [], context.accountRef, clock())
+        cache.set(key, { at: clock(), models: clone(result) }); while (cache.size > 128) cache.delete(cache.keys().next().value)
+        lastReads.delete(account); lastReads.set(account, clone(result)); while (lastReads.size > 32) lastReads.delete(lastReads.keys().next().value)
+        return result
+      } catch (error) {
+        if (closed || context.signal?.aborted) throw error
+        // A failed re-read keeps this account's own last list, never another account's (#1642).
+        const previous = lastReads.get(account)
+        if (previous) return clone(previous)
+        throw error
+      }
+    })()
     flights.set(key, task); try { return clone(await task) } finally { flights.delete(key) }
   }
   async function usage(input, context) {
@@ -114,5 +164,5 @@ export function createClineHostServices({ authPorts = {}, configuration = {}, cl
       else { const code = /^CLINE_[A-Z_]+$/.test(error.code ?? '') ? error.code : 'CLINE_REQUEST_FAILED'; yield { requestId: request.requestId, sequence: sequence++, type: 'error', error: error.failure ?? refusal ?? { code, message: code, stage: 'request', retryable: error.retryable === true, ...(Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? { details: { status: error.status } } : {}) } } }
     } finally { await stream?.cancel(); controllers.delete(controller); context.signal?.removeEventListener('abort', abort) }
   }
-  return { adapter, beforeRequest, requestProfiles, credentialBindings: [], signers: { 'cline-account': accountSigner, 'cline-form': formSigner }, services: { execute, read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } } }, async close() { closed = true; for (const controller of controllers) controller.abort(); cache.clear(); flights.clear(); rotations.clear(); renewals.clear() } }
+  return { adapter, beforeRequest, requestProfiles, credentialBindings: [], signers: { 'cline-account': accountSigner, 'cline-form': formSigner }, services: { execute, read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } } }, async close() { closed = true; for (const controller of controllers) controller.abort(); cache.clear(); flights.clear(); rotations.clear(); renewals.clear(); lastReads.clear(); refreshing.clear() } }
 }

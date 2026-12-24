@@ -45,19 +45,19 @@ test('manifest, exact build files, provenance and descriptor agree', async () =>
   const build = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root)))
   const source = JSON.parse(fs.readFileSync(new URL('source.json', root)))
   assertContract('ManifestV3', manifest)
-  assert.equal(manifest.id, ref.packageId); assert.equal(manifest.kind, 'provider'); assert.equal(manifest.version, '0.1.0')
+  assert.equal(manifest.id, ref.packageId); assert.equal(manifest.kind, 'provider'); assert.equal(manifest.version, '0.1.1')
   assert.deepEqual(build.files.sort(), manifest.files.sort()); assert.equal(build.files.length, 9)
   for (const file of build.files) assert.ok(fs.existsSync(new URL(file, root)))
   assert.deepEqual(manifest.contributes.providers, [(await load()).descriptor])
-  assert.equal(source.upstream.version, '0.1.17'); assert.equal(source.upstream.license, 'MIT'); assert.equal(source.taskId, 'C007'); assert.equal(source.acceptance.realUpstream, 'NOT_RUN')
+  assert.equal(source.upstream.version, '0.1.32'); assert.equal(source.upstream.license, 'MIT'); assert.equal(source.taskId, 'C007'); assert.equal(source.acceptance.realUpstream, 'NOT_RUN')
 })
 test('factory validates id, version and both supported contract envelopes', async () => {
   const { createPlugin } = await import('../main.mjs')
   for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) {
-    const p = await createPlugin({ contract, packageId: ref.packageId, version: '0.1.0' })
+    const p = await createPlugin({ contract, packageId: ref.packageId, version: '0.1.1' })
     assert.equal(typeof p.providers[ref.providerId]['request.prepare'], 'function')
   }
-  for (const bad of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'bad' }]) await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: ref.packageId, version: '0.1.0', ...bad }), /FACTORY/)
+  for (const bad of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'bad' }]) await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: ref.packageId, version: '0.1.1', ...bad }), /FACTORY/)
 })
 test('unknown configuration and unsupported desktop ports fail closed', async () => {
   const { createDoubaoWorkHostServices } = await hostModule()
@@ -243,7 +243,7 @@ test('real host VM globals execute prepare, response decode and cancellation wit
   const script = `import assert from 'node:assert/strict'; import fs from 'node:fs'; import {SourceTextModule,createContext} from 'node:vm';
 const root=new URL(${JSON.stringify(root.href)}), modules=new Map(), context=createContext({setTimeout,clearTimeout,TextEncoder,TextDecoder,AbortController,URL,URLSearchParams,structuredClone,console:{log(){},warn(){},error(){}}},{codeGeneration:{strings:false,wasm:false}});
 async function load(url){if(modules.has(url.href))return modules.get(url.href); const m=new SourceTextModule(fs.readFileSync(url,'utf8'),{context,identifier:url.href,importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')}});modules.set(url.href,m);await m.link(s=>{assert.ok(s.startsWith('./')||s.startsWith('../'));return load(new URL(s,url))});return m}
-const main=await load(new URL('main.mjs',root));await main.evaluate(); const plugin=await main.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'doubao-work',version:'0.1.0'});
+const main=await load(new URL('main.mjs',root));await main.evaluate(); const plugin=await main.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'doubao-work',version:'0.1.1'});
 const ref=${JSON.stringify(ref)}, request=${JSON.stringify(req())};assert.equal(plugin.providers['doubao-work']['request.prepare'](request,{accountRef:ref}).body.model,'auto');
 const p=modules.get(new URL('protocol.mjs',root).href).namespace;let events=[];for await(const e of p.responseEvents((async function*(){yield {text:new TextDecoder().decode(new TextEncoder().encode('你好')),finished:true}})(),{requestId:'req-a',accountRef:ref}))events.push(e);assert.equal(events.at(-1).type,'finish');const ac=new AbortController();ac.abort();assert.throws(()=>p.prepareRequest(request,{accountRef:ref,signal:ac.signal}),/CANCELLED/);`
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'doubao-work-vm-')), scriptPath = path.join(dir, 'vm-check.mjs')
@@ -252,4 +252,84 @@ const p=modules.get(new URL('protocol.mjs',root).href).namespace;let events=[];f
   try { result = spawnSync(process.execPath, ['--experimental-vm-modules', scriptPath], { encoding: 'utf8', timeout: 15000, windowsHide: true }) }
   finally { fs.rmSync(dir, { recursive: true, force: true }) }
   assert.equal(result.status, 0, result.error ? String(result.error) : result.stderr || result.stdout)
+})
+
+test('catalog rows carry tag_list rate text and cache format 3 refreshes v2 rows once', async () => {
+  const { catalogRows, modelTable } = await load()
+  const rows = catalogRows({ conf: { mode_list: { item_list: [{ mode_id: '3', model_list: { item_list: [
+    { name: '豆包 2.1 Pro', model_item_key: '5', tag_list: [{ text: '0.65x' }] },
+    { name: 'GLM 5.4', model_item_key: 'g', tag_list: [{ text: '新上线 0.80x' }] },
+    { name: '自动', model_item_key: '9', tag_list: [{ text: '小额免费' }] },
+  ] } }] } } })
+  const table = modelTable(rows)
+  assert.equal(table['doubao-2.1-pro'].rate, 0.65); assert.equal(table['glm-5.4'].rate, 0.8); assert.equal(table.auto.rate, undefined)
+  const cache = new Map([['models:key', { version: 2, at: 123, rows: [{ label: '旧模型', rate: 0.5 }] }]])
+  const f = await fixture({ state: { async read(key) { return cache.get(key) ?? null }, async write(key, value) { cache.set(key, structuredClone(value)) } } })
+  const models = await f.host.services.read.methods['models.list']({ accountRef: ref }, ctx())
+  assert.ok(models.length > 0); assert.equal(cache.get('models:' + JSON.stringify([JSON.stringify([ref.packageId, ref.providerId, ref.accountId]), 1])).version, 3)
+  await f.host.close()
+})
+
+test('acting blocks, runtime local and settled local mode stop an unfinished task; finished cloud task is not stopped', async () => {
+  const { responseEvents } = await load()
+  for (const snapshot of [{ text: 'bad', acts: ['运行代码'], finished: true }, { text: 'bad', runtime: 'local', finished: true }, { text: 'bad', mode: '本地运行', finished: true }]) {
+    await assert.rejects(async () => { for await (const _ of responseEvents((async function* () { yield snapshot })(), { requestId: 'req-a', accountRef: ref, settleMs: 0 })) {} }, error => error.code === 'DOUBAO_ACTED' && error.status === 502)
+  }
+  const ok = await collect(responseEvents((async function* () { yield { text: 'hi', runtime: 'cloud', mode: '本地电脑', finished: true } })(), { requestId: 'req-a', accountRef: ref, settleMs: 0 }))
+  assert.equal(ok.find(e => e.type === 'text').payload.text, 'hi')
+  const calls = []
+  const f = await fixture({ desktop: { async invoke(command) {
+    calls.push(command)
+    if (command === 'open') return { platform: 'win32', profileId: 'p' }
+    if (command === 'state') return { signedIn: true }
+    if (command === 'catalog') return { rows: [{ label: '自动' }] }
+    if (command === 'read') return { reply: true, finished: false, text: 'working', acts: ['运行代码'] }
+    if (command === 'stop') return { ok: true }
+    return { ok: true }
+  }, async close() {} } })
+  const events = await collect(f.host.services.execute(req(), ctx()))
+  assert.equal(events.at(-1).error.code, 'DOUBAO_ACTED'); assert.ok(calls.includes('stop')); await f.host.close()
+})
+
+test('tool parser repairs bounded slips, enforces declared tools and rejects cut or unreadable calls', async () => {
+  const { splitReply, responseEvents } = await load()
+  const tools = [{ name: 'read', parameters: { type: 'object', required: ['path'] } }]
+  const good = splitReply('<tool_call>{"name":"read","arguments":{"path":"a\\q"}}</tool_call>', undefined, { tools })
+  assert.equal(good.calls[0].function.name, 'read'); assert.equal(JSON.parse(good.calls[0].function.arguments).path, 'a\\q')
+  assert.equal(splitReply('<tool_call>{"name":"read","arguments":{"x":1}}]</tool_call>', undefined, { tools }).calls.length, 0)
+  assert.equal(splitReply('<tool_call>{"name":"unknown","arguments":{"path":"a"}}]</tool_call>', undefined, { tools }).calls.length, 0)
+  const cut = splitReply('<tool_call>{"name":"read","arguments":{"path":"a', undefined, { tools }); assert.equal(cut.broken, 'cut')
+  await assert.rejects(async () => { for await (const _ of responseEvents((async function* () { yield { text: '<tool_call>{"name":"read","arguments":{"path":"a', finished: true } })(), { requestId: 'req-a', accountRef: ref, tools, toolChoice: 'auto' })) {} }, error => error.code === 'DOUBAO_TOOL_CALL_CUT' && error.status === 502)
+  const streamed = await collect(responseEvents((async function* () { yield { text: 'Reading.<tool', reasoning: 'think' }; yield { text: 'Reading.<tool_call>{"name":"read","arguments":{"path":"a"}}</tool_call>', reasoning: 'think', finished: true } })(), { requestId: 'req-a', accountRef: ref, tools, toolChoice: 'auto' }))
+  assert.equal(streamed.filter(e => e.type === 'text').map(e => e.payload.text).join(''), 'Reading.'); assert.equal(streamed.find(e => e.type === 'tool-call').payload.name, 'read')
+})
+
+test('check-in reports HTTP bodies, masks secrets and treats complete 710010702 as a server error with logId', async () => {
+  const { performCheckin } = await load()
+  let seen = 0
+  const detail = async (endpoint) => { seen++; return endpoint === 'detail' ? { status: 200, body: { code: 0, data: { tasks: [{ campaign_code: 'daily_signin', daily_checkin: { checked_in_today: false } }] } } } : { status: 500, body: { code: 0, msg: 'server busy' } } }
+  const http = await performCheckin(detail, { complete: true }); assert.equal(http.outcome, 'failed'); assert.match(http.message, /HTTP 500/); assert.match(http.message, /server busy/)
+  const bad = async endpoint => endpoint === 'detail' ? { status: 502, text: '<html><script>bad</script>Bearer secret-token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature123</html>' } : { status: 200, body: { code: 0, data: {} } }
+  const html = await performCheckin(bad, { complete: true }); assert.equal(html.outcome, 'failed'); assert.match(html.message, /HTTP 502/); assert.ok(!html.message.includes('secret-token')); assert.ok(!html.message.includes('eyJhbGci'))
+  const notJson = async endpoint => endpoint === 'detail' ? { status: 200, text: '<p>not json</p>' } : { status: 200, body: { code: 0, data: {} } }
+  const n = await performCheckin(notJson, { complete: true }); assert.match(n.message, /不是 JSON/); assert.match(n.message, /not json/)
+  const code = async endpoint => endpoint === 'detail' ? { status: 200, body: { code: 710010702, log_id: 'log-123', msg: '系统错误' } } : { status: 200, body: { code: 0, data: {} } }
+  const complete = await performCheckin(code, { complete: true }); assert.match(complete.message, /服务端返回系统错误/); assert.match(complete.message, /code 710010702/); assert.match(complete.message, /logId log-123/)
+  const incomplete = await performCheckin(code, { complete: false }); assert.match(incomplete.message, /没有认这次请求/); assert.ok(!incomplete.message.includes('logId'))
+  assert.ok(seen > 0)
+})
+
+test('daily check-in is asked once per TTL and returns the cached result for a second caller', async () => {
+  let campaigns = 0
+  const f = await fixture({ desktop: { async invoke(command, input) {
+    if (command === 'open') return { platform: 'win32', profileId: 'p' }
+    if (command === 'state') return { signedIn: true }
+    if (command === 'own-query') return true
+    if (command === 'campaign') { campaigns++; return input.endpoint === 'detail' ? { status: 200, body: { code: 0, data: { tasks: [{ campaign_code: 'daily_signin', daily_checkin: { checked_in_today: false, reward: { reward_amount: 200 } } }] } } } : { status: 200, body: { code: 0, data: { checked_in: true, idempotent: true, continuous_days: 4, reward_amount: 200 } } } }
+    return { ok: true }
+  }, async close() {} } })
+  const a = await f.host.services.actions.invoke({ requestId: 'one', actionId: 'checkin', accountRef: ref, input: {}, idempotencyKey: 'one' }, ctx())
+  const b = await f.host.services.actions.invoke({ requestId: 'two', actionId: 'checkin', accountRef: ref, input: {}, idempotencyKey: 'two' }, ctx())
+  assert.equal(a.result.outcome, 'done'); assert.deepEqual(b.result, a.result); assert.equal(campaigns, 2); assert.equal(b.requestId, 'two')
+  await f.host.close()
 })

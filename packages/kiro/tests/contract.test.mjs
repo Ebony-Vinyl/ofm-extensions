@@ -28,7 +28,7 @@ test('manifest and worker descriptors validate; worker imports remain sandbox lo
     const modules = new Map(), context = createContext({ structuredClone, URL })
     async function load(url) { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { identifier: url.href, context }); modules.set(url.href, module); await module.link(specifier => { assert.ok(specifier.startsWith('./')); return load(new URL(specifier, url)) }); return module }
     const module = await load(new URL(manifest.main, root)); await module.evaluate()
-    const plugin = await module.namespace.createPlugin({ packageId: 'kiro', version: '0.1.0', contract: 'ofm-native-mechanism/1' })
+    const plugin = await module.namespace.createPlugin({ packageId: 'kiro', version: '0.1.1', contract: 'ofm-native-mechanism/1' })
     assertContract('DescribeResult', JSON.parse(JSON.stringify(plugin.providers.kiro.describe()))); assert.equal(descriptor.authMethods.length, 6)
   `
   const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, windowsHide: true })

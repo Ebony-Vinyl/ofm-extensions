@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "cline",
-  "version": "0.1.0",
+  "version": "0.1.21",
   "kind": "provider",
   "name": "Cline",
   "description": "Cline account device sign-in or API key, live free/usage-billed/ClinePass models, streaming tools and account usage.",
@@ -91,8 +91,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.16",
-          "source": "npm:@magpie-community/opencode-cline-auth@0.1.16",
+          "version": "0.1.21",
+          "source": "npm:@magpie-community/opencode-cline-auth@0.1.21",
           "verifiedAt": null
         },
         "extensions": {

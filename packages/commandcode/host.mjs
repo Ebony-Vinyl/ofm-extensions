@@ -1,12 +1,22 @@
-import { randomUUID } from 'node:crypto'
-import { ID, PROVIDER, API, BASE, STUDIO, JEV, descriptor, fail, scope, clone, modelsOf, usageOf, subscriptionOf, hasExtra, prepareRequest } from './protocol.mjs'
+import { createHash, randomUUID } from 'node:crypto'
+import { ID, PROVIDER, API, BASE, STUDIO, JEV, descriptor, fail, scope, clone, record, modelsOf, usageOf, subscriptionOf, hasExtra, prepareRequest } from './protocol.mjs'
 import { pieces, errorOf, tokenUsage } from './stream.mjs'
 const token = value => { if (typeof value !== 'string' || !value.trim() || value.length > 65536 || /[\r\n\u0000]/.test(value)) fail('COMMANDCODE_API_KEY_INVALID'); return value.trim() }
 const parse = value => { try { return typeof value === 'string' ? JSON.parse(value) : value } catch { fail('COMMANDCODE_IMPORT_JSON_INVALID') } }
 const same = (left, right) => scope(left) === scope(right)
+const SESSION_HINT = 'x-ofm-commandcode-session', SESSION_ID = 'commandcode-session-id', SESSION_PLAIN = /^[\x20-\x7e]{1,256}$/
+// uuidOf makes the v4-shaped session id magpie commandcode 0.1.33 sends: the first 16 bytes of
+// sha256 over a fixed domain, the account key and the conversation, so a conversation keeps its
+// id across restarts and two accounts never share one.
+function uuidOf(session, key) {
+  const b = createHash('sha256').update('commandcode session\0').update(String(key ?? '')).update('\0').update(String(session ?? '')).digest().subarray(0, 16)
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80
+  const x = b.toString('hex')
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`
+}
 export function createCommandCodeHostServices({ authPorts = {}, configuration = {}, clock = () => Date.now() } = {}) {
-  let closed = false; const caches = new Map(), flights = new Map(), overrides = new Map(), replay = new Set(), controllers = new Set(), sessionId = randomUUID()
-  const requestProfiles = Object.fromEntries([['whoami', '/alpha/whoami', 'GET'], ['subscription', '/alpha/billing/subscriptions', 'GET'], ['credits', '/alpha/billing/credits', 'GET'], ['models', '/provider/v1/models', 'GET'], ['chat', '/provider/v1/chat/completions', 'POST'], ['messages', '/provider/v1/messages', 'POST'], ['responses', '/provider/v1/responses', 'POST'], ['go', '/alpha/generate', 'POST'], ['decision', '/provider/v1/systemone', 'POST']].map(([name, path, method]) => [`commandcode.${name}`, { providerId: PROVIDER, origin: API, path, method, credentialBindings: [], signerId: 'commandcode-key' }]))
+  let closed = false; const caches = new Map(), flights = new Map(), overrides = new Map(), replay = new Set(), controllers = new Set(), fallbacks = new Map()
+  const requestProfiles = Object.fromEntries([['whoami', '/v1/whoami', 'GET'], ['subscription', '/v1/billing/subscriptions', 'GET'], ['credits', '/v1/billing/credits', 'GET'], ['models', '/provider/v1/models', 'GET'], ['chat', '/provider/v1/chat/completions', 'POST'], ['messages', '/provider/v1/messages', 'POST'], ['responses', '/provider/v1/responses', 'POST'], ['go', '/v1/generate', 'POST'], ['decision', '/provider/v1/systemone', 'POST']].map(([name, path, method]) => [`commandcode.${name}`, { providerId: PROVIDER, origin: API, path, method, credentialBindings: [], signerId: 'commandcode-key' }]))
   const open = signal => { if (closed) fail('COMMANDCODE_CLOSED'); if (signal?.aborted) fail('CANCELLED') }
   const privateAccount = (context, operation) => { open(context.signal); scope(context.accountRef); if (typeof authPorts.withCredential !== 'function') fail('COMMANDCODE_PRIVATE_CREDENTIAL_PORT_REQUIRED'); return authPorts.withCredential(context.accountRef, ({ credential }) => operation(credential), { signal: context.signal, expectedRevision: context.expectedRevision, credentialRef: context.credentialRef }) }
   const bootstrap = (name, credential, signal) => { open(signal); if (typeof authPorts.bootstrapJson !== 'function') fail('COMMANDCODE_BOOTSTRAP_PORT_REQUIRED'); return authPorts.bootstrapJson({ endpointId: `commandcode.${name}` }, { credential, signal }) }
@@ -58,10 +68,15 @@ export function createCommandCodeHostServices({ authPorts = {}, configuration = 
   function signer(draft, { credential, accountRef, signal }) {
     open(signal); scope(accountRef); const url = new URL(draft.url), profile = Object.values(requestProfiles).find(row => row.origin === url.origin && row.path === url.pathname && row.method === draft.method)
     if (!profile || url.search || url.hash) fail('COMMANDCODE_ENDPOINT_DENIED')
-    const headers = { accept: 'application/json', ...(draft.body ? { 'content-type': 'application/json' } : {}) }, key = credential?.secrets?.apiKey
+    const given = record(draft.headers) ? draft.headers : {}, header = name => { const hit = Object.keys(given).find(key => key.toLowerCase() === name), value = hit ? given[hit] : undefined; return typeof value === 'string' ? value : '' }
+    const key = credential?.secrets?.apiKey, hint = header(SESSION_HINT).trim().slice(0, 256), own = header(SESSION_ID).trim()
+    // The conversation hint is never forwarded upstream: it only seeds the hashed session id.
+    const session = SESSION_PLAIN.test(own) ? own : hint ? uuidOf(hint, key ?? '') : (fallbacks.get(uuidOf('', key ?? '')) ?? (() => { const id = randomUUID(); fallbacks.set(uuidOf('', key ?? ''), id); return id })())
+    const headers = { accept: 'application/json', ...(draft.body ? { 'content-type': 'application/json' } : {}) }
     if (key) { headers.authorization = 'Bearer ' + token(key); if (url.pathname.startsWith('/provider/v1/')) headers['x-api-key'] = token(key) }
     else if (url.pathname !== '/provider/v1/models') fail('COMMANDCODE_API_KEY_REQUIRED')
-    if (draft.method === 'POST') { if (configuration.zdr === true || process.env.CMD_ZDR === '1') headers['x-cmd-zdr'] = '1'; if (url.pathname === '/provider/v1/messages') headers['anthropic-version'] = '2023-06-01'; if (['/alpha/generate', '/provider/v1/systemone'].includes(url.pathname)) Object.assign(headers, { 'user-agent': 'cli', 'x-command-code-version': url.pathname.endsWith('/systemone') ? '1.88.2' : '1.72.2', 'x-cli-environment': 'production', 'x-project-slug': 'ofm', 'x-taste-learning': 'false', 'x-session-id': sessionId }) }
+    if (key && (url.pathname.startsWith('/provider/v1/') || url.pathname === '/v1/generate')) headers[SESSION_ID] = session
+    if (draft.method === 'POST') { if (configuration.zdr === true || process.env.CMD_ZDR === '1') headers['x-cmd-zdr'] = '1'; if (url.pathname === '/provider/v1/messages') headers['anthropic-version'] = '2023-06-01'; if (['/v1/generate', '/provider/v1/systemone'].includes(url.pathname)) Object.assign(headers, { 'user-agent': 'cli', 'x-command-code-version': '1.96.1', 'x-cli-environment': 'production', 'x-cli-surface': 'cli', 'x-project-slug': 'ofm', 'x-taste-learning': 'false', 'x-session-id': session }) }
     return { ...draft, headers }
   }
   async function* execute(request, context) {

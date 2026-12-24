@@ -2,8 +2,8 @@
 // fixed endpoint profile here; this module has no ambient network or storage.
 import {
   APP_ID, CLIENT, ENDPOINTS, PACKAGE_ID, PRODUCT, PROVIDERS, VERSION,
-  campaignBreakdown, modelDescriptor, nonEmpty, parseCatalog, parseCheckinResult, parseError,
-  parseWallets, provider, safeCode, signInHeaders, tokenCredential,
+  campaignBreakdown, expiringSoonest, mergeCheckinResults, modelDescriptor, nonEmpty, parseCatalog, parseCheckinResult, parseError,
+  parseWallets, provider, safeCode, safeReplyText, signInHeaders, tokenCredential,
 } from './protocol.mjs'
 
 const HOST_CONTRACT = 'ofm-autoclaw-host/1'
@@ -21,6 +21,7 @@ const exact = (value, allowed, required = []) => {
 const REST_BINDING = Object.freeze({ target: 'header', name: 'Authorization', secret: 'accessToken', prefix: 'Bearer ' })
 const CHAT_BINDING = Object.freeze({ target: 'header', name: 'X-Authorization', secret: 'accessToken', prefix: 'Bearer ' })
 const signingId = 'autoclaw-sign-in-v1'
+const checkinSigningId = 'autoclaw-checkin-v1'
 const chatFailurePolicy = 'trusted-json-error-classifier'
 
 function route(providerId, endpoint, path, method = 'GET', options = {}) {
@@ -32,7 +33,7 @@ function route(providerId, endpoint, path, method = 'GET', options = {}) {
     path,
     method,
     binding: options.binding ?? null,
-    signerId: options.signer === false ? null : signingId,
+    signerId: options.signer === false ? null : options.signer ?? signingId,
     responsePolicy: options.responsePolicy ?? 'json-no-retry',
     bootstrap: options.bootstrap === true,
     bodyRequired: options.bodyRequired === true,
@@ -52,11 +53,24 @@ function makeRoutes() {
       route(providerId, 'catalog', p.catalogPath, 'GET', { ...bind }),
       route(providerId, 'profile', p.profilePath, 'GET', { ...bind }),
       route(providerId, 'wallets', '/agent-assetmgr/api/v2/wallets', 'GET', { ...bind, queryKeys: ['biz_app_id'] }),
+      route(providerId, 'wallet-instances', '/agent-assetmgr/api/v1/wallet-instances', 'GET', { ...bind, queryKeys: ['wallet_type', 'wallet_scope'] }),
       route(providerId, 'tasks', p.taskPath, 'GET', { ...bind }),
       route(providerId, 'checkin', p.checkinPath, 'POST', { ...bind, bodyRequired: true }),
       route(providerId, 'ledger', '/agent-assetmgr/api/v1/ledgers_std', 'GET', { ...bind, queryKeys: ['biz_app_id', 'page_size', 'wallet_scope'] }),
+      route(providerId, 'expiring', '/agent-assetmgr/api/v1/points/expiring-instances', 'GET', { ...bind, signer: checkinSigningId, queryKeys: ['biz_app_id', 'window_seconds', 'page_size', 'page_token'] }),
+      route(providerId, 'checkin-card', '/asset-operation/api/v1/checkin/card', 'GET', { ...bind, signer: checkinSigningId }),
+      route(providerId, 'checkin-claim', '/asset-operation/api/v1/checkin/claim', 'POST', { ...bind, signer: checkinSigningId, bodyRequired: true }),
       route(providerId, 'refresh', providerId === 'autoclaw-cn' ? ENDPOINTS.agentRefresh : ENDPOINTS.refresh, 'POST', { auth: true, bootstrap: true, bodyRequired: true }),
     )
+    if (providerId === 'autoclaw-cn') {
+      rows.push(
+        route(providerId, 'wallets-fallback', '/agent-assetmgr/api/v2/wallets', 'GET', { ...bind, auth: true, queryKeys: ['biz_app_id'] }),
+        route(providerId, 'wallet-instances-fallback', '/agent-assetmgr/api/v1/wallet-instances', 'GET', { ...bind, auth: true, queryKeys: ['wallet_type', 'wallet_scope'] }),
+        route(providerId, 'expiring-fallback', '/agent-assetmgr/api/v1/points/expiring-instances', 'GET', { ...bind, auth: true, signer: checkinSigningId, queryKeys: ['biz_app_id', 'window_seconds', 'page_size', 'page_token'] }),
+        route(providerId, 'checkin-card-fallback', '/asset-operation/api/v1/checkin/card', 'GET', { ...bind, auth: true, signer: checkinSigningId }),
+        route(providerId, 'checkin-claim-fallback', '/asset-operation/api/v1/checkin/claim', 'POST', { ...bind, auth: true, signer: checkinSigningId, bodyRequired: true }),
+      )
+    }
     if (auth) {
       for (const vendor of ['google', 'zai']) {
         rows.push(
@@ -111,7 +125,7 @@ function accountKey(accountRef) {
 function dataOf(payload) {
   if (!record(payload)) fail('AUTOCLAW_INVALID_RESPONSE')
   if (payload.code !== undefined && payload.code !== 0 && payload.code !== '0') {
-    if (['401', '200001', '200003'].includes(String(payload.code))) fail('AUTOCLAW_AUTH_EXPIRED')
+    if (['401', '410000', '200001', '200003'].includes(String(payload.code))) fail('AUTOCLAW_AUTH_EXPIRED')
     fail('AUTOCLAW_UPSTREAM_REJECTED')
   }
   const data = payload.data ?? payload
@@ -144,7 +158,7 @@ function callbackUri(value, callbackPath) {
   return url.href
 }
 
-export function createAutoClawHostServices({ authPorts = {}, state, clock, hash, random } = {}) {
+export function createAutoClawHostServices({ authPorts = {}, state, clock, hash, random, platform = 'win32' } = {}) {
   const clockNow = typeof clock === 'function' ? clock : typeof clock?.now === 'function' ? () => clock.now() : null
   const cache = new Map()
   let closed = false
@@ -162,11 +176,35 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
     if (!(bytes instanceof Uint8Array) || bytes.length !== 16) fail('AUTOCLAW_RANDOM_PORT_INVALID')
     return [...bytes].map(value => value.toString(16).padStart(2, '0')).join('')
   }
+  function uuid() {
+    const bytes = random(16)
+    if (!(bytes instanceof Uint8Array) || bytes.length !== 16) fail('AUTOCLAW_RANDOM_PORT_INVALID')
+    const b = Uint8Array.from(bytes); b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80
+    const h = [...b].map(value => value.toString(16).padStart(2, '0')).join('')
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+  }
   function signer(providerId, at = now()) {
     if (typeof hash !== 'function') fail('AUTOCLAW_HASH_PORT_NOT_READY')
     const value = signInHeaders(providerId, null, { now: at, traceId: traceId(), hash })
     if (typeof value['x-auth-sign'] !== 'string' || !/^[a-f0-9]{32}$/i.test(value['x-auth-sign'])) fail('AUTOCLAW_SIGNER_PORT_INVALID')
     return value
+  }
+  function checkinSigner(draft = {}, context = {}) {
+    const providerId = context?.providerId ?? context?.accountRef?.providerId ?? draft.providerId
+    const cn = providerId === 'autoclaw-cn', version = cn ? '2.6.0' : '2.6.1', at = now()
+    if (typeof hash !== 'function') fail('AUTOCLAW_HASH_PORT_NOT_READY')
+    const os = platform === 'darwin' ? 'Macintosh; Intel Mac OS X 10_15_7' : platform === 'win32' ? 'Windows NT 10.0; Win64; x64' : 'X11; Linux x86_64'
+    const timestamp = String(Math.floor(at / 1000)), signature = hash(`${APP_ID}&${timestamp}&38d2391985e2369a5fb8227d8e6cd5e5`, { algorithm: 'md5' })
+    if (typeof signature !== 'string' || !/^[a-f0-9]{32}$/i.test(signature)) fail('AUTOCLAW_SIGNER_PORT_INVALID')
+    const headers = {
+      accept: 'application/json',
+      'user-agent': `Mozilla/5.0 (${os}) AppleWebKit/537.36 (KHTML, like Gecko) zwork/${version} Chrome/152.0.7977.130 Electron/44.7.0 Safari/537.36`,
+      'x-version': version, 'x-tm': platform === 'darwin' ? 'darwin-x64' : platform === 'win32' ? 'win-x64' : 'linux-x64',
+      'x-product': PRODUCT, 'x-auth-appid': APP_ID, 'x-auth-timestamp': timestamp, 'x-auth-sign': signature,
+      'x-lang': 'zh-CN', 'x-channel': 'official', 'x-request-id': uuid(), 'x-trace-id': uuid(),
+    }
+    if (draft.body !== undefined) headers['content-type'] = 'application/json'
+    return { ...draft, headers: { ...headers, ...draft.headers } }
   }
   const signers = Object.freeze({ [signingId]: (draft = {}, context) => {
     const providerId = context?.providerId ?? context?.accountRef?.providerId ?? draft.providerId
@@ -174,7 +212,7 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
     // Keep the original bootstrap header-only port while implementing the
     // transport signer contract, which must return the complete signed draft.
     return context === undefined ? headers : { ...draft, headers: { ...headers, ...draft.headers } }
-  } })
+  }, [checkinSigningId]: checkinSigner })
 
   function endpoint(endpointId, expectedProviderId) {
     const value = ROUTES[endpointId]
@@ -189,7 +227,7 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
       if (typeof value !== 'string' && typeof value !== 'number') fail('AUTOCLAW_QUERY_INVALID')
       const text = String(value)
       if (!text || text.length > 256 || /[\u0000-\u001f\u007f]/.test(text)) fail('AUTOCLAW_QUERY_INVALID')
-      if (key === 'biz_app_id' && text !== 'autoclaw' || key === 'wallet_scope' && text !== 'campaign' || key === 'page_size' && (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > 200)) fail('AUTOCLAW_QUERY_INVALID')
+      if (key === 'biz_app_id' && text !== 'autoclaw' || key === 'wallet_scope' && !['campaign', 'all'].includes(text) || key === 'wallet_type' && text !== 'all' || key === 'window_seconds' && (!/^\d+$/.test(text) || Number(text) < 60 || Number(text) > 366 * 86400) || key === 'page_size' && (!/^\d+$/.test(text) || Number(text) < 1 || Number(text) > 200) || key === 'page_token' && (text.length > 256 || !/^[A-Za-z0-9._~-]+$/.test(text))) fail('AUTOCLAW_QUERY_INVALID')
       result[key] = text
     }
     return result
@@ -251,6 +289,98 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
       if (response?.status >= 400) throw Object.assign(new Error('HTTP request failed'), { status: response.status })
       return response
     } catch (error) { throw safeError(error) }
+  }
+  async function requestAny(context, endpointIds, options = {}) {
+    let last
+    for (let i = 0; i < endpointIds.length; i++) {
+      try { return await request(context, endpointIds[i], options) }
+      catch (error) {
+        last = error
+        if (error.code === 'AUTOCLAW_CANCELLED' || error.code === 'AUTOCLAW_AUTH_EXPIRED' || i === endpointIds.length - 1) throw error
+      }
+    }
+    throw last
+  }
+  function envelopeOf(payload) {
+    if (!record(payload)) fail('AUTOCLAW_INVALID_RESPONSE')
+    return { code: payload.code, data: payload.data ?? payload, message: typeof payload.msg === 'string' ? payload.msg : typeof payload.message === 'string' ? payload.message : '' }
+  }
+  const positive = value => { const n = Number(value); return Number.isFinite(n) && n > 0 ? n : undefined }
+  async function dataFromAny(context, endpointIds, options) {
+    let last, authError
+    for (const endpointId of endpointIds) {
+      try { return dataOf(await request(context, endpointId, options)) }
+      catch (error) { last = error; if (error.code === 'AUTOCLAW_CANCELLED') throw error; if (error.code === 'AUTOCLAW_AUTH_EXPIRED') authError = error }
+    }
+    throw authError ?? last
+  }
+  async function readWallets(context, providerId) {
+    let v2 = null, errorCode = null
+    const walletEndpoints = providerId === 'autoclaw-cn' ? [`${providerId}.wallets`, `${providerId}.wallets-fallback`] : [`${providerId}.wallets`]
+    try { v2 = await dataFromAny(context, walletEndpoints, { query: { biz_app_id: 'autoclaw' } }) }
+    catch (error) { if (error.code === 'AUTOCLAW_CANCELLED') throw error; errorCode = error.code }
+    const totalOf = value => value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : null
+    if (v2 && totalOf(v2.total_balance) !== null) return { wallet: v2, error: null }
+    let v1 = null
+    const instanceEndpoints = providerId === 'autoclaw-cn' ? [`${providerId}.wallet-instances`, `${providerId}.wallet-instances-fallback`] : [`${providerId}.wallet-instances`]
+    try { v1 = await dataFromAny(context, instanceEndpoints, { query: { wallet_type: 'all', wallet_scope: 'all' } }) }
+    catch (error) { if (error.code === 'AUTOCLAW_CANCELLED') throw error; if (!errorCode) errorCode = error.code }
+    if (v1 && totalOf(v1.total_balance) !== null) return { wallet: { total_balance: v1.total_balance, wallets: Array.isArray(v2?.wallets) ? v2.wallets : [] }, error: null }
+    return { wallet: null, error: errorCode }
+  }
+  async function readExpiring(context, providerId) {
+    const endpoints = [`${providerId}.expiring`, ...(providerId === 'autoclaw-cn' ? [`${providerId}.expiring-fallback`] : [])]
+    const pages = []
+    let token = ''
+    for (let page = 0; page < 5; page++) {
+      const query = { biz_app_id: 'autoclaw', window_seconds: String(31 * 86400), page_size: '100', ...(token ? { page_token: token } : {}) }
+      const env = await requestAny(context, endpoints, { query, timeoutMs: 10000 })
+      if (!record(env) || env.code !== 0 || !record(env.data) || !Array.isArray(env.data.instances)) throw new Error('AUTOCLAW_EXPIRING_INVALID')
+      pages.push(env.data)
+      token = typeof env.data.next_page_token === 'string' ? env.data.next_page_token.trim() : ''
+      if (!token) break
+    }
+    return pages
+  }
+  async function cardFlow(context, providerId) {
+    const cardEndpoints = [`${providerId}.checkin-card`, ...(providerId === 'autoclaw-cn' ? [`${providerId}.checkin-card-fallback`] : [])]
+    const claimEndpoints = [`${providerId}.checkin-claim`, ...(providerId === 'autoclaw-cn' ? [`${providerId}.checkin-claim-fallback`] : [])]
+    let read
+    try { read = envelopeOf(await requestAny(context, cardEndpoints, { timeoutMs: 15000 })) }
+    catch (error) { if (error.code === 'AUTOCLAW_CANCELLED') throw error; return { outcome: 'failed', message: `连续签到卡片无响应（${error.code ?? 'UPSTREAM'}）` } }
+    const cardRefusal = (code, what) => {
+      const c = Number(code)
+      if (c === 650301) return { outcome: 'ineligible', message: '连续签到不可领' }
+      if (c === 650304) return { outcome: 'done' }
+      if (c === 650302) return { outcome: 'failed', message: '连续签到奖励发放中，稍后再查' }
+      if (c === 650303) return { outcome: 'failed', message: '连续签到身份服务暂不可用' }
+      if (c === 410000) return { outcome: 'failed', message: '连续签到登录被拒绝（410000）' }
+      return { outcome: 'failed', message: `连续签到${what}失败（${code ?? '未知错误'}）` }
+    }
+    if (read.code !== 0) return cardRefusal(read.code, '卡片读取')
+    const card = read.data
+    if (!record(card) || typeof card.biz_date !== 'string' || !card.biz_date) return { outcome: 'failed', message: '连续签到卡片无法解析' }
+    const streakBefore = card.daily?.streak
+    if (card.claim_status === 'claimed') return { outcome: 'done', credit: positive(card.claimed_amount), streak: positive(streakBefore?.current_streak_days) }
+    if (card.card_visible !== true) return { outcome: 'inactive' }
+    if (card.claim_status === 'processing') return { outcome: 'failed', message: '连续签到奖励发放中，稍后再查' }
+    let claimed
+    try { claimed = envelopeOf(await requestAny(context, claimEndpoints, { body: { client_request_id: uuid() }, timeoutMs: 15000 })) }
+    catch (error) { if (error.code === 'AUTOCLAW_CANCELLED') throw error; return { outcome: 'failed', message: `连续签到领取无响应（${error.code ?? 'UPSTREAM'}）` } }
+    if (claimed.code !== 0) {
+      const refusal = cardRefusal(claimed.code, '领取')
+      if (refusal.outcome !== 'done') return refusal
+      let again = null
+      try { again = envelopeOf(await requestAny(context, cardEndpoints, { timeoutMs: 15000 })) } catch (error) { if (error.code === 'AUTOCLAW_CANCELLED') throw error }
+      const latest = again?.code === 0 ? again.data : null
+      return { outcome: 'done', credit: positive(latest?.claimed_amount), streak: positive(latest?.daily?.streak?.current_streak_days) ?? positive(streakBefore?.current_streak_days) }
+    }
+    const d = record(claimed.data) ? claimed.data : {}, items = Array.isArray(d.items) ? d.items.filter(record) : []
+    const amount = positive(d.claimed_amount), streak = positive(d.streak?.current_streak_days) ?? positive(streakBefore?.projected_current_streak_days) ?? positive(streakBefore?.current_streak_days)
+    if (d.result === 'partial_success') return { outcome: 'failed', credit: amount, streak, message: `连续签到部分到账${amount ? ` +${amount}` : ''}，其余稍后重试` }
+    if (d.result !== 'success') return { outcome: 'failed', message: `连续签到领取失败（${String(d.result ?? '无结果')}）` }
+    if (items.length && items.every(item => item.replayed === true)) return { outcome: 'done', credit: amount, streak }
+    return { outcome: 'claimed', credit: amount, streak, message: `连续签到${amount ? ` +${amount}` : ''}${streak ? ` · 连签 ${streak} 天` : ''}` }
   }
   function statePort(context) {
     const port = context?.state ?? state
@@ -353,20 +483,30 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
     async 'models.refresh'(input, context) { exact(input, ['accountRef'], ['accountRef']); scope(input, context); cache.delete(JSON.stringify([accountKey(context.accountRef), context.expectedRevision])); return read['models.list'](input, context) },
     async 'usage.read'(input, context) {
       exact(input, ['accountRef'], ['accountRef']); scope(input, context)
-      const [walletPayload, ledgerPayload] = await Promise.all([
-        request(context, `${context.providerId}.wallets`, { query: { biz_app_id: 'autoclaw' } }).catch(error => { if (error.code === 'AUTOCLAW_AUTH_EXPIRED' || error.code === 'AUTOCLAW_CANCELLED') throw error; return null }),
+      const providerId = context.providerId
+      const [walletResult, ledgerPayload, profile, expiring] = await Promise.all([
+        readWallets(context, providerId),
         request(context, `${context.providerId}.ledger`, { query: { biz_app_id: 'autoclaw', page_size: 200, wallet_scope: 'campaign' } }).catch(error => { if (error.code === 'AUTOCLAW_AUTH_EXPIRED' || error.code === 'AUTOCLAW_CANCELLED') throw error; return null }),
+        request(context, `${providerId}.profile`).then(dataOf).catch(error => { if (error.code === 'AUTOCLAW_AUTH_EXPIRED' || error.code === 'AUTOCLAW_CANCELLED') throw error; return null }),
+        readExpiring(context, providerId).catch(error => { if (error.code === 'AUTOCLAW_CANCELLED') throw error; return null }),
       ])
-      const wallet = walletPayload ? dataOf(walletPayload) : null
-      const snapshot = wallet ? parseWallets(context.providerId, context.accountRef, wallet, now()) : parseWallets(context.providerId, context.accountRef, null, now())
+      const snapshot = walletResult.wallet ? parseWallets(providerId, context.accountRef, walletResult.wallet, now()) : parseWallets(providerId, context.accountRef, null, now())
+      if (walletResult.error) snapshot.extensions.autoclaw.walletError = walletResult.error
       const ledger = ledgerPayload ? dataOf(ledgerPayload) : null
       const entries = ledger?.items ?? ledger?.ledgers ?? ledger?.records
       const campaigns = Array.isArray(entries) ? campaignBreakdown(entries, now()) : null
       snapshot.extensions.autoclaw.ledgerState = Array.isArray(entries) ? 'known' : 'unknown'
       if (campaigns) snapshot.extensions.autoclaw.campaigns = campaigns
-      const profile = await request(context, `${context.providerId}.profile`).then(dataOf).catch(error => { if (error.code === 'AUTOCLAW_AUTH_EXPIRED' || error.code === 'AUTOCLAW_CANCELLED') throw error; return null })
       if (profile) snapshot.extensions.autoclaw.profileState = 'known'
       else snapshot.extensions.autoclaw.profileState = 'unknown'
+      const campaignLapse = campaigns ? { lapseAt: campaigns.expiresAt ?? 0, lapsing: campaigns.expiresCredits ?? 0 } : null
+      const lapse = expiring ? expiringSoonest(expiring, now()) : campaignLapse
+      if (lapse?.lapseAt > 0 && lapse.lapsing > 0 && snapshot.credits > 0) {
+        const creditsWindow = snapshot.windows.find(window => window.id === 'credits')
+        if (creditsWindow) creditsWindow.endsAt = lapse.lapseAt
+        snapshot.extensions.autoclaw.expiringAt = lapse.lapseAt
+        snapshot.extensions.autoclaw.expiringCredits = Math.min(snapshot.credits, lapse.lapsing)
+      }
       return snapshot
     },
   }
@@ -385,19 +525,36 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
       if (old?.phase === 'dispatched' || old?.phase === 'unconfirmed') return actionResult(input, context, { outcome: 'unconfirmed', credit: null, reconciliationRequired: true }, 'AUTOCLAW_ACTION_UNCONFIRMED')
       if (old?.phase === 'complete') return actionResult(input, context, { ...clone(old.result), replayedDailyReceipt: true })
       try {
-        const taskResponse = await request(local, `${context.providerId}.tasks`)
-        const taskData = dataOf(taskResponse)
-        const items = Array.isArray(taskData.tasks) ? taskData.tasks : Array.isArray(taskData.items) ? taskData.items : []
-        const task = items.find(row => record(row) && ['daily_signin', 'daily-signin', 'checkin', 'daily_checkin'].includes(String(row.task_code ?? row.taskCode ?? row.code ?? '').toLowerCase()))
-        const rawTaskId = task?.task_id ?? task?.taskId ?? task?.id
-        const taskId = typeof rawTaskId === 'string' ? rawTaskId.trim() : rawTaskId
-        if (!(typeof taskId === 'string' && taskId.length > 0 && taskId.length <= 128 || Number.isSafeInteger(taskId))) fail('AUTOCLAW_CHECKIN_TASK_UNAVAILABLE')
+        let taskPart = null, taskId = null
+        try {
+          const taskResponse = await request(local, `${context.providerId}.tasks`)
+          const taskData = dataOf(taskResponse)
+          const items = Array.isArray(taskData.tasks) ? taskData.tasks : Array.isArray(taskData.items) ? taskData.items : []
+          const task = items.find(row => record(row) && ['daily_signin', 'daily-signin', 'checkin', 'daily_checkin'].includes(String(row.task_code ?? row.taskCode ?? row.code ?? '').toLowerCase()))
+          const rawTaskId = task?.task_id ?? task?.taskId ?? task?.id
+          taskId = typeof rawTaskId === 'string' ? rawTaskId.trim() : rawTaskId
+          if (!(typeof taskId === 'string' && taskId.length > 0 && taskId.length <= 128 || Number.isSafeInteger(taskId))) fail('AUTOCLAW_CHECKIN_TASK_UNAVAILABLE')
+        } catch (error) {
+          if (error.code === 'AUTOCLAW_CANCELLED' || error.code === 'AUTOCLAW_CHECKIN_TASK_UNAVAILABLE') throw error
+          if (error.status === 404) taskPart = { outcome: 'inactive', message: '每日签到任务接口已下线' }
+          else taskPart = { outcome: 'failed', message: `每日签到任务查询失败（${error.code ?? 'UPSTREAM'}）` }
+        }
         current.value.checkins[day] = { idempotencyKey: input.idempotencyKey, phase: 'dispatched', at: now() }
         const pending = await saveState(port, dayKey, current, local.signal)
-        const payload = dataOf(await request(local, `${context.providerId}.checkin`, { body: { task_id: taskId, source_id: PRODUCT } }))
-        const parsed = parseCheckinResult(payload)
+        const cardPart = await cardFlow(local, context.providerId)
+        if (!taskPart && taskId !== null) {
+          try {
+            const payload = dataOf(await request(local, `${context.providerId}.checkin`, { body: { task_id: taskId, source_id: PRODUCT } }))
+            taskPart = parseCheckinResult(payload)
+          } catch (error) {
+            if (error.code === 'AUTOCLAW_CANCELLED') throw error
+            if (error.status === 404) taskPart = { outcome: 'inactive', message: '每日签到任务接口已下线' }
+            else taskPart = { outcome: 'failed', message: `每日签到失败（${error.code ?? 'UPSTREAM'}）` }
+          }
+        }
+        const parsed = taskPart?.outcome === 'unconfirmed' ? taskPart : mergeCheckinResults(taskPart, cardPart)
         const receipt = actionResult(input, context, { ...parsed, day }, parsed.outcome === 'unconfirmed' ? 'AUTOCLAW_ACTION_UNCONFIRMED' : undefined)
-        pending.value.checkins[day] = { idempotencyKey: input.idempotencyKey, phase: parsed.outcome === 'unconfirmed' ? 'unconfirmed' : 'complete', at: now(), result: clone(receipt.result), receipt }
+        pending.value.checkins[day] = { idempotencyKey: input.idempotencyKey, phase: ['unconfirmed', 'failed'].includes(parsed.outcome) ? 'unconfirmed' : 'complete', at: now(), result: clone(receipt.result), receipt }
         await saveState(port, dayKey, pending, local.signal)
         return receipt
       } catch (error) {
@@ -408,10 +565,11 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
 
   function actionResult(input, context, result, code) {
     const unconfirmed = result?.outcome === 'unconfirmed'
-    const resultCode = code ?? (unconfirmed ? 'AUTOCLAW_ACTION_UNCONFIRMED' : undefined)
+    const failed = result?.outcome === 'failed'
+    const resultCode = code ?? (unconfirmed ? 'AUTOCLAW_ACTION_UNCONFIRMED' : failed ? 'AUTOCLAW_CHECKIN_FAILED' : undefined)
     const safeResult = unconfirmed ? { ...result, reconciliationRequired: true } : result
     const value = { requestId: input.requestId, actionId: 'checkin', accountRef: clone(context.accountRef), input: {}, idempotencyKey: input.idempotencyKey, state: resultCode ? 'failed' : 'succeeded', result: safeResult }
-    if (resultCode) value.error = { code: resultCode, message: resultCode, stage: 'checkin', retryable: false }
+    if (resultCode) value.error = { code: resultCode, message: resultCode, stage: 'checkin', retryable: failed && !unconfirmed }
     return value
   }
 
@@ -434,6 +592,8 @@ export function createAutoClawHostServices({ authPorts = {}, state, clock, hash,
         quota: 'AUTOCLAW_QUOTA_EXHAUSTED',
         banned: 'AUTOCLAW_ACCOUNT_BANNED',
         expired: 'AUTOCLAW_AUTH_EXPIRED',
+        too_large: 'AUTOCLAW_REQUEST_TOO_LARGE',
+        refused: 'AUTOCLAW_CHAT_REFUSED',
         error: 'AUTOCLAW_CHAT_HTTP_FAILED',
       }
       const code = publicCodes[failure.kind]

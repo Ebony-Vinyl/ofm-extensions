@@ -32,14 +32,14 @@ const auth = (method, extra = {}) => ({ packageId: ID, providerId: ID, method: {
   assert.ok(fs.existsSync(path.join(root, 'main.mjs')), 'provider implementation must exist')
   const manifest = read('ofm-plugin.json'), build = read('ofm-build.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, ID); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, ID); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const actual = fs.readdirSync(root, { recursive: true }).filter(name => fs.statSync(path.join(root, name)).isFile()).map(name => name.replaceAll('\\', '/')).sort()
   assert.deepEqual([...build.files].sort(), actual); assert.deepEqual(manifest.files, build.files)
   assert.ok(build.files.includes('tests/contract.test.mjs')); assert.deepEqual(build.licenseFiles, ['LICENSE']); assert.deepEqual(build.noticeFiles, ['NOTICE.md'])
 })
 
 test('factory rejects wrong package, version and contract', async () => {
-  const { createPlugin } = await m(), identity = { contract: 'ofm-provider-api/3', packageId: ID, version: '0.1.0' }
+  const { createPlugin } = await m(), identity = { contract: 'ofm-provider-api/3', packageId: ID, version: '0.1.1' }
   for (const extra of [{ packageId: 'other' }, { version: '0.0.0' }, { contract: 'other' }]) await assert.rejects(createPlugin({ ...identity, ...extra }), { code: `${PREFIX}_FACTORY_IDENTITY` })
   for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) {
     const plugin = await createPlugin({ ...identity, contract }); assert.equal(typeof plugin.providers[ID]['request.prepare'], 'function')
@@ -231,6 +231,21 @@ test('Meta device authorization keeps transient outages retryable and rejects ac
   const retry = await host.adapter.step(auth('device', { privateState: start.privateState })); assert.equal(retry.state, 'waiting')
   refused = true; now += 1000
   await assert.rejects(host.adapter.step(auth('device', { privateState: retry.privateState })), { code: 'MUSE_DEVICE_REJECTED' }); await host.close()
+})
+
+test('Meta refresh without a dcaToken fails closed as reauthentication required', async () => {
+  let calls = 0
+  const host = (await h()).createMuseHostServices(ports({ authPorts: { bootstrapJson: async () => { calls++; return { api_key: 'LLM|must-not-be-used' } } } }))
+  for (const credential of [{ secrets: {} }, { secrets: { dcaToken: '' } }, { secrets: { dcaToken: null } }, undefined]) {
+    await assert.rejects(host.adapter.refresh({ accountRef, ...(credential === undefined ? {} : { credential }) }), { code: 'MUSE_REAUTH_REQUIRED' })
+  }
+  assert.equal(calls, 0); await host.close()
+})
+
+test('Meta CR-only SSE frames parse across byte splits without truncation', async () => {
+  const { responseEvents } = await p(), rows = await collect(responseEvents(chunks(success().replaceAll('\n', '\r'), 1), { request: request() }))
+  assert.equal(rows.find(row => row.type === 'text').payload.text, '你好'); assert.equal(rows.at(-1).type, 'finish'); assert.equal(rows.at(-1).reason, 'stop')
+  assert.doesNotThrow(() => validateExecuteSequence(rows))
 })
 
 export { assert, p, h, m, accountRef, credentialRef, call, request, collect, chunks, frame, ports, auth }

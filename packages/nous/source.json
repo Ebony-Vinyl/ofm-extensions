@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-nous-auth",
-    "version": "0.1.4",
+    "version": "0.1.7",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -11,7 +11,7 @@
       "url": "https://github.com/magpie-community/plugins",
       "directory": "packages/nous"
     },
-    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
     "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
   },
   "taskId": "C030",
@@ -22,9 +22,9 @@
     "localFilesSha256": {
       "index.mjs": "cfc24e08ffc6dcfce3ea1df85c36a2e682b57ac475085c5a39d2c4e5bcb66fa9",
       "index.test.mjs": "fdc6a02f61fb125a66ac107a236a4dfd368bc8510a718d2dbabe5ef3ae3b7d3d",
-      "oauth.mjs": "ed686e504da31fcddb325eceffa9c8c593a786781f32f63f552cc6f1af74266c",
+      "oauth.mjs": "40cf0b967fbe6eee80975b9d6ef85f04f3ac44c3ed0d2bc8647b8eb2de3552eb",
       "opencode.mjs": "ba3cc7f65e5f91ffe900f0c8cf346a111ea3f30554bd2d50ce82badc1831380b",
-      "opencode2.mjs": "8d329320b1d5408e08f251b4a6348a7d2a6e3e5d488752ff1ae00cbb4dd41129"
+      "opencode2.mjs": "5bb700f5668aacf71d2959fdfaa7198604cf4e55385c5e4eeb305b6ad923f9fd"
     },
     "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
   },

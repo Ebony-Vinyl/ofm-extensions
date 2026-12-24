@@ -35,6 +35,18 @@ function sourceIdentity(secrets) { return secrets.raccoonSubject ? `subject:${se
 export function createRaccoonHostServices({ configuration = {}, authPorts = {}, state, clock, random, hash } = {}) {
   exact(configuration, ['platform', 'catalogueTtlMs', 'deriveQuotaLimits'])
   const settings = parseConfiguration({ mainOrigin: ORIGIN, approvedOrigins: [ORIGIN], platform: configuration.platform, catalogueTtlMs: configuration.catalogueTtlMs, deriveQuotaLimits: configuration.deriveQuotaLimits }), cache = new Map()
+  // kinds are the spellings of catalog this host has read: "paid" for one that puts "-p" on
+  // its ids, "free" for one that does not. Only once both have been read is a model listed
+  // once, without the suffix; with one kind alone the vendor's own ids say everything
+  // (magpie raccoon 0.1.40).
+  const kinds = new Set()
+  const noteKind = models => { kinds.add((models ?? []).some(m => /-p$/.test(String(m?.id ?? ''))) ? 'paid' : 'free') }
+  // Once both kinds are known, the bare spelling is the one listed; each model still says
+  // the id it was listed by before, so a pick naming it keeps working.
+  const dedupe = models => kinds.size < 2 ? models : models.map(model => {
+    const id = String(model.id ?? ''), bare = id.endsWith('-p') ? id.slice(0, -2) : id
+    return bare === id ? model : { ...copy(model), id: bare, upstreamId: bare, extensions: { ...copy(model.extensions ?? {}), raccoon: { ...copy(model.extensions?.raccoon ?? {}), former: id } } }
+  })
   const requestProfiles = Object.fromEntries(Object.entries(endpointDefinitions).map(([endpointId, definition]) => [endpointId, { origin: ORIGIN, path: definition.path, method: definition.method, ...(definition.fixedHeaders ? { fixedHeaders: copy(definition.fixedHeaders) } : {}), ...(definition.dynamicHeaders ? { dynamicHeaders: copy(definition.dynamicHeaders) } : {}), headers: copy(definition.headers ?? {}), credentialBindings: copy(definition.credentialBindings ?? [binding]), ...(definition.queryKeys.length ? { queryKeys: [...definition.queryKeys] } : {}), ...(definition.bodySchema ? { bodySchema: copy(definition.bodySchema) } : {}) }]))
   const now = typeof clock === 'function' ? clock : typeof clock?.now === 'function' ? () => clock.now() : null
   let closed = false
@@ -164,6 +176,10 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
       if (typeof data.access_token !== 'string' || data.refresh_token !== undefined && typeof data.refresh_token !== 'string') fail('RACCOON_INVALID_CREDENTIAL_RESPONSE')
       const nextRefresh = data.refresh_token?.trim() || secrets.refreshToken
       if (nextRefresh.length > 32768) fail('RACCOON_INVALID_CREDENTIAL_RESPONSE')
+      // A browser sign-in's refresh token is its access token, and Raccoon answers 200 with
+      // that same token and the same end: that is no renewal, so nothing is saved and the
+      // token is used to its end (magpie raccoon 0.1.41).
+      if (data.access_token === secrets.accessToken && nextRefresh === secrets.refreshToken) return context.credential
       return verifiedCredential(data.access_token, nextRefresh, secrets.raccoonSource ?? 'manual', context, undefined, secrets)
     },
   }
@@ -227,12 +243,13 @@ export function createRaccoonHostServices({ configuration = {}, authPorts = {}, 
     async 'models.list'(input, context) {
       exact(input, ['accountRef'], ['accountRef']); scope(input, context)
       const key = JSON.stringify([accountKey(context.accountRef), context.expectedRevision, ORIGIN]), old = cache.get(key)
-      if (old && now() - old.at >= 0 && now() - old.at < settings.catalogueTtlMs) return copy(old.models)
+      if (old && now() - old.at >= 0 && now() - old.at < settings.catalogueTtlMs) return dedupe(old.models)
       const raw = await request(context, 'models'), at = now(), models = modelsFromCatalogue(raw, { accountRef: context.accountRef, fetchedAt: at, origin: `${ORIGIN}/api/web/llm/v2` })
+      noteKind(models)
       open(context.signal)
       if (cache.size >= 256) cache.delete(cache.keys().next().value)
       cache.set(key, { models: copy(models), at })
-      return models
+      return dedupe(models)
     },
     async 'models.refresh'(input, context) { exact(input, ['accountRef'], ['accountRef']); scope(input, context); cache.delete(JSON.stringify([accountKey(context.accountRef), context.expectedRevision, ORIGIN])); return readMethods['models.list'](input, context) },
     async 'usage.read'(input, context) {

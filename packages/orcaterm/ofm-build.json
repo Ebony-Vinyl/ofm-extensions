@@ -5,6 +5,7 @@
     "ofm-build.json",
     "main.mjs",
     "protocol.mjs",
+    "tools.mjs",
     "host.mjs",
     "source.json",
     "LICENSE",

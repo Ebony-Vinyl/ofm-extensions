@@ -33,7 +33,7 @@
     "modelEvidence": "12 seeds in upstream models.mjs; live /v1/models is authoritative for account entitlement. Published seed capacities are source facts, not OFM live measurements. Unknown models retain null limits. GLM and Gemini output caps follow upstream index.mjs observations.",
     "quotaMultiplierEvidence": "Upstream rates.mjs cites https://open-design.ai/zh/model-credits/ as read 2026-11-06. Multipliers are not token prices; pricing remains null.",
     "credentialPolicy": "Endpoint-specific host bindings: Bearer runtimeKey for chat/responses/models, x-api-key runtimeKey for messages, Bearer controlKey for workspace/billing, deviceSecret body binding for private login polling. No secret is inserted by prepareRequest.",
-    "hostFactory": "createOpenDesignHostServices({authPorts:{bootstrapJson,withCredential},hostname?,configuration?:{deviceHost},clock?}); device login requires a hostname port or an explicit deviceHost", 
+    "hostFactory": "createOpenDesignHostServices({authPorts:{bootstrapJson,withCredential},hostname?,configuration?:{deviceHost},clock?}); device login requires a hostname port or an explicit deviceHost",
     "registrationFactory": "createOpenDesignProviderRegistration({artifactDigest,...ports})",
     "hostReadMethods": ["models.list", "models.refresh", "usage.read"],
     "streaming": "Incremental bounded UTF-8 SSE parsing; text/reasoning/token usage; AMR plain-thinking block normalization preserves genuine redacted blocks and signatures; cancellation races pending reads and closes the iterator."
@@ -43,6 +43,17 @@
     "productionRegistration": "NOT_RUN",
     "defaultBundle": "NOT_RUN",
     "fixtures": "Run tests/contract.test.mjs and the five BRIEF commands; fixture results do not establish live availability."
+  },
+  "portedThrough": {
+    "version": "0.1.37",
+    "commits": [
+      "1b259c03 0.1.30: refresh the plan credit multipliers (#2700)",
+      "3bbcf25d 0.1.31: rate the 1214 eco id at 0.27x (#2754)",
+      "9b1ae258 0.1.35: Kimi K3.2 Flash counts at 0.75x (#2856)",
+      "84538d7f 0.1.36: DeepSeek V4.1 Flash and Eco can turn thinking off (#2858)",
+      "40d29457 0.1.37: DeepSeek V4.1 Flash Eco 1214 takes images"
+    ],
+    "portedAt": "2026-12-24"
   },
   "gaps": [
     "No authorized upstream credentials were supplied. Device authorization, actual account entitlements, billing values, model identity/capacity and live requests are NOT_RUN.",

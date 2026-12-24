@@ -269,6 +269,7 @@ test('models, usage and check-in use account-scoped transport/state', async t =>
     if (endpointId.endsWith('.wallets')) return { code: 0, data: { total_balance: 42, wallets: [] } }
     if (endpointId.endsWith('.ledger')) return { code: 0, data: { items: [{ wallet_scope: 'campaign', mutation_type: 'credit', wallet_id: 'campaign-1', amount: 10 }] } }
     if (endpointId.endsWith('.profile')) return { code: 0, data: { user_id: 'u-1' } }
+    if (endpointId.endsWith('.checkin-card')) return { code: 0, data: { biz_date: '2026-11-28', card_visible: false, claim_status: 'unclaimed' } }
     if (endpointId.endsWith('.tasks')) { task++; return { code: 0, data: { tasks: [{ task_code: 'daily_signin', task_id: 'task-1' }] } } }
     if (endpointId.endsWith('.checkin')) { checkin++; assert.deepEqual(plan.body, { task_id: 'task-1', source_id: 'autoclaw' }); return { code: 0, data: { success: true, reward_points: 20, continuous_days: 2 } } }
     throw new Error(`unexpected endpoint ${endpointId}`)
@@ -292,6 +293,7 @@ test('an unconfirmed check-in stays failed and consistent across first response 
   const context = baseContext(accountRef, { async requestJson(plan) {
     assert.equal(Object.hasOwn(plan, 'extensions'), false)
     const endpointId = endpointForRequest(plan)
+    if (endpointId.endsWith('.checkin-card')) return { code: 0, data: { biz_date: '2026-11-28', card_visible: false, claim_status: 'unclaimed' } }
     if (endpointId.endsWith('.tasks')) { tasks++; return { code: 0, data: { tasks: [{ task_code: 'daily_signin', task_id: 'task-1' }] } } }
     if (endpointId.endsWith('.checkin')) { checkin++; assert.deepEqual(plan.body, { task_id: 'task-1', source_id: 'autoclaw' }); return { code: 0, data: { success: false, message: 'not confirmed' } } }
     throw new Error(`unexpected endpoint ${endpointId}`)
@@ -322,6 +324,7 @@ test('check-in preserves numeric upstream task IDs', async t => {
   t.after(() => services.close())
   const context = baseContext(accountRef, { async requestJson(plan) {
     const endpointId = endpointForRequest(plan)
+    if (endpointId.endsWith('.checkin-card')) return { code: 0, data: { biz_date: '2026-11-28', card_visible: false, claim_status: 'unclaimed' } }
     if (endpointId.endsWith('.tasks')) return { code: 0, data: { tasks: [{ task_code: 'daily_signin', task_id: 42 }] } }
     if (endpointId.endsWith('.checkin')) { submittedTaskId = plan.body.task_id; return { code: 0, data: { success: true } } }
     throw new Error(`unexpected endpoint ${endpointId}`)
@@ -337,6 +340,7 @@ test('invalid check-in task IDs do not dispatch and can retry with the same idem
   t.after(() => services.close())
   const context = baseContext(accountRef, { async requestJson(plan) {
     const endpointId = endpointForRequest(plan)
+    if (endpointId.endsWith('.checkin-card')) return { code: 0, data: { biz_date: '2026-11-28', card_visible: false, claim_status: 'unclaimed' } }
     if (endpointId.endsWith('.tasks')) {
       taskCalls++
       if (taskCalls === 1) return { code: 0, data: { tasks: [{ task_code: 'daily_signin' }] } }
@@ -361,4 +365,110 @@ test('invalid check-in task IDs do not dispatch and can retry with the same idem
   assert.equal(taskCalls, 3)
   assert.equal(checkinCalls, 1)
   assert.equal(submittedTaskId, 'retry-task')
+})
+
+test('card, expiring and wallet fallback routes are pinned and signed with 2.6 headers', async t => {
+  assert.equal(REQUEST_PROFILES['autoclaw-cn.checkin-card'].origin, 'https://autoglm-acceleration-api.zhipuai.cn')
+  assert.equal(REQUEST_PROFILES['autoclaw-cn.checkin-card-fallback'].origin, 'https://autoglm-api.zhipuai.cn')
+  assert.equal(REQUEST_PROFILES['autoclaw.expiring'].credentialBinding, 'rest')
+  assert.equal(REQUEST_PROFILES['autoclaw-cn.wallets-fallback'].origin, 'https://autoglm-api.zhipuai.cn')
+  const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(2), hash: value => createHash('md5').update(value).digest('hex') })
+  t.after(() => services.close())
+  const cn = services.signers['autoclaw-checkin-v1']({ url: 'https://autoglm-acceleration-api.zhipuai.cn/asset-operation/api/v1/checkin/card', method: 'GET', headers: {} }, { providerId: 'autoclaw-cn' })
+  const intl = services.signers['autoclaw-checkin-v1']({ url: 'https://autoglm-api.autoglm.ai/asset-operation/api/v1/checkin/card', method: 'GET', headers: {} }, { providerId: 'autoclaw' })
+  assert.equal(cn.headers['x-version'], '2.6.0'); assert.equal(intl.headers['x-version'], '2.6.1'); assert.equal(cn.headers['x-channel'], 'official')
+  assert.match(cn.headers['x-request-id'], /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); assert.match(cn.headers['x-auth-sign'], /^[a-f0-9]{32}$/)
+})
+
+test('usage falls back to v1 wallet instances and applies server expiring batches', async t => {
+  const sec = Math.floor(now / 1000)
+  const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(3), hash: value => createHash('md5').update(value).digest('hex') })
+  t.after(() => services.close())
+  const transport = { async requestJson(plan) {
+    const endpointId = endpointForRequest(plan)
+    if (endpointId.endsWith('.wallets')) return { code: 0, data: { total_balance: null, wallets: [{ public_wallet_type: 'campaign', balance: 5 }] } }
+    if (endpointId.endsWith('.wallet-instances')) return { code: 0, data: { total_balance: '640' } }
+    if (endpointId.endsWith('.ledger')) return { code: 0, data: { items: [{ wallet_scope: 'campaign', mutation_type: 'credit', wallet_id: 'c1', amount: 10 }] } }
+    if (endpointId.endsWith('.profile')) return { code: 0, data: { user_id: 'u-1' } }
+    if (endpointId.endsWith('.expiring')) return { code: 0, data: { summary: { nearest_expires_at: sec + 100 }, instances: [
+      { wallet_id: 'a', balance: 23, effective_at: sec - 100, expires_at: sec + 100 },
+      { wallet_id: 'b', balance: 47, effective_at: sec - 100, expires_at: sec + 200 },
+    ] } }
+    throw new Error(`unexpected endpoint ${endpointId}`)
+  } }
+  const usage = await services.services.read.methods['usage.read']({ accountRef }, baseContext(accountRef, transport, memoryState()))
+  assert.equal(usage.credits, 640); assert.equal(usage.windows.find(w => w.id === 'credits').endsAt, (sec + 100) * 1000)
+  assert.equal(usage.extensions.autoclaw.expiringCredits, 23); assert.equal(usage.extensions.autoclaw.expiringAt, (sec + 100) * 1000)
+})
+
+test('usage reports a refused wallet sign-in as unknown without throwing or inventing zero', async t => {
+  const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(4), hash: value => createHash('md5').update(value).digest('hex') })
+  t.after(() => services.close())
+  const transport = { async requestJson(plan) {
+    const endpointId = endpointForRequest(plan)
+    if (endpointId.includes('.wallets') || endpointId.includes('.wallet-instances') || endpointId.includes('.expiring')) return { code: 410000, msg: 'Please log in to continue.' }
+    if (endpointId.endsWith('.ledger')) return { code: 0, data: { items: [] } }
+    if (endpointId.endsWith('.profile')) return { code: 0, data: { user_id: 'u-1' } }
+    throw new Error(`unexpected endpoint ${endpointId}`)
+  } }
+  const usage = await services.services.read.methods['usage.read']({ accountRef }, baseContext(accountRef, transport, memoryState()))
+  assert.equal(usage.state, 'unknown'); assert.equal(usage.credits, null); assert.equal(usage.extensions.autoclaw.walletError, 'AUTOCLAW_AUTH_EXPIRED')
+})
+
+test('check-in claims the streak card, sums both rewards and sends a UUID client_request_id', async t => {
+  const state = memoryState(), seen = []
+  const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(5), hash: value => createHash('md5').update(value).digest('hex'), state })
+  t.after(() => services.close())
+  const transport = { async requestJson(plan) {
+    seen.push(plan); const endpointId = endpointForRequest(plan)
+    if (endpointId.endsWith('.tasks')) return { code: 0, data: { tasks: [{ task_code: 'daily_signin', task_id: 'task-1' }] } }
+    if (endpointId.endsWith('.checkin-card')) return { code: 0, data: { biz_date: '2026-11-28', card_visible: true, claim_status: 'unclaimed', daily: { streak: { current_streak_days: 1, projected_current_streak_days: 2 } } } }
+    if (endpointId.endsWith('.checkin-claim')) { assert.match(plan.body.client_request_id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); return { code: 0, data: { result: 'success', claimed_amount: 300, streak: { current_streak_days: 2 }, items: [{ replayed: false }] } } }
+    if (endpointId.endsWith('.checkin')) return { code: 0, data: { success: true, reward_points: 400, continuous_days: 2 } }
+    throw new Error(`unexpected endpoint ${endpointId}`)
+  } }
+  const action = await services.services.actions.invoke({ requestId: 'action-both', actionId: 'checkin', accountRef, input: {}, idempotencyKey: 'both-1' }, baseContext(accountRef, transport, state))
+  assert.equal(action.state, 'succeeded'); assert.equal(action.result.outcome, 'claimed'); assert.equal(action.result.credit, 700); assert.equal(action.result.streak, 2); assert.match(action.result.message, /\+300/)
+  assert.ok(seen.some(plan => plan.url.endsWith('/asset-operation/api/v1/checkin/claim') && plan.method === 'POST'))
+})
+
+test('retired task route plus already-claimed card is a completed check-in and 650304 re-reads the card', async t => {
+  for (const mode of ['claimed', 'replay']) {
+    const state = memoryState(); let cardReads = 0
+    const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(6), hash: value => createHash('md5').update(value).digest('hex'), state })
+    t.after(() => services.close())
+    const transport = { async requestJson(plan) {
+      const endpointId = endpointForRequest(plan)
+      if (endpointId.endsWith('.tasks')) return { status: 404 }
+      if (endpointId.endsWith('.checkin-card')) { cardReads++; return mode === 'claimed' || cardReads > 1 ? { code: 0, data: { biz_date: '2026-11-28', claim_status: 'claimed', claimed_amount: 1100 } } : { code: 0, data: { biz_date: '2026-11-28', card_visible: true, claim_status: 'unclaimed' } } }
+      if (endpointId.endsWith('.checkin-claim')) return { code: 650304, msg: 'already claimed' }
+      throw new Error(`unexpected endpoint ${endpointId}`)
+    } }
+    const action = await services.services.actions.invoke({ requestId: 'action-card-' + mode, actionId: 'checkin', accountRef, input: {}, idempotencyKey: 'card-' + mode }, baseContext(accountRef, transport, state))
+    assert.equal(action.state, 'succeeded'); assert.equal(action.result.outcome, 'done'); assert.equal(action.result.credit, 1100); assert.equal(cardReads, mode === 'claimed' ? 1 : 2)
+  }
+})
+
+test('partial card reward makes the combined check-in failed and retryable', async t => {
+  const state = memoryState()
+  const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(7), hash: value => createHash('md5').update(value).digest('hex'), state })
+  t.after(() => services.close())
+  const transport = { async requestJson(plan) {
+    const endpointId = endpointForRequest(plan)
+    if (endpointId.endsWith('.tasks')) return { code: 0, data: { tasks: [{ task_code: 'daily_signin', task_id: 'task-1' }] } }
+    if (endpointId.endsWith('.checkin-card')) return { code: 0, data: { biz_date: '2026-11-28', card_visible: true, claim_status: 'unclaimed' } }
+    if (endpointId.endsWith('.checkin-claim')) return { code: 0, data: { result: 'partial_success', claimed_amount: 100, items: [] } }
+    if (endpointId.endsWith('.checkin')) return { code: 0, data: { success: true, reward_points: 400 } }
+    throw new Error(`unexpected endpoint ${endpointId}`)
+  } }
+  const action = await services.services.actions.invoke({ requestId: 'action-partial', actionId: 'checkin', accountRef, input: {}, idempotencyKey: 'partial-1' }, baseContext(accountRef, transport, state))
+  assert.equal(action.state, 'failed'); assert.equal(action.error.code, 'AUTOCLAW_CHECKIN_FAILED'); assert.equal(action.error.retryable, true); assert.equal(action.result.outcome, 'failed'); assert.equal(action.result.credit, 500)
+})
+
+test('chat HTTP failure classifier separates 406 refusal and 413 size without learning a cap', async t => {
+  const services = createAutoClawHostServices({ clock: () => now, random: n => new Uint8Array(n).fill(8), hash: value => createHash('md5').update(value).digest('hex') })
+  t.after(() => services.close())
+  assert.deepEqual(services.onHttpFailure({ endpointId: 'autoclaw.chat', status: 406, diagnostic: {} }), { code: 'AUTOCLAW_CHAT_REFUSED', status: 406, kind: 'refused', retryable: false })
+  assert.deepEqual(services.onHttpFailure({ endpointId: 'autoclaw.chat', status: 413, diagnostic: {} }), { code: 'AUTOCLAW_REQUEST_TOO_LARGE', status: 413, kind: 'too_large', retryable: false })
+  assert.deepEqual(services.onHttpFailure({ endpointId: 'autoclaw.chat', status: 401, diagnostic: { code: 410000 } }), { code: 'AUTOCLAW_AUTH_EXPIRED', status: 401, kind: 'expired', retryable: false })
 })

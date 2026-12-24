@@ -1,0 +1,26 @@
+{
+  "contract": "ofm-trusted-host-services/1",
+  "module": "host.mjs",
+  "factory": "createAgyCliHostServices",
+  "providerIds": [
+    "agy-cli"
+  ],
+  "requiredPorts": [
+    "processPorts.open",
+    "authPorts.withCredential",
+    "authPorts.refreshAccount"
+  ],
+  "importPorts": [
+    "authPorts.atomcodeCli.readSelected"
+  ],
+  "execution": "host.services.execute(RequestEnvelope, serviceContext) -> AsyncIterable<ExecuteEvent>",
+  "processProfiles": [
+    "agy/acp",
+    "agy/login",
+    "agy/usage"
+  ],
+  "acceptance": {
+    "helper": "NOT_READY",
+    "realUpstream": "NOT_RUN"
+  }
+}

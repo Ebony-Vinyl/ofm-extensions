@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { createPlugin } from '../main.mjs'
 import { createWarpHostServices } from '../host.mjs'
-import { ID, VERSION, FIREBASE_KEY, prepareRequest } from '../protocol.mjs'
+import { ID, VERSION, FIREBASE_KEY, prepareRequest, usageOf } from '../protocol.mjs'
 import { PB, structPB, fields, byNum } from '../wire.mjs'
 
 let assertionCalls = 0
@@ -69,7 +69,7 @@ function harness(t) {
 
 test('manifest satisfies ManifestV3 and the exact package identity', () => {
   contract('ManifestV3', manifest)
-  assert.equal(manifest.id, 'warp'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, 'warp'); assert.equal(manifest.version, '0.1.5'); assert.equal(manifest.kind, 'provider')
   assert.equal(ID, manifest.id); assert.equal(VERSION, manifest.version)
 })
 test('createPlugin registers exactly the manifest providers', async () => {
@@ -175,4 +175,88 @@ test('missing lazy credential, auth transport and streaming ports fail with expl
   await assert.rejects(host.adapter.begin({ method: { id: 'refresh-token' }, input: { refreshToken: 'fixture-refresh' }, transactionId: 'fixture-transaction', nonce: 'fixture-nonce-123456', signal }), { code: 'WARP_TOKEN_SERVICE_UNAVAILABLE' })
   const h = harness(t), events = await h.collect(request(), { transport: {} })
   assert.equal(events.at(-1).error.code, 'WARP_STREAM_PORT_REQUIRED')
+})
+
+test('usageOf marks a successful account read renewed (#2156)', () => {
+  const snapshot = usageOf(usage, accountRef, 1000)
+  assert.equal(snapshot.extensions.signIn, 'renewed')
+  assert.equal(snapshot.windows[0].remaining, 100)
+})
+
+test('usage host reports renewed on success, expired on GraphQL 401 and kept on other failures (#2749)', async t => {
+  let mode = 'ok'
+  const credential = { secrets: { accessToken: jwt(), refreshToken: 'fixture-refresh', uid: 'uid' }, expiresAt: 3601000 }
+  const host = createWarpHostServices({ clock: () => 1000, authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(credential) }) },
+    async bootstrapJson(plan) {
+      if (plan.endpointId !== 'warp.usage') throw new Error('Unexpected ' + plan.endpointId)
+      if (mode === '401') throw Object.assign(new Error('unauthorized'), { status: 401 })
+      if (mode === '503') throw Object.assign(new Error('busy'), { status: 503 })
+      return structuredClone(usage)
+    },
+  } }); t.after(() => host.close())
+  const context = { ...callContext, transport: {} }
+  const clean = await host.services.read.methods['usage.read']({}, context)
+  contract('UsageSnapshot', clean); assert.equal(clean.extensions.signIn, 'renewed')
+  mode = '401'; const expired = await host.services.read.methods['usage.read']({}, context)
+  contract('UsageSnapshot', expired); assert.equal(expired.state, 'error'); assert.equal(expired.extensions.signIn, 'expired'); assert.equal(expired.error.code, 'WARP_AUTH_EXPIRED'); assert.equal(expired.error.details.status, 401); assert.equal(expired.error.details.signIn, 'expired')
+  mode = '503'; const failed = await host.services.read.methods['usage.read']({}, context)
+  contract('UsageSnapshot', failed); assert.equal(failed.state, 'error'); assert.equal(failed.extensions.signIn, 'kept'); assert.equal(failed.error.retryable, true)
+})
+
+test('a refresh token spent by another process adopts the newer saved pair instead of signing out (#1909)', async t => {
+  let stored = { secrets: { accessToken: 'old-access', refreshToken: 'spent-refresh', uid: 'uid' }, expiresAt: 2000 }
+  let exchanges = 0
+  const host = createWarpHostServices({ clock: () => 1000, settleMs: [1, 1, 1], authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(stored) }) },
+    async bootstrapJson(plan) {
+      if (plan.endpointId === 'warp.refresh' || plan.endpointId === 'warp.proxy') {
+        exchanges++
+        if (exchanges === 1) {
+          setTimeout(() => { stored = { secrets: { accessToken: jwt(), refreshToken: 'theirs-refresh', uid: 'uid' }, expiresAt: 90000000 } }, 1)
+          return { status: 400, body: { error: { message: 'INVALID_REFRESH_TOKEN' } } }
+        }
+        return { status: 200, body: { id_token: jwt(), refresh_token: 'next-refresh', expires_in: '3600' } }
+      }
+      if (plan.endpointId === 'warp.models') return structuredClone(metadata)
+      throw new Error('Unexpected ' + plan.endpointId)
+    },
+  } }); t.after(() => host.close())
+  const next = await host.adapter.refresh({ credential: { secrets: { accessToken: 'old-access', refreshToken: 'spent-refresh', uid: 'uid' }, expiresAt: 2000 }, accountRef, signal })
+  assert.equal(next.credential.secrets.refreshToken, 'theirs-refresh'); assert.equal(exchanges, 1)
+})
+
+test('a refresh token turned away while the store still holds it is a sign-out (#1909)', async t => {
+  const stored = { secrets: { accessToken: 'old-access', refreshToken: 'spent-refresh', uid: 'uid' }, expiresAt: 2000 }
+  const host = createWarpHostServices({ clock: () => 1000, settleMs: [1, 1], authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(stored) }) },
+    async bootstrapJson() { return { status: 400, body: { error: { message: 'INVALID_REFRESH_TOKEN' } } } },
+  } }); t.after(() => host.close())
+  await assert.rejects(host.adapter.refresh({ credential: structuredClone(stored), accountRef, signal }), { code: 'WARP_REAUTH_REQUIRED', status: 401 })
+})
+
+test('concurrent beforeRequest calls share one account renewal (#2156)', async t => {
+  let renewals = 0
+  const host = createWarpHostServices({ clock: () => 1000, authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: { secrets: { accessToken: 'expired-access', refreshToken: 'r', uid: 'uid' }, expiresAt: 1000 } }) },
+    async refreshAccount() { renewals++; await new Promise(resolve => setTimeout(resolve, 5)); return { revision: 2 } },
+  } }); t.after(() => host.close())
+  await Promise.all([host.beforeRequest({}, callContext), host.beforeRequest({}, callContext)])
+  assert.equal(renewals, 1)
+})
+
+test('a 401 model read keeps the sign-in expired and never serves the stale catalog (#2749)', async t => {
+  let fail = false
+  const credential = { secrets: { accessToken: jwt(), refreshToken: 'fixture-refresh', uid: 'uid' }, expiresAt: 3601000 }
+  const host = createWarpHostServices({ clock: () => 1000, authPorts: {
+    async withCredential(ref, operation) { return operation({ credential: structuredClone(credential) }) },
+    async bootstrapJson(plan) {
+      if (plan.endpointId === 'warp.models') { if (fail) throw Object.assign(new Error('unauthorized'), { status: 401 }); return structuredClone(metadata) }
+      throw new Error('Unexpected ' + plan.endpointId)
+    },
+  } }); t.after(() => host.close())
+  const context = { ...callContext, transport: {} }
+  const rows = await host.services.read.methods['models.list']({}, context); assert.equal(rows.length, 2)
+  fail = true
+  await assert.rejects(host.services.read.methods['models.refresh']({}, context), error => error.status === 401 && error.signIn === 'expired')
 })

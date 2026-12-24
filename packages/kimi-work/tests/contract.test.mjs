@@ -9,7 +9,7 @@ import { ID, VERSION, prepareRequest } from '../protocol.mjs'
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'kimi-work', providerId: 'kimi-work', accountId: 'fixture' }
 const credentialRef = { id: 'fixture-credential', revision: 1 }
-const identity = { contract: 'ofm-native-mechanism/1', packageId: 'kimi-work', version: '0.1.0' }
+const identity = { contract: 'ofm-native-mechanism/1', packageId: 'kimi-work', version: VERSION }
 const context = () => ({ accountRef, credentialRef, expectedRevision: 1, signal: new AbortController().signal })
 const request = (input = {}) => ({ requestId: 'fixture-request', kind: 'chat', modelId: 'kimi-work/work-live', accountRef, input: { messages: [{ role: 'user', content: 'hello' }], ...input }, extensions: { ofmCredentialRef: credentialRef } })
 const gateway = { data: [{ id: 'work-live', context_length: 32000, max_output_tokens: 4000 }] }
@@ -19,7 +19,7 @@ const selectedSource = { credentials: { kimiCode: { baseUrl: 'https://agent-gw.k
 
 test('Kimi Work manifest satisfies ManifestV3 and the fixed package identity', () => {
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['kimi-work', '0.1.0', 'provider'])
+  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['kimi-work', VERSION, 'provider'])
   assert.deepEqual([ID, VERSION], [manifest.id, manifest.version])
 })
 

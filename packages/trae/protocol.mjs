@@ -1,4 +1,4 @@
-export const VERSION = '0.1.2'
+export const VERSION = '0.1.3'
 export const FUNCTIONS = [
   'solo_agent', 'solo_work_lite', 'solo_agent_remote', 'solo_work_remote', 'solo_agent_lite',
   'chat_v3', 'builder_v3', 'solo_coder', 'solo_design_lite', 'solo_design_remote',
@@ -13,6 +13,7 @@ export const APP_HEADERS = { 'content-type': 'application/json', 'x-app-id': '6e
 export function fail(code) { throw Object.assign(new Error(code), { code }) }
 const clone = v => structuredClone(v)
 const finite = v => v !== null && v !== '' && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null
+const round2 = n => Math.round(n * 100) / 100
 export const when = value => { if (typeof value === 'string' && /[-T:]/.test(value)) { const time = Date.parse(value); return Number.isFinite(time) ? time : null } const n = finite(value); return n === null || n <= 0 ? null : n < 1e12 ? Math.round(n * 1000) : Math.round(n) }
 export const unwrap = value => value?.Result ?? value?.result ?? value?.data ?? value
 const successCode = code => code === undefined || code === null || [0, '0', '', 'Success'].includes(code)
@@ -33,7 +34,13 @@ export function upstreamFailure(value, { status, stage = 'request' } = {}) {
   }
   const safeCode = typeof original === 'number' && Number.isSafeInteger(original) || typeof original === 'string' && /^\d{1,10}$/.test(original)
   const [code, message] = failures[known] ?? (status === 429 ? ['TRAE_RATE_LIMIT', 'Trae 请求频率受限，请稍后重试。'] : [safeCode ? `TRAE_UPSTREAM_${original}` : 'TRAE_UPSTREAM', 'Trae 上游拒绝了请求，请检查渠道状态。'])
-  return { code, message, stage, retryable: known === 4011 || !failures[known] && (status === 429 || status >= 500), details: { ...(Number.isInteger(status) ? { status } : {}), ...(safeCode ? { upstreamCode: original } : {}) } }
+  // 4008, 1005 and 4011 are Trae's "refused for now" answers: 4008 is the quota used up,
+  // 1005 a plan's refusal and 4011 worded as a rate limit. Both realms answer all three,
+  // and Trae CN's 4011 went out as a 502 before (magpie trae 0.2.66). The body's HTTP
+  // status is 200 on these, so the refusal carries its own 429 for the client.
+  const refused = [4008, 1005, 4011].includes(known)
+  const httpFailure = Number.isInteger(status) && status >= 400 && status <= 599
+  return { code, message, stage, retryable: known === 4011 || !failures[known] && (status === 429 || status >= 500), details: { ...(refused ? { status: 429 } : httpFailure ? { status } : {}), ...(safeCode ? { upstreamCode: original } : {}) } }
 }
 export function failUpstream(value, options) { const error = upstreamFailure(value, options); throw Object.assign(new Error(error.message), error) }
 export function assertUpstream(value) { if (!successCode(upstreamCode(value))) failUpstream(value); return unwrap(value) }
@@ -54,7 +61,7 @@ export function descriptor(id) {
   const site = SITES[id]
   const methods = ['browser', 'enterprise-browser', 'import'].map(kind => ({ id: `${id}-${kind}`, label: kind === 'import' ? 'Import explicitly supplied Trae session' : `${site.name} ${kind === 'browser' ? 'personal' : 'enterprise'} browser sign-in`, kind: kind === 'import' ? 'manual' : 'browser', resumable: false, expiresInMs: 600000,
     inputSchema: kind === 'import' ? { type: 'object', properties: { token: { type: 'string' }, refreshToken: { type: 'string' }, userId: { type: 'string' }, region: { type: 'string', enum: ['CN', 'SG', 'US'] }, enterprise: { type: 'boolean' } }, required: ['token', 'refreshToken', 'userId'], additionalProperties: false } : { type: 'object', properties: {}, additionalProperties: false } }))
-  return { id, name: site.name, regions: id === 'trae-cn' ? ['CN'] : ['SG', 'US'], plans: ['Free', 'Pro', 'Enterprise'], operationKinds: ['chat'], authMethods: methods, actions: id === 'trae-cn' ? [checkin] : [], evidence: { version: '0.2.60', source: 'npm:@magpie-community/opencode-trae-auth@0.2.60', verifiedAt: null } }
+  return { id, name: site.name, regions: id === 'trae-cn' ? ['CN'] : ['SG', 'US'], plans: ['Free', 'Pro', 'Enterprise'], operationKinds: ['chat'], authMethods: methods, actions: id === 'trae-cn' ? [checkin] : [], evidence: { version: '0.2.93', source: 'npm:@magpie-community/opencode-trae-auth@0.2.93', verifiedAt: null } }
 }
 export function parseModels(answer, accountRef, origins, now, { traeMaxContext = false } = {}) {
   const body = assertUpstream(answer), groups = body?.function_configs
@@ -124,7 +131,7 @@ export function parseModels(answer, accountRef, origins, now, { traeMaxContext =
       : tokens(detail.max_tokens)
     return { id, name: model.display_config?.display_name ?? model.display_name ?? model.config_name, providerId: accountRef.providerId, accountRef: clone(accountRef), upstreamId: model.config_name,
       wire: 'trae-solo/1', operationKinds: ['chat'], region: origins.region, contextWindow: policy.contextWindow, maxOutput: resolvedMaxOutput, inputModalities: (model.multimodal ?? model.display_config?.multimodal) === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true,
-      source: { version: '0.2.60', source: `${origins.api}${PATHS.models}`, verifiedAt: now }, extensions: { apiOrigin: origins.api, functionName, configName: model.config_name, modelName: detail.model_name ?? '', configSource: Number(model.config_source) || 1, provider: model.provider ?? detail.provider ?? '', maxOutput: resolvedMaxOutput, ...metadata, ...policy, maxContextWindow: metadata.contextWindowTokens.max, ...(maxRoute === undefined ? {} : { maxModeFunctionName: maxRoute.row.functionName, maxModeModelName: maxDetail?.model_name ?? '', maxModeConfigName: maxModel?.config_name ?? model.config_name }), multimodal: (model.multimodal ?? model.display_config?.multimodal) === true, enterprise, reasoning: model.reasoning_effort_config ?? null } }
+      source: { version: '0.2.93', source: `${origins.api}${PATHS.models}`, verifiedAt: now }, extensions: { apiOrigin: origins.api, functionName, configName: model.config_name, modelName: detail.model_name ?? '', configSource: Number(model.config_source) || 1, provider: model.provider ?? detail.provider ?? '', maxOutput: resolvedMaxOutput, ...metadata, ...policy, maxContextWindow: metadata.contextWindowTokens.max, ...(maxRoute === undefined ? {} : { maxModeFunctionName: maxRoute.row.functionName, maxModeModelName: maxDetail?.model_name ?? '', maxModeConfigName: maxModel?.config_name ?? model.config_name }), multimodal: (model.multimodal ?? model.display_config?.multimodal) === true, enterprise, reasoning: model.reasoning_effort_config ?? null } }
   })
 }
 
@@ -154,6 +161,10 @@ export function soloBody(input, { modelId, sessionId, requestId, metadata = {}, 
   const selectedConfigName = maxMode ? metadata.maxModeConfigName ?? metadata.configName : metadata.configName
   const selectedModelName = maxMode ? metadata.maxModeModelName ?? metadata.modelName : metadata.modelName
   const body = { messages, function: FUNCTIONS.includes(selectedFunction) ? selectedFunction : 'chat_v3', config_name: selectedConfigName ?? name, model: selectedConfigName ?? name, stream: true, session_id: sessionId, request_id: requestId }
+  // The IDE's own client sends conversation_id with every llm_utils_chat call; it is the
+  // conversation session_id already names, so Trae books one conversation and not two
+  // (magpie trae 0.2.81).
+  body.conversation_id = sessionId
   if (selectedModelName) body.model_name = selectedModelName
   const max = finite(input.max_completion_tokens ?? input.max_tokens), most = finite(metadata.maxOutput)
   if ((max ?? most) > 0) body.max_tokens = most > 0 && max > 0 ? Math.min(max, most) : max ?? most
@@ -195,12 +206,27 @@ export function usageFromPages(accountRef, origins, pages, now) {
     const data = assertUpstream(pages.usage), packs = data?.user_entitlement_pack_list
     if (Array.isArray(packs) && packs.length) {
       const cn = accountRef.providerId === 'trae-cn'
-      const measures = packs.map(p => { const q = p.entitlement_base_info?.quota ?? {}, u = p.usage ?? {}; const limit = cn ? finite(q.credits_limit) : finite(q.basic_usage_limit) === null ? null : finite(q.basic_usage_limit) + (finite(q.bonus_usage_limit) ?? 0); const used = cn ? finite(u.credits_amount) : finite(u.basic_usage_amount) === null ? null : finite(u.basic_usage_amount) + (finite(u.bonus_usage_amount) ?? 0); return { limit, used, end: when(p.entitlement_base_info?.end_time) } })
+      const measures = packs.map(p => { const base = p.entitlement_base_info ?? {}, q = base.quota ?? {}, u = p.usage ?? {}; const limit = cn ? finite(q.credits_limit) : finite(q.basic_usage_limit) === null ? null : finite(q.basic_usage_limit) + (finite(q.bonus_usage_limit) ?? 0); const used = cn ? finite(u.credits_amount) : finite(u.basic_usage_amount) === null ? null : finite(u.basic_usage_amount) + (finite(u.bonus_usage_amount) ?? 0); const left = limit === null || limit < 0 || used === null ? null : Math.max(0, limit - used); return { limit, used, left, end: when(base.end_time ?? base.expire_time ?? p.end_time), charge: finite(base.charge_amount), product: finite(base.product_type) } })
       const knownLimit = measures.every(m => m.limit !== null), knownUsed = measures.every(m => m.used !== null), unlimited = measures.some(m => m.limit < 0)
       const limit = knownLimit && !unlimited ? measures.reduce((a, m) => a + m.limit, 0) : null, used = knownUsed ? measures.reduce((a, m) => a + m.used, 0) : null
+      // A pack that is spent or already past its end names no reset: only a pack that still
+      // has credits and has not ended decides when the window turns over (magpie trae 0.2.91).
+      const live = measures.filter(m => m.left !== null && m.left > 0 && !(m.end && m.end <= now))
+      const dated = live.filter(m => m.end && m.end > now).sort((a, b) => a.end - b.end)
+      const resetsAt = dated[0]?.end ?? null, lapsing = dated.filter(m => m.end === resetsAt).reduce((a, m) => a + m.left, 0)
+      const outlasts = Math.max(0, Math.min(live.reduce((a, m) => a + (m.end && m.end > now ? m.left : 0), 0) - lapsing, (limit ?? 0) - (used ?? 0)))
+      // A pack given for nothing (charge_amount 0) on a plan's own product is not free; a
+      // paid plan's pack never turns an account free (magpie trae 0.2.70).
+      // Free means nothing was ever paid for what is left: every live pack was given for
+      // nothing. A paid pack anywhere keeps the window paid, so a zeroed charge_amount on
+      // one pack can't turn a paid account free.
+      const free = cn && live.length > 0 && live.every(m => m.charge === 0)
       snapshot.plan = cn ? data.is_credits_billing ? 'Credits' : 'Free' : String(packs[0].display_desc ?? 'Free')
-      snapshot.windows.push({ id: cn ? 'credits' : 'dollar-usage', state: used === null || limit === null ? 'unknown' : 'known', unit: cn ? 'credits' : 'currency', ...(cn ? {} : { currency: 'USD' }), used, limit, remaining: used === null || limit === null ? null : Math.max(0, limit - used), resetsAt: measures.map(m => m.end).filter(t => t > now).sort((a, b) => a - b)[0] ?? null })
-      if (cn) snapshot.credits = snapshot.windows[0].remaining
+      snapshot.windows.push({ id: cn ? 'credits' : 'dollar-usage', state: used === null || limit === null ? 'unknown' : 'known', unit: cn ? 'credits' : 'currency', ...(cn ? {} : { currency: 'USD' }), used, limit, remaining: used === null || limit === null ? null : Math.max(0, limit - used), resetsAt })
+      if (cn) { snapshot.credits = snapshot.windows[0].remaining; snapshot.extensions = { ...(snapshot.extensions ?? {}), credits: { lapsing: round2(lapsing), outlasts: round2(outlasts), free: free === true, unlimited } } }
+    } else if (accountRef.providerId === 'trae-cn') {
+      snapshot.plan = 'Free'
+      snapshot.windows.push({ id: 'credits', state: 'unknown', unit: 'credits', used: null, limit: null, remaining: null, resetsAt: null })
     }
   }
   snapshot.state = snapshot.windows.length && snapshot.windows.every(w => w.state === 'known') ? 'known' : 'unknown'; return snapshot

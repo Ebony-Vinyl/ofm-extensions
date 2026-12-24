@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "gcp-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "GCP AI",
   "description": "Independent API3 GCP AI provider using explicit host ports; live upstream validation NOT_RUN.",
   "author": "OFM Extensions maintainers",
@@ -20,7 +20,8 @@
     "source.json",
     "LICENSE",
     "NOTICE.md",
-    "tests/contract.test.mjs"
+    "tests/contract.test.mjs",
+    "tests/c13-magpie-parity.test.mjs"
   ],
   "permissions": {
     "network": [
@@ -75,7 +76,7 @@
         "requiredCapabilities": [],
         "optionalCapabilities": [],
         "evidence": {
-          "version": "0.2.5",
+          "version": "0.2.18",
           "source": "@magpie-community/opencode-gcp-ai-auth local source review at d065859462647722214164d5112279815d70d0c5",
           "verifiedAt": null,
           "evidenceRef": "source.json"
@@ -93,6 +94,7 @@
     "api3"
   ],
   "changelog": [
+    "0.1.1: Gemini thinking follows the model and probe 429 reports quota (Magpie 0.2.16); FreeTrial credits from 2026-11-16 on are excluded from Gemini balance (Magpie 0.2.17).",
     "0.1.0: independent host-port implementation and offline contracts."
   ]
 }

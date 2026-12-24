@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "packageId": "commandcode",
   "taskId": "C017",
-  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
   "reference": {
     "package": "@magpie-community/opencode-commandcode-auth",
-    "version": "0.1.26",
+    "version": "0.1.36",
     "license": "MIT",
     "archiveSha256": "f8646272b23f6493773f62c665cf66f5d1587d53b9a274ff78a3b36c9981b4a4"
   },

@@ -72,7 +72,9 @@ export function createLobsterAIHostServices({ authPorts = {}, clock = () => Date
     async refresh(context) {
       accountKey(context?.accountRef)
       return runtime.run(context.signal, async signal => {
-        const refreshToken = secret(context.credential?.secrets?.refreshToken)
+        const rawRefresh = context.credential?.secrets?.refreshToken
+        if (typeof rawRefresh !== 'string' || !rawRefresh) fail('REAUTH_REQUIRED')
+        const refreshToken = secret(rawRefresh)
         const payload = await bootstrap('refresh', clone(attribution), signal, { secrets: { refreshToken } })
         runtime.open(signal); return credentialFrom(payload, refreshToken)
       })
@@ -81,7 +83,14 @@ export function createLobsterAIHostServices({ authPorts = {}, clock = () => Date
   async function json(name, context, signal) {
     if (typeof context.transport?.requestJson !== 'function') fail('JSON_PORT_REQUIRED')
     const profile = requestProfiles['lobsterai.' + name]
-    const answer = await context.transport.requestJson({ requestId: 'lobsterai-' + name + '-' + (++sequence), transport: 'http', url: profile.origin + profile.path + '?keyfrom=magpie', method: 'GET', credentialRef: clone(context.credentialRef) }, { signal, timeoutMs: 20000, retry: { maxAttempts: 1 } })
+    let answer
+    try {
+      answer = await context.transport.requestJson({ requestId: 'lobsterai-' + name + '-' + (++sequence), transport: 'http', url: profile.origin + profile.path + '?keyfrom=magpie', method: 'GET', credentialRef: clone(context.credentialRef) }, { signal, timeoutMs: 20000, retry: { maxAttempts: 1 } })
+    } catch (error) {
+      runtime.open(signal)
+      const safe = errorOf(error)
+      throw Object.assign(new Error(safe.code), safe, Number.isInteger(error?.status) ? { status: error.status } : {})
+    }
     runtime.open(signal); dataOf(answer); return answer
   }
   async function list(input, context) {

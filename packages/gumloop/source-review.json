@@ -7,7 +7,7 @@
     "repository": "https://github.com/magpie-community/plugins",
     "directory": "packages/gumloop/",
     "version": "0.1.2",
-    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
     "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
     "sourceTreeSha256": "6115a99c6de0e18fa33b461333f0652131d89887e9697c49c0752f43a71c05c2",
     "files": [

@@ -2,7 +2,7 @@ import { settings } from './data.mjs'
 import { ssePayloads, checkAbort as abortCheck, streamFailure } from './stream.mjs'
 
 export const PACKAGE_ID = settings.id
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const PREFIX = settings.prefix
 export const RESPONSE_PROTOCOL = settings.responseProtocol
 export const clone = value => structuredClone(value)
@@ -70,8 +70,10 @@ function textContent(value) {
 }
 export function validatedChat(request, context, authorizedCatalogue) {
   if (!record(request) || !localId(request.requestId) || request.kind !== 'chat') fail('REQUEST_INVALID')
-  const allowedRequest = ['requestId', 'kind', 'accountRef', 'modelId', 'input', 'extensions', 'protocol', 'timeoutMs']
+  const allowedRequest = ['requestId', 'kind', 'accountRef', 'modelId', 'sessionId', 'turnId', 'input', 'extensions', 'protocol', 'timeoutMs']
   if (Object.keys(request).some(key => !allowedRequest.includes(key))) fail('REQUEST_INVALID')
+  if (request.sessionId !== undefined && !localId(request.sessionId) || request.turnId !== undefined && !localId(request.turnId)) fail('REQUEST_INVALID')
+  if (request.timeoutMs !== undefined && (!Number.isSafeInteger(request.timeoutMs) || request.timeoutMs < 1 || request.timeoutMs > 600000)) fail('REQUEST_INVALID')
   const ref = scoped(request, context)
   if (request.protocol !== undefined && !['chat', 'openai-chat'].includes(request.protocol)) fail('PROTOCOL_UNSUPPORTED')
   if (!record(request.extensions) || Object.keys(request.extensions).some(key => key !== 'ofmCredentialRef')) fail('EXTENSION_DENIED')

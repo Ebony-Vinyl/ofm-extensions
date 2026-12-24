@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "junie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "JetBrains Junie",
   "description": "JetBrains Junie free-license direct Responses route with host OAuth credentials.",
   "author": "OFM Extensions maintainers",
@@ -160,6 +160,7 @@
     "oauth"
   ],
   "changelog": [
+    "0.1.1: accept camelCase OAuth token replies, require refresh material for refresh, and classify usage HTTP failures safely.",
     "0.1.0 Adds independently implemented API3 protocol and contract/VM regression fixtures."
   ]
 }

@@ -1,0 +1,26 @@
+OFM Grok native provider
+
+Independent API 3 implementation informed by
+@magpie-community/opencode-grok-auth 0.2.8 (MIT), magpie-community/plugins
+packages/grok. Exact npm archive SHA-256:
+331de2234151da9c4dfe3f445f9540b47935f99c48001ec5f543327fa46b5b96.
+The reference is not imported or bundled as a runtime.
+
+Grok Build's device login and token renewal use a separately reviewed,
+SHA-256-locked CLI helper. This package includes no CLI executable and
+does not discover one on PATH, inspect another application's credentials,
+or read a developer's home. Fresh explicitly imported credentials are
+validated through the account's live Grok model endpoint. CPA imports must
+name the original enabled xAI OAuth client and issuer.
+
+The native Responses backend provides hosted tools. Speech transcription
+is exposed as the explicit transcribe account action using real multipart
+audio and a persistent idempotency record. The existing OpenAI HTTP audio
+route is not claimed to be connected by this package.
+
+Real upstream acceptance is NOT_RUN. The CLI helper payload/license/platform
+SHA lock is NOT_READY. Automatic force-renewal/retry after an early 401,
+rate-limit header persistence, automatic CLI-version probing, and hosted
+image/tool resource presentation remain integration gaps. Existing upstream
+Responses SSE decoding is delegated to the public transport wire decoder.
+Grok and xAI names belong to their owners; no affiliation is claimed.

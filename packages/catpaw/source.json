@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-catpaw-auth",
-    "version": "0.2.6",
+    "version": "0.2.15",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -11,10 +11,26 @@
       "url": "https://github.com/magpie-community/plugins",
       "directory": "packages/catpaw"
     },
-    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
     "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
   },
   "taskId": "C027",
+  "review": {
+    "latestVersion": "0.2.15",
+    "latestCommit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "method": "git log -p d0658594..HEAD -- packages/catpaw, read in full; ported at package level only",
+    "ported": [
+      "998f7d43 catpaw 0.2.7: the finishing frame's contextInfo.usage is read (snake_case or camelCase) and cache reads and writes are folded into prompt_tokens as OpenAI counts them",
+      "0b79514d catpaw 0.2.8: a tool call standing on lines of its own after or among prose is a call; the prose stays the message content; an exact-name call with a missing required argument still goes to the agent; a string argument goes into the tool's single property",
+      "c5d2be54/0c1a9e43 catpaw 0.2.10/0.2.11: almost-right call shapes are accepted as calls, never as answer text",
+      "406cd2c0 catpaw 0.2.9: every model says text in, text out (already carried by this package's model rows)"
+    ],
+    "notPorted": [
+      "streamed held-object scanning (streamStep) and stream cancel teardown: this package buffers the full reply text for tool mode before finalizePayload, so prose is not emitted live",
+      "opt-in native toolConfigs/tool_use transport and /turn JSON refusal classification (453fa101, c589f82f): the package posts the flattened text prompt only",
+      "oversized prompt bounding (d9225305) and logo (3bbe4fb1): host-side or cosmetic"
+    ]
+  },
   "registryTaskId": "C027",
   "verification": {
     "npmRegistry": "HTTP_404_NOT_PUBLISHED",

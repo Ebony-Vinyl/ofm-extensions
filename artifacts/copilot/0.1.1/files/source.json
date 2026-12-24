@@ -1,0 +1,32 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-copilot-auth",
+    "version": "0.2.0",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "verification": {
+      "sha512": null,
+      "shasum": null
+    },
+    "repository": "https://github.com/magpie-community/plugins",
+    "sourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
+  },
+  "taskId": "C005",
+  "implementation": {
+    "independent": null,
+    "importsUpstream": null,
+    "network": false,
+    "credentials": false
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_ASSESSED"
+  },
+  "gaps": [
+    "Synced to upstream 0.2.0 at sparse checkout 545c080afdd20d38bc42181e1708f13b64064b82; npm/community archive digests were not recomputed offline and are left null rather than carrying stale hashes.",
+    "decision.mjs is an OFM host-port adaptation of upstream packages/copilot/decision.mjs (MIT); live GitHub Copilot decision endpoints were not called (NOT_RUN)."
+  ]
+}

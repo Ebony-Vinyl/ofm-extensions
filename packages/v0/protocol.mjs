@@ -1,7 +1,7 @@
 export const PACKAGE_ID = 'v0'
-export const VERSION = '0.1.0'
-export const SOURCE_VERSION = '0.1.0'
-export const SOURCE_COMMIT = 'd065859462647722214164d5112279815d70d0c5'
+export const VERSION = '0.1.4'
+export const SOURCE_VERSION = '0.1.4'
+export const SOURCE_COMMIT = '545c080afdd20d38bc42181e1708f13b64064b82'
 export const BASE = 'https://api.v0.dev/v1'
 export const RESPONSE_PROTOCOL = 'v0-private-chat/1'
 
@@ -64,7 +64,7 @@ export const providerDescriptor = Object.freeze({
     upstreamEndpoint: `${BASE}/chats`,
     responseProtocol: RESPONSE_PROTOCOL,
     clientStreaming: 'synthetic-after-upstream-completion',
-    usage: 'unknown',
+    usage: 'GET /v1/user/billing monthly and Gift credits; live NOT_RUN',
     dataMigration: 'none; no previous OFM v0 package or v0-owned account schema exists in this candidate',
     liveBehavior: 'NOT_RUN',
   },
@@ -173,4 +173,58 @@ export function responseEvents(payload) {
     { type: 'text', payload: { text: response.text, index: 0 } },
     { type: 'finish', reason: response.finishReason },
   ]
+}
+
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })
+const formatUSD = value => dollars.format(value)
+function billingAmount(value) {
+  if (typeof value !== 'number' && (typeof value !== 'string' || !value.trim())) fail('V0_BILLING_AMOUNT_MISSING')
+  const number = Number(value)
+  if (!Number.isFinite(number) || number < 0) fail('V0_BILLING_AMOUNT_INVALID')
+  return number
+}
+function billingDate(value) {
+  const timestamp = billingAmount(value)
+  const date = new Date(timestamp < 100000000000 ? timestamp * 1000 : timestamp)
+  if (!Number.isFinite(date.getTime())) fail('V0_BILLING_DATE_INVALID')
+  return date.toISOString()
+}
+
+// usageFromBilling reads v0's GET /v1/user/billing into the API3 UsageSnapshot: the monthly balance and reset, plus the separate Gift balance and earliest reported expiration (#1969), with the Gift total counting only unexpired grants (#1978).
+export function usageFromBilling(billing, accountRef, at = 0) {
+  if (!isRecord(billing)) fail('V0_BILLING_INVALID')
+  const token = billing.billingType === 'token', legacy = billing.billingType === 'legacy'
+  if (!token && !legacy) fail('V0_BILLING_TYPE_UNKNOWN')
+  const data = isRecord(billing.data) ? billing.data : {}
+  const remaining = billingAmount(token ? data.balance?.remaining : data.remaining), total = billingAmount(token ? data.balance?.total : data.limit)
+  if (remaining > total) fail('V0_BILLING_INVALID')
+  const reset = token ? data.billingCycle?.end == null ? null : Date.parse(billingDate(data.billingCycle.end)) : data.reset == null ? null : Date.parse(billingDate(data.reset))
+  const windows = [{ id: token ? 'monthly' : 'legacy', state: 'known', unit: token ? 'currency' : 'credits', ...(token ? { currency: 'USD' } : {}), used: total > 0 ? Math.max(0, total - remaining) : null, limit: total, remaining, resetsAt: Number.isFinite(reset) ? reset : null }]
+  const windowApplicability = { [windows[0].id]: { aside: true, label: token ? 'Monthly credits' : 'Legacy allowance' } }
+  let gift = null
+  if (token && isRecord(data.onDemand)) {
+    gift = billingAmount(data.onDemand.balance)
+    const blocks = Array.isArray(data.onDemand.blocks) ? data.onDemand.blocks : []
+    let original = 0, expiry = null, expiringBalance = 0
+    for (const block of blocks) {
+      if (!isRecord(block)) continue
+      const expiresAt = block.expirationDate == null ? null : billingDate(block.expirationDate)
+      if (expiresAt && Date.parse(expiresAt) <= at) continue
+      original += billingAmount(block.originalBalance)
+      if (!expiresAt) continue
+      const current = billingAmount(block.currentBalance)
+      if (current === 0) continue
+      if (!expiry || expiresAt < expiry) { expiry = expiresAt; expiringBalance = current } else if (expiresAt === expiry) expiringBalance += current
+    }
+    const showTotal = original > 0 && (gift <= original || formatUSD(gift) === formatUSD(original))
+    windows.push({ id: 'gift', state: 'known', unit: 'currency', currency: 'USD', used: showTotal ? Math.max(0, original - gift) : null, limit: showTotal ? original : null, remaining: gift, resetsAt: expiry ? Date.parse(expiry) : null })
+    windowApplicability.gift = { aside: true, label: 'Gift credits', ...(expiry ? { runsOutAt: Date.parse(expiry), runsOut: expiringBalance } : {}) }
+  }
+  return { accountRef: structuredClone(accountRef), fetchedAt: at, state: 'known', windows, plan: 'Vercel v0', credits: null, calls: null, extensions: { billingType: billing.billingType, windowApplicability } }
+}
+
+// billingFailure says the billing read failed without showing a zero balance. Only the HTTP status is repeated, never the upstream body.
+export function billingFailure(accountRef, status, at = 0) {
+  const code = Number.isInteger(status) && status >= 100 && status <= 599 ? status : 0
+  return { accountRef: structuredClone(accountRef), fetchedAt: at, state: 'error', windows: [], plan: 'Vercel v0', credits: null, calls: null, error: { code: 'V0_BILLING_UNAVAILABLE', message: code ? `v0 billing HTTP ${code}` : 'Unable to read v0 billing', stage: 'usage', retryable: code === 0 || code === 408 || code === 429 || code >= 500, ...(code ? { details: { status: code } } : {}) }, extensions: { billingType: null } }
 }

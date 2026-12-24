@@ -71,3 +71,27 @@ test('JoyCode accepts host upstream ids and converts canonical chat tools to sel
   assert.equal(anthropic.body.system[0].text, 'rules'); assert.equal(anthropic.body.messages[1].content[0].type, 'tool_use'); assert.deepEqual(anthropic.body.messages[1].content[0].input, { q: 'x' })
   assert.equal(anthropic.body.messages[2].content[0].type, 'tool_result'); assert.equal(anthropic.body.tools[0].input_schema.type, 'object')
 })
+
+test('JoyCode raises only the context window verified for the exact model id', async () => {
+  const p = await load(), rows = p.parseModels([
+    { chatApiModel: 'DeepSeek-V4.1-Flash-1017-agent', maxTotalTokens: 200000, respMaxTokens: 25000, extJson: { contextWindowByPlatform: { 'JoyCode Desktop': 1048576 } } },
+    { chatApiModel: 'DeepSeek-V4.1-Flash', maxTotalTokens: 200000 },
+    { chatApiModel: 'GPT-6 Astra', maxTotalTokens: 200000 },
+    { chatApiModel: 'plain-model', maxTotalTokens: 200000 },
+    { chatApiModel: 'no-window' },
+  ], ref)
+  assert.deepEqual(rows.map(row => row.contextWindow), [500000, 1000000, 900000, 200000, null])
+  assert.equal(p.contextLimitOf('DeepSeek-V4.1-Flash-1017-agent'), 500000); assert.equal(p.contextLimitOf('unknown'), null)
+})
+
+test('JoyCode joins a wrapped event name to its data and refuses a terminal name without a payload', async () => {
+  const p = await load(), collect = async source => { const chunks = []; for await (const chunk of source) chunks.push(Buffer.from(chunk)); return Buffer.concat(chunks).toString('utf8') }
+  const joined = 'data: event: content_block_delta\r\n\r\ndata: data: {"type":"content_block_delta"}\r\n\r\n'
+  assert.equal(await collect(p.normalizeFraming((async function* () { yield Buffer.from(joined) })())), 'event: content_block_delta\r\ndata: {"type":"content_block_delta"}\r\n\r\n')
+  const cutName = 'event: response.completed\n\n'
+  await assert.rejects(collect(p.normalizeFraming((async function* () { yield Buffer.from(cutName) })())), /JOYCODE_INCOMPLETE_RESPONSE/)
+  const cutData = 'event: response.completed\ndata: {"type":"response.compl'
+  await assert.rejects(collect(p.normalizeFraming((async function* () { yield Buffer.from(cutData) })())), /JOYCODE_INCOMPLETE_RESPONSE/)
+  const parsedTerminal = 'data: event: response.completed\r\n\r\ndata: data: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","content":"done"}]}}\r\n\r\n'
+  assert.equal(await collect(p.normalizeFraming((async function* () { yield Buffer.from(parsedTerminal) })())), 'event: response.completed\r\ndata: {"type":"response.completed","response":{"status":"completed","output":[{"type":"message","content":"done"}]}}\r\n\r\n')
+})

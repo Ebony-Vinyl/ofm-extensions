@@ -9,12 +9,12 @@ const waitFor = (task, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', cancel, { once: true }); if (signal?.aborted) cancel()
   task.then(resolve, reject).finally(() => signal?.removeEventListener('abort', cancel))
 })
-export function createWarpHostServices({ authPorts = {}, configuration = {}, clock = () => Date.now() } = {}) {
+export function createWarpHostServices({ authPorts = {}, configuration = {}, clock = () => Date.now(), settleMs = [250, 500, 750] } = {}) {
   if (Object.keys(configuration).some(key => key !== 'clientVersion') || configuration.clientVersion !== undefined && (typeof configuration.clientVersion !== 'string' || !/^v?0\.\d{4}\.\d{2}\.\d{2}\.\d{2}\.\d{2}\.[\w.-]{1,64}$/.test(configuration.clientVersion))) fail('WARP_OPTIONS_INVALID')
   const clientVersion = configuration.clientVersion ?? CLIENT_VERSION, category = ({ win32: 'Windows', darwin: 'macOS', linux: 'Linux' })[process.platform] ?? process.platform
   const requestContext = () => ({ clientContext: { version: clientVersion }, osContext: { category, name: category, version: release() } })
   let closed = false
-  const refreshed = new Map(), pending = new Map(), catalogs = new Map(), controllers = new Set()
+  const refreshed = new Map(), pending = new Map(), catalogs = new Map(), renewing = new Map(), controllers = new Set()
   const check = signal => { if (closed || signal?.aborted) fail(signal?.aborted ? 'CANCELLED' : 'WARP_CLOSED') }
   const requestProfiles = {
     'warp.refresh': { origin: GOOGLE, path: '/v1/token', method: 'POST', signerId: 'warp-token', acceptedStatuses: [200, 400, 401, 403, 429, 500, 502, 503, 504], responseEnvelope: true },
@@ -28,7 +28,12 @@ export function createWarpHostServices({ authPorts = {}, configuration = {}, clo
     check(signal); if (typeof authPorts.bootstrapJson !== 'function') fail('WARP_AUTH_TRANSPORT_REQUIRED')
     return authPorts.bootstrapJson({ endpointId, ...(body === undefined ? {} : { body }) }, { ...(credential ? { credential } : {}), signal, timeoutMs: 20000 })
   }
-  const graph = (kind, credential, signal) => call('warp.' + kind, { query: kind === 'models' ? MODELS_QUERY : LIMIT_QUERY, variables: { requestContext: requestContext() }, operationName: kind === 'models' ? 'GetWorkspacesMetadataForUser' : 'GetRequestLimitInfo' }, credential, signal)
+  // A 401 from Warp's GraphQL account query marks the sign-in expired (#2749).
+  const markAuth = error => { if (error && typeof error === 'object' && error.status === 401) { error.signIn = 'expired'; error.retryable = false } return error }
+  const graph = async (kind, credential, signal) => {
+    try { return await call('warp.' + kind, { query: kind === 'models' ? MODELS_QUERY : LIMIT_QUERY, variables: { requestContext: requestContext() }, operationName: kind === 'models' ? 'GetWorkspacesMetadataForUser' : 'GetRequestLimitInfo' }, credential, signal) }
+    catch (error) { throw markAuth(error) }
+  }
   async function exchange(raw, signal, currentAccess) {
     const refreshToken = token(raw), key = hash(refreshToken), cached = refreshed.get(key)
     if (cached && cached.credential.expiresAt - clock() > 300000 && cached.credential.secrets.accessToken !== currentAccess) return clone(cached)
@@ -101,11 +106,38 @@ export function createWarpHostServices({ authPorts = {}, configuration = {}, clo
       check(context.signal); const old = context.credential
       if (!old?.secrets?.refreshToken && !old?.secrets?.importSelection) fail('WARP_REAUTH_REQUIRED', 401)
       const fromApp = async () => { if (!old.secrets.importSelection) return null; try { const value = await selected(old.secrets.importSelection, context.signal); return value.secrets.uid === old.secrets.uid ? value : null } catch { check(context.signal); return null } }
+      // A refresh token turned away may have been spent by another process that saved a newer pair a moment later (#1909).
+      const storedNewer = async spent => {
+        if (!context.accountRef || typeof authPorts.withCredential !== 'function') return null
+        for (const ms of [0, ...settleMs]) {
+          if (ms) await new Promise(resolve => setTimeout(resolve, ms))
+          check(context.signal)
+          try {
+            const stored = await authPorts.withCredential(context.accountRef, ({ credential }) => clone(credential), { signal: context.signal })
+            const refresh = stored?.secrets?.refreshToken
+            if (refresh && !spent.includes(refresh)) return stored
+          } catch (error) { if (closed || context.signal?.aborted) throw error }
+        }
+        return null
+      }
       let adopted = await fromApp(), credential
       if (adopted && adopted.expiresAt > old.expiresAt && usable(adopted, clock())) credential = adopted
       else {
         try { credential = (await exchange(old.secrets.refreshToken, context.signal, old.secrets.accessToken)).credential }
-        catch (error) { if (error.code !== 'WARP_REAUTH_REQUIRED') throw error; adopted = await fromApp(); if (!adopted?.secrets.refreshToken || adopted.secrets.refreshToken === old.secrets.refreshToken) throw error; credential = usable(adopted, clock()) ? adopted : (await exchange(adopted.secrets.refreshToken, context.signal)).credential }
+        catch (error) {
+          if (error.code !== 'WARP_REAUTH_REQUIRED') throw error
+          const spent = [old.secrets.refreshToken]
+          let handled = false
+          for (let again = 0; again < 3 && !handled; again++) {
+            adopted = await fromApp()
+            const candidate = adopted?.secrets?.refreshToken && !spent.includes(adopted.secrets.refreshToken) ? adopted : await storedNewer(spent)
+            if (!candidate) break
+            spent.push(candidate.secrets.refreshToken)
+            if (usable(candidate, clock())) { credential = candidate; handled = true; break }
+            try { credential = (await exchange(candidate.secrets.refreshToken, context.signal)).credential; handled = true } catch (next) { if (next.code !== 'WARP_REAUTH_REQUIRED') throw next; error = next }
+          }
+          if (!handled) throw error
+        }
       }
       if (credential.secrets.uid !== old.secrets.uid) fail('WARP_ACCOUNT_IDENTITY_MISMATCH', 401)
       if (old.secrets.importSelection) credential = { ...credential, secrets: { ...credential.secrets, importSelection: old.secrets.importSelection } }
@@ -120,7 +152,12 @@ export function createWarpHostServices({ authPorts = {}, configuration = {}, clo
   async function ensure(context) {
     let refresh = false
     try { refresh = await withAccount(context, credential => !usable(credential, clock())) } catch (error) { if (error.code !== 'AUTH_ACCOUNT_UNAVAILABLE') throw error; refresh = true }
-    if (refresh) { if (typeof authPorts.refreshAccount !== 'function') fail('WARP_REFRESH_PORT_REQUIRED'); await authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision }) }
+    if (!refresh) return false
+    if (typeof authPorts.refreshAccount !== 'function') fail('WARP_REFRESH_PORT_REQUIRED')
+    const key = scope(context.accountRef)
+    let task = renewing.get(key)
+    if (!task) { task = Promise.resolve().then(() => authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision })).finally(() => { renewing.delete(key) }); renewing.set(key, task) }
+    await task; check(context.signal)
     return refresh
   }
   async function models(_input, context, force = false) {
@@ -133,7 +170,18 @@ export function createWarpHostServices({ authPorts = {}, configuration = {}, clo
       } catch (error) { if (cached && ![401, 403].includes(error.status) && !context.signal?.aborted) return clone(cached.value); throw error }
     }, changed)
   }
-  async function usage(_input, context) { const changed = await ensure(context); return withAccount(context, async credential => usageOf(await graph('usage', credential, context.signal), context.accountRef, clock()), changed) }
+  async function usage(_input, context) {
+    const changed = await ensure(context)
+    return withAccount(context, async credential => {
+      try { return usageOf(await graph('usage', credential, context.signal), context.accountRef, clock()) }
+      catch (error) {
+        if (closed || context.signal?.aborted || error.code === 'CANCELLED') throw error
+        const status = Number.isInteger(error.status) && error.status >= 400 && error.status <= 599 ? error.status : 502
+        const expired = status === 401 || error.signIn === 'expired'
+        return { accountRef: clone(context.accountRef), fetchedAt: clock(), state: 'error', windows: [], plan: null, credits: null, calls: null, error: { code: expired ? 'WARP_AUTH_EXPIRED' : 'WARP_USAGE_UNAVAILABLE', message: String(error.message ?? error).slice(0, 1000), stage: 'usage', retryable: !expired && status >= 500, details: { status, ...(expired ? { signIn: 'expired' } : {}) } }, extensions: { signIn: expired ? 'expired' : 'kept' } }
+      }
+    }, changed)
+  }
   function signer(kind, draft, { credential, signal } = {}) {
     check(signal)
     const url = new URL(draft.url), profile = Object.values(requestProfiles).find(row => row.signerId === kind && row.origin === url.origin && row.path === url.pathname && row.method === draft.method && (!row.queryValues || Object.entries(row.queryValues).every(([key, value]) => url.searchParams.get(key) === value)))
@@ -190,5 +238,5 @@ export function createWarpHostServices({ authPorts = {}, configuration = {}, clo
       yield event({ type: 'error', error: { code, message: code, stage: 'request', retryable: status === 429 || status >= 500, requestId: request.requestId, details: { status } } })
     } finally { await response?.cancel?.() }
   }
-  return { adapter, requestProfiles, credentialBindings: [], signers: Object.fromEntries(['warp-token', 'warp-account', 'warp-agent'].map(kind => [kind, (draft, context) => signer(kind, draft, context)])), beforeRequest: (_input, context) => ensure(context), services: { execute, read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } } }, async close() { closed = true; for (const controller of controllers) controller.abort(); await Promise.allSettled([...pending.values()]); refreshed.clear(); pending.clear(); catalogs.clear() } }
+  return { adapter, requestProfiles, credentialBindings: [], signers: Object.fromEntries(['warp-token', 'warp-account', 'warp-agent'].map(kind => [kind, (draft, context) => signer(kind, draft, context)])), beforeRequest: (_input, context) => ensure(context), services: { execute, read: { methods: { 'models.list': models, 'models.refresh': (input, context) => models(input, context, true), 'usage.read': usage } } }, async close() { closed = true; for (const controller of controllers) controller.abort(); await Promise.allSettled([...pending.values()]); refreshed.clear(); pending.clear(); catalogs.clear(); renewing.clear() } }
 }

@@ -6,6 +6,7 @@ import { AGENT_FILE, TOKEN_FILE, decodeTokenFile, defuseCommands, parseModels, p
 import { AcpConnection } from '../acp.mjs'
 import { createAgyCliHostServices } from '../host.mjs'
 import { openToolServer } from '../mcp.mjs'
+import { normalizedTools, schemaNumber, schemaInteger, sanitizeToolSchema, sanitizeToolType } from '../protocol.mjs'
 
 const accountRef = { packageId: 'agy-cli', providerId: 'agy-cli', accountId: 'fixture-account' }, credentialRef = { id: 'opaque', revision: 1 }
 const tokenFile = { token: { access_token: 'fixture-access', refresh_token: 'fixture-refresh', expiry: '2030-01-01T00:00:00Z' }, auth_method: 'consumer', id_token_email: 'fixture@example.invalid' }
@@ -71,7 +72,7 @@ test('declaration and VM-only worker validate without any host/process imports',
     const modules = new Map(), context = createContext({ structuredClone })
     async function load(url) { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { identifier: url.href, context }); modules.set(url.href, module); await module.link(specifier => { assert.ok(specifier.startsWith('./')); return load(new URL(specifier, url)) }); return module }
     const module = await load(new URL(manifest.main, root)); await module.evaluate()
-    const plugin = await module.namespace.createPlugin({ packageId: 'agy-cli', version: '0.1.0', contract: 'ofm-native-mechanism/1' })
+    const plugin = await module.namespace.createPlugin({ packageId: 'agy-cli', version: '0.1.2', contract: 'ofm-native-mechanism/1' })
     assertContract('DescribeResult', JSON.parse(JSON.stringify(plugin.providers['agy-cli'].describe())))
     assert.throws(() => plugin.providers['agy-cli']['request.prepare'](), { code: 'AGY_TRUSTED_PROCESS_EXECUTION_REQUIRED' })
   `
@@ -177,4 +178,115 @@ test('invalid ACP bytes reject pending requests instead of fabricating a respons
   const exit = new Promise(resolve => { close = resolve })
   const connection = new AcpConnection({ output, exit, async write() { output.push('not json\n') }, async close() { output.end(); close({ code: 0 }) } })
   await assert.rejects(connection.request('initialize', {}), { code: 'AGY_ACP_INVALID_JSON' }); await connection.close()
+})
+
+test('AGY tool schemas bring stringified numeric bounds to agy as numbers', () => {
+  const rows = normalizedTools({ tools: [{ type: 'function', function: { name: 'lookup', description: 'x', parameters: { type: 'object', properties: { n: { type: 'integer', minimum: '1', maximum: '50', minLength: '2', multipleOf: '0.5' }, bad: { type: 'integer', minimum: 'not-a-number', maximum: '', minItems: '1.5', maxLength: '-2' } } } } }] })
+  const schema = rows[0].inputSchema
+  assert.equal(schema.properties.n.minimum, 1)
+  assert.equal(schema.properties.n.maximum, 50)
+  assert.equal(schema.properties.n.minLength, 2)
+  assert.equal(schema.properties.n.multipleOf, 0.5)
+  assert.equal(schema.properties.bad.minimum, undefined)
+  assert.equal(schema.properties.bad.maximum, undefined)
+  assert.equal(schema.properties.bad.minItems, undefined)
+  assert.equal(schema.properties.bad.maxLength, undefined)
+})
+test('AGY tool schemas recurse into properties, items and drop non-positive multiples', () => {
+  const rows = normalizedTools({ tools: [{ type: 'function', function: { name: 'lookup', parameters: { type: 'object', properties: { nested: { type: 'object', properties: { count: { type: 'array', maxItems: '4', items: { type: 'string' } } } }, list: { type: 'array', items: { type: 'object', properties: { at: { type: 'number', exclusiveMinimum: '0', multipleOf: '0' } } } } } } } }] })
+  const props = rows[0].inputSchema.properties
+  assert.equal(props.nested.properties.count.maxItems, 4)
+  assert.equal(props.list.items.properties.at.exclusiveMinimum, 0)
+  assert.equal(props.list.items.properties.at.multipleOf, undefined)
+})
+test('AGY numeric bounds leave already valid values and non numeric keywords alone', () => {
+  const schema = { type: 'object', properties: { a: { type: 'number', minimum: 2, maximum: 3, pattern: '^x$' } } }
+  assert.deepEqual(schemaNumber('1e3'), 1000)
+  assert.equal(schemaNumber('abc'), null)
+  assert.equal(schemaNumber('0', true), null)
+  assert.equal(schemaInteger('3'), 3)
+  assert.equal(schemaInteger('3.5'), null)
+  const out = sanitizeToolSchema(schema)
+  assert.equal(out.properties.a.minimum, 2)
+  assert.equal(out.properties.a.pattern, '^x$')
+  assert.equal(schema.properties.a.minimum, 2)
+})
+
+test('AGY tool schemas clear union leftovers and non-string enums', () => {
+  const union = sanitizeToolSchema({ type: ['string', 'null'], enum: ['a', 7], maxItems: '3', properties: { x: {} }, minLength: '2' })
+  assert.deepEqual(union.type, ['null', 'string'])
+  assert.equal(union.enum, undefined)
+  assert.equal(union.maxItems, undefined)
+  assert.equal(union.properties, undefined)
+  assert.equal(union.minLength, 2)
+  const stringEnum = sanitizeToolSchema({ type: 'STRING', enum: ['a', 'b'] })
+  assert.equal(stringEnum.type, 'string')
+  assert.deepEqual(stringEnum.enum, ['a', 'b'])
+  const empty = sanitizeToolSchema({ type: 'string', enum: [] })
+  assert.equal(empty.enum, undefined)
+  const arr = sanitizeToolSchema({ type: 'array', items: { type: 'integer', minimum: '0' }, maxItems: '5' })
+  assert.equal(arr.maxItems, 5)
+  assert.equal(arr.items.minimum, 0)
+})
+
+test('AGY tool schemas sanitize union-typed items objects', () => {
+  const rows = normalizedTools({ tools: [{ type: 'function', function: { name: 'lookup', parameters: { type: 'object', properties: { list: { type: 'array', items: { type: ['string', 'null'], minLength: '3', minimum: '1', multipleOf: '0.5' } } } } } }] })
+  const items = rows[0].inputSchema.properties.list.items
+  assert.deepEqual(items.type, ['null', 'string'])
+  assert.equal(items.minLength, 3)
+  assert.equal(items.minimum, 1)
+  assert.equal(items.multipleOf, 0.5)
+})
+
+test('AGY bare empty ending is asked once more in the same session and its answer is returned', async t => {
+  const prompts = []
+  const { host, commands } = await hostFixture(t, { async onPrompt({ message, result, update }) {
+    prompts.push(message.params.prompt)
+    if (prompts.length === 1) result(message.id, { stopReason: 'end_turn', usage: { inputTokens: 1, outputTokens: 0 } })
+    else { update('agent_message_chunk', 'the answer after asking again'); result(message.id, { stopReason: 'end_turn', usage: { inputTokens: 2, outputTokens: 5 } }) }
+  } })
+  const events = await collect(host.services.execute(request('request1', { messages: [{ role: 'user', content: 'what is the answer?' }] }), context()))
+  assert.equal(prompts.length, 2)
+  assert.equal(prompts[1][0].text, 'Your last reply was empty. Continue: make the tool call you were about to make, or give your answer.')
+  const promptCalls = commands.filter(call => call.message.method === 'session/prompt')
+  assert.equal(promptCalls.length, 2)
+  assert.equal(promptCalls[0].message.params.sessionId, promptCalls[1].message.params.sessionId)
+  assert.ok(events.some(event => event.type === 'text' && event.payload.text === 'the answer after asking again'))
+  assert.equal(events.at(-1).type, 'finish')
+  assert.equal(events.at(-1).reason, 'stop')
+})
+
+test('AGY second bare empty ending fails with AGY_EMPTY_REPLY after one retry', async t => {
+  let prompts = 0
+  const { host } = await hostFixture(t, { async onPrompt({ message, result }) { prompts++; result(message.id, { stopReason: 'end_turn' }) } })
+  await assert.rejects(collect(host.services.execute(request('request1', { messages: [{ role: 'user', content: 'hello' }] }), context())), error => error.code === 'AGY_EMPTY_REPLY')
+  assert.equal(prompts, 2)
+})
+
+test('AGY Workspace quota-only ending is a 429 error and never leaks as text', async t => {
+  const notice = '⚠ Your usage limit has been reached. Contact your administrator to enable overages.'
+  const chunks = ['\n⚠ Your usage ', 'limit has been reached. Contact ', 'your administrator to enable overages.\n']
+  let prompts = 0
+  const { host } = await hostFixture(t, { async onPrompt({ message, result, update }) { prompts++; for (const chunk of chunks) update('agent_message_chunk', chunk); result(message.id, { stopReason: 'end_turn' }) } })
+  const events = []
+  let failure
+  try { for await (const event of host.services.execute(request('request1', { messages: [{ role: 'user', content: 'hello' }] }), context())) events.push(event) } catch (error) { failure = error }
+  assert.ok(failure)
+  assert.equal(failure.code, 'AGY_QUOTA')
+  assert.equal(failure.status, 429)
+  assert.equal(failure.statusCode, 429)
+  assert.equal(failure.retryable, false)
+  assert.equal(prompts, 1)
+  assert.equal(events.some(event => event.type === 'text'), false)
+  assert.equal(events[0].type, 'start')
+})
+
+test('AGY model text quoting or starting like the Workspace notice stays ordinary text', async t => {
+  const notice = '⚠ Your usage limit has been reached. Contact your administrator to enable overages.'
+  for (const chunks of [['agy said\n' + notice], ['⚠ Your usage limit has been reached.\nThat line is agy\'s, not mine.'], ['⚠ Your tests fail on the first run.']]) {
+    const { host } = await hostFixture(t, { async onPrompt({ message, result, update }) { for (const chunk of chunks) update('agent_message_chunk', chunk); result(message.id, { stopReason: 'end_turn' }) } })
+    const events = await collect(host.services.execute(request('request1', { messages: [{ role: 'user', content: 'hello' }] }), context()))
+    assert.ok(events.some(event => event.type === 'text' && event.payload.text === chunks.join('')))
+    assert.equal(events.at(-1).type, 'finish')
+  }
 })

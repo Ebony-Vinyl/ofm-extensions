@@ -301,6 +301,19 @@ export function createProvidersHubHostServices(ports) {
     methods[`${providerId}.models.refresh`] = (input, context) => readCatalog(input, context, providerId, true)
     methods[`${providerId}.usage.read`] = (input, context) => readQuota(input, context, providerId)
   }
+  // The production candidate asks a registration for standard method names. One
+  // host serves all eleven providerIds, so dispatch on the account's provider
+  // instead of exposing only prefixed aliases.
+  const providerFor = (input, context) => {
+    const providerId = context?.providerId ?? input?.accountRef?.providerId
+    if (!PROVIDER_IDS.includes(providerId)) fail('HUB_ACCOUNT_SCOPE_MISMATCH')
+    if (input?.accountRef && context?.accountRef &&
+        (input.accountRef.packageId !== context.accountRef.packageId || input.accountRef.providerId !== context.accountRef.providerId || input.accountRef.accountId !== context.accountRef.accountId)) fail('HUB_ACCOUNT_SCOPE_MISMATCH')
+    return providerId
+  }
+  for (const [method, read] of [['models.list', readCatalog], ['models.refresh', (input, context, providerId) => readCatalog(input, context, providerId, true)], ['usage.read', readQuota]]) {
+    methods[method] = (input, context) => read(input, context, providerFor(input, context))
+  }
   const services = Object.freeze({ read: Object.freeze({ methods: Object.freeze(methods) }) })
   return Object.freeze({
     adapter,

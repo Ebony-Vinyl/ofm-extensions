@@ -59,5 +59,8 @@ export async function* ssePayloads(source, options) {
     if (text.length > 1048576) throw streamFailure(options.prefix, 'FRAME_TOO_LARGE')
   }
   text += decoder.decode()
+  // A trailing lone CR is a valid SSE line ending. If the CR was the blank
+  // line after a complete data line, dispatch it now; otherwise fail closed.
+  if (text === '\r') { const frame = consume(''); if (frame) yield frame; text = '' }
   if (text.trim() || sawData) throw streamFailure(options.prefix, 'STREAM_TRUNCATED')
 }

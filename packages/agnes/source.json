@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-agnes-auth",
-    "version": "0.1.1",
+    "version": "0.1.9",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -11,10 +11,24 @@
       "shasum": null
     },
     "repository": "https://github.com/magpie-community/plugins",
-    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "sourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
     "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
   },
   "taskId": "C003",
+  "review": {
+    "latestVersion": "0.1.9",
+    "latestCommit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "method": "git log -p d0658594..HEAD -- packages/agnes, read in full; ported at package level only",
+    "ported": [
+      "a0400bd4/98ee99ba agnes-cn: Agnes China site as its own provider (api.agnes-ai.cn, platform.agnes-ai.cn), API key only; a pasted console JWT (localStorage.token) is refused and never sent; models from GET /v1/models; no USD cost on the China site",
+      "195d83d2 agnes 0.1.9: a clean usage read (both New API billing routes answer with their own figure and no error) says renewed; any refusal or error body says kept",
+      "7e224b7b/ecbcfbe7/8e... browser discovery, shared browser runtime and CDP sign-in belong to the host browser port, not this package"
+    ],
+    "notPorted": [
+      "browser-runtime.mjs / CDP sign-in and external Chromium recovery: host browser port, not package code",
+      "opencode2 model-list cache behaviour: host-side OpenCode 2 adapter, not this package"
+    ]
+  },
   "implementation": {
     "independent": null,
     "importsUpstream": null,

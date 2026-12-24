@@ -1,0 +1,3 @@
+OFM Cline native provider
+
+Protocol and compatibility behavior reviewed from @magpie-community/opencode-cline-auth 0.1.16 (MIT), magpie-community/plugins. Its license is retained as LICENSE.magpie-community. This package independently implements Cline WorkOS device authorization, credential rotation, dynamic model feeds, account usage and native OpenAI-compatible streaming through OFM host-private ports. Cline is a third-party service; no affiliation is claimed. No source runtime or personal credential files are imported.

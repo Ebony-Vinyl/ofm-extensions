@@ -3,7 +3,7 @@
 // the filesystem. Network and private state stay behind host.mjs.
 
 export const PACKAGE_ID = 'autoclaw'
-export const VERSION = '1.0.0'
+export const VERSION = '1.0.1'
 export const APP_ID = '100003'
 export const PRODUCT = 'autoclaw'
 export const CLIENT = Object.freeze({ international: { channel: 'official', version: '2.0.3', language: 'en' }, domestic: { channel: 'AutoClaw26', version: '2.1.0', language: 'zh-CN' } })
@@ -112,12 +112,23 @@ export function unflag(text) {
   const replacements = [
     [/You are an AI agent,?\s+powered by DeepSeek\s+Harness\.?/gi, 'You are an AI agent powered by a local coding harness.'],
     [/\bDeepSeek\s+Harness\b/gi, 'DeepSeek'], [/You are Claude Code/gi, 'You are the Claude Code CLI'],
+    [/an agent for Claude Code(?! CLI)/gi, 'an agent for the Claude Code CLI'],
     [/You are Codex/gi, 'You are the Codex agent'], [/Codex CLI/gi, 'Codex command-line tool'],
     [/You are opencode/gi, 'You are the opencode agent'], [/You are Cursor/gi, 'You are the Cursor agent'],
     [/You are Cline/gi, 'You are the Cline agent'], [/You are Qwen Code/gi, 'You are the Qwen Code agent'],
     [/You are ZCode/gi, 'You are the ZCode agent'],
+    [/an agent for ZCode/gi, 'an agent for the ZCode'],
+    [/operating inside pi, a coding agent harness/gi, 'operating inside the pi coding agent harness'],
     [/This conversation is powered by GLM-([\w-]+(?:\.[\w-]+)*)/gi, 'This conversation is powered by the GLM-$1 model'],
     [/powered by the model GLM-([\w-]+(?:\.[\w-]+)*)(\s*\[[\w-]+\])?/gi, 'powered by the GLM-$1 model'],
+    [/(powered by )the GLM-([\w-]+(?:\.[\w-]+)*)(\s*\[[\w-]+\])?(\s+model\b)/gi, '$1the GLM-$2$4'],
+    [/You are a coding agent powered by the GLM-[\w-]+(?:\.[\w-]+)* model\b/gi, 'You are a coding agent powered by a local model'],
+    [/You are CodeBuddy Code/gi, 'You are the CodeBuddy Code CLI'],
+    [/You are Hermes(?: Agent)?\b/gi, 'You are the agent Hermes'], [/Hermes Agent\b/gi, 'Hermes-Agent'],
+    [/You are Gemini CLI/gi, 'You are the Gemini CLI agent'], [/You are Kimi Code CLI/gi, 'You are the Kimi Code CLI agent'],
+    [/You are goose\b/gi, 'You are the goose agent'],
+    [/You are Grok((?: \d[\w.-]*)?) released by xAI/gi, 'You are the Grok$1 assistant released by xAI'],
+    [/You are an interactive agent in TraeCode\b/gi, 'You are an interactive agent in the Trae app'],
   ]
   for (const [pattern, replacement] of replacements) result = result.replace(pattern, replacement)
   return result
@@ -259,10 +270,85 @@ export function parseError(status, body) {
   const code = typeof rawCode === 'number' && Number.isFinite(rawCode) || typeof rawCode === 'string'
     ? String(rawCode).trim().slice(0, 64) || null
     : null
-  const rawMessage = body?.message ?? body?.msg ?? body?.error?.message
+  const rawMessage = body?.message ?? body?.msg ?? body?.error?.message ?? (typeof body === 'string' ? body : undefined)
   const message = typeof rawMessage === 'string' ? rawMessage.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 512) : ''
+  if (String(code) === '410000') return { kind: 'expired', status: 401, message: message || 'HTTP 410000', code }
   if (status === 403 && (String(code) === '810000' || /额度|余额不足|用完|用尽|quota|insufficient[_ ]?(balance|credit)|exhausted/i.test(message))) return { kind: 'quota', status: 429, message, code }
   if ((status === 401 || status === 403) && (String(code) === '410004' || /\bbanned\b|封禁|封号|账号异常|账户异常|account (has been |is |was )?(suspended|frozen|disabled|blocked|restricted)|账[号户](已|已被|被)?(冻结|停用|禁用)/i.test(message))) return { kind: 'banned', status: 403, message, code }
+  if (status === 413) return { kind: 'too_large', status: 413, message: message || 'HTTP 413', code }
+  if (status === 406) return { kind: 'refused', status: 406, message: message || 'HTTP 406', code }
   if (status === 401 || status === 403) return { kind: 'expired', status: 401, message: message || `HTTP ${status}`, code }
   return { kind: 'error', status, message: message || `HTTP ${status}`, code }
+}
+
+const SAID_MAX = 400
+export function safeReplyText(value, accessToken = '') {
+  const raw = typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value)
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+  let said = ''
+  if (/^\s*</.test(trimmed)) {
+    said = trimmed.slice(0, 16384).replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]*>/g, ' ')
+  } else {
+    let j
+    try { j = JSON.parse(trimmed) } catch {}
+    if (j && typeof j === 'object' && !Array.isArray(j)) {
+      const words = []
+      const add = v => { if (typeof v === 'string' && v.trim()) words.push(v) }
+      add(j.message); add(j.msg); add(j.error_description)
+      add(typeof j.error === 'string' ? j.error : j.error?.message ?? j.error?.msg)
+      const code = j.code ?? j.error_code ?? j.status_code ?? j.base_resp?.status_code ?? j.statusInfo?.code
+      if (!words.length && code != null && String(code) !== '0') words.push(`code ${code}`)
+      said = words.join('; ') || trimmed.slice(0, 16384)
+    } else said = trimmed.slice(0, 16384)
+  }
+  said = said.replace(/\s+/g, ' ').trim()
+  if (accessToken && String(accessToken).length >= 8) said = said.split(String(accessToken)).join('…')
+  said = said.replace(/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]*/g, '…').replace(/\b(bearer)\s+[^\s"',;）)]+/gi, '$1 …')
+  return said.length > SAID_MAX ? said.slice(0, SAID_MAX).trimEnd() + '…' : said
+}
+
+export function expiringSoonest(pages, now = Date.now()) {
+  if (!Array.isArray(pages) || pages.length === 0) return null
+  const whole = v => typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null
+  const seen = new Map()
+  for (const d of pages) {
+    if (!d || typeof d !== 'object' || !Array.isArray(d.instances)) return null
+    for (const i of d.instances) {
+      const id = typeof i?.wallet_id === 'string' ? i.wallet_id.trim() : ''
+      const balance = whole(i?.balance), effective = whole(i?.effective_at), expires = whole(i?.expires_at)
+      if (!id || balance === null || effective === null || expires === null) return null
+      if (!seen.has(id)) seen.set(id, { balance, expires: expires * 1000 })
+    }
+  }
+  let lapseAt = 0, lapsing = 0
+  for (const { balance, expires } of seen.values()) {
+    if (!(balance > 0) || !(expires > now)) continue
+    if (!lapseAt || expires < lapseAt) { lapseAt = expires; lapsing = balance }
+    else if (expires === lapseAt) lapsing += balance
+  }
+  const last = pages[pages.length - 1], more = typeof last.next_page_token === 'string' && last.next_page_token.trim() !== ''
+  if (more) {
+    const nearest = whole(pages[0].summary?.nearest_expires_at)
+    if (nearest === null || (nearest > 0 && nearest * 1000 > now && (!lapseAt || nearest * 1000 < lapseAt))) return null
+  }
+  return { lapseAt, lapsing }
+}
+
+export function mergeCheckinResults(task, card) {
+  if (!task) return card ?? { outcome: 'inactive' }
+  if (!card) return task
+  if (task.outcome === 'unconfirmed') return task
+  const rank = { failed: 0, claimed: 1, done: 2, ineligible: 3, inactive: 4 }
+  const parts = [task, card].filter(Boolean)
+  const outcome = parts.map(p => p.outcome).sort((a, b) => (rank[a] ?? 0) - (rank[b] ?? 0))[0] ?? 'failed'
+  let credit
+  for (const p of parts) if (p.credit && ['claimed', 'done', 'failed'].includes(p.outcome)) credit = (credit ?? 0) + p.credit
+  const streak = task.streak ?? card.streak
+  const messages = parts.filter(p => p.message && (p.outcome === 'failed' || p.outcome === 'claimed' || p.outcome === outcome)).map(p => p.message)
+  const out = { outcome }
+  if (credit) out.credit = credit
+  if (streak) out.streak = streak
+  if (messages.length) out.message = messages.join(' · ')
+  return out
 }

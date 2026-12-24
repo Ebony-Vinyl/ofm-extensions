@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "xfyun-maas",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "iFlytek MaaS / Coding / Token",
   "description": "OFM-native independently implemented text chat provider with host-owned credentials.",
   "author": "OFM Extensions maintainers",
@@ -1807,6 +1807,7 @@
     "chat"
   ],
   "changelog": [
+    "0.1.1: register request profiles for all three product lines and route catalog/chat by account provider.",
     "0.1.0 Independent API3 candidate with contract, signing/stream and restricted-VM regression tests."
   ],
   "extensions": {

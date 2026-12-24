@@ -93,6 +93,30 @@ function payloadData(value) {
   return data
 }
 
+// A failed claim whose JSON carries no "message" showed nothing, so the status and the
+// body's own words are said instead, with the claim's token and every credential-shaped
+// run masked by value (magpie atomcode 0.3.5).
+const REDACTED = '[redacted]'
+function redactText(value) {
+  return String(value ?? '')
+    .replace(/eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, REDACTED)
+    .replace(/(Bearer\s+)[^\s,;"']+/gi, '$1' + REDACTED)
+    .replace(/((?:access_token|refresh_token|token|api_key)\s*[=:]\s*["']?)[^\s,&"'}]+/gi, '$1' + REDACTED)
+    .replace(/[A-Za-z0-9+/=_-]{48,}/g, REDACTED)
+    .replace(/(?=[A-Za-z0-9_+/-]{24,})(?=[^\s]*[0-9_-])[A-Za-z0-9_+/-]{24,}/g, REDACTED)
+    .slice(0, 300)
+}
+function claimSaid(error) {
+  const body = error?.details?.body ?? error?.details ?? error?.body
+  let words = ''
+  if (isRecord(body)) words = body.error_description ?? body.error ?? body.code ?? body.message ?? ''
+  else if (typeof body === 'string') {
+    try { const parsed = JSON.parse(body); words = isRecord(parsed) ? parsed.error_description ?? parsed.error ?? parsed.code ?? parsed.message ?? '' : '' } catch { words = body }
+  }
+  if (!words && typeof error?.message === 'string' && error.message !== 'ATOMCODE_BROKER_REQUEST_FAILED') words = error.message
+  return redactText(words)
+}
+
 function authCredential(value, source) {
   if (!isRecord(value) || typeof value.accessToken !== 'string' || !value.accessToken || typeof value.userId !== 'string' || !value.userId) fail('ATOMCODE_INVALID_CREDENTIAL')
   const secrets = { accessToken: value.accessToken, userId: value.userId, source }
@@ -132,7 +156,7 @@ function makeActions(clock) {
       if (!isRecord(raw) || raw.actionId !== 'checkin' || accountKey(raw.accountRef) !== accountKey(context.accountRef) || typeof raw.requestId !== 'string' || typeof raw.idempotencyKey !== 'string' || !isRecord(raw.input) || Object.keys(raw.input).length) fail('ATOMCODE_INVALID_ACTION')
       const attemptRows = []
       let success = false, duplicate = false, selectedTier = ''
-      let failureCode = null
+      let failureCode = null, failureMessage = ''
       for (const tier of ['Max', 'Pro', 'Lite']) {
         if (context.signal?.aborted) fail('ATOMCODE_CANCELLED')
         const url = endpointUrl(CODING_PLAN_ORIGIN, '/api/v5/coding-plan/claim-v2')
@@ -147,10 +171,14 @@ function makeActions(clock) {
           break
         } catch (error) {
           const status = statusOf(error)
-          attemptRows.push({ tier, success: false, duplicate: false, status })
+          const said = claimSaid(error)
+          attemptRows.push({ tier, success: false, duplicate: false, status, ...(said ? { message: said } : {}) })
+          if (said && status >= 400 && status <= 599) failureMessage = `HTTP ${status}: ${said}`
           if (![400, 404, 409, 422].includes(status)) { failureCode = typeof error?.code === 'string' && /^[A-Z][A-Z0-9_]{1,100}$/.test(error.code) ? error.code : 'ATOMCODE_CLAIM_FAILED'; break }
         }
       }
+      // Every tier's cascade refusal without a claim is a failed claim, not a quiet success.
+      if (!success && !duplicate && !failureCode && attemptRows.length) failureCode = 'ATOMCODE_CLAIM_FAILED'
       const result = { claimed: success || duplicate, duplicate, tier: selectedTier, attempts: attemptRows }
       const invocation = {
         requestId: raw.requestId,
@@ -162,7 +190,7 @@ function makeActions(clock) {
         progress: null,
         result: { ...result, observedAt: clock() },
       }
-      if (failureCode) invocation.error = { code: failureCode, message: 'AtomCode CodingPlan claim was not confirmed.', stage: 'checkin', retryable: false }
+      if (failureCode) invocation.error = { code: failureCode, message: failureMessage || 'AtomCode CodingPlan claim was not confirmed.', stage: 'checkin', retryable: false }
       return invocation
     },
   }
@@ -186,7 +214,13 @@ export function createAtomCodeHostServices({ configuration = {}, authPorts = {},
       ensureOpen(context.signal)
       if (!isRecord(result)) fail('ATOMCODE_INVALID_RESPONSE')
       return payloadData(result)
-    } catch (error) { if (error instanceof Error && error.code) throw error; fail('ATOMCODE_BROKER_REQUEST_FAILED') }
+    } catch (error) {
+      if (error instanceof Error && error.code) throw error
+      const wrapped = new Error('ATOMCODE_BROKER_REQUEST_FAILED'); wrapped.code = 'ATOMCODE_BROKER_REQUEST_FAILED'
+      const status = error?.status ?? error?.details?.status
+      if (Number.isInteger(status)) wrapped.status = status
+      throw wrapped
+    }
   }
 
   const adapter = {
@@ -223,7 +257,16 @@ export function createAtomCodeHostServices({ configuration = {}, authPorts = {},
     async refresh(raw) {
       if (!raw?.accountRef || accountKey(raw.accountRef) !== accountKey({ packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: raw.accountRef?.accountId }) || !Number.isSafeInteger(raw.expectedRevision) || raw.expectedRevision < 1) fail('ATOMCODE_AUTH_CONTEXT_REQUIRED')
       const old = validateCredential(raw.credential)
-      const result = await broker({ ...raw, signal: raw.signal }, 'atomcode.oauth.refresh', 'oauth/refresh', {}, undefined, raw.credential)
+      let result
+      try { result = await broker({ ...raw, signal: raw.signal }, 'atomcode.oauth.refresh', 'oauth/refresh', {}, undefined, raw.credential) }
+      catch (error) {
+        // A refresh token spent by another process is not a sign-out (magpie atomcode 0.3.4):
+        // while this credential's own access token has not ended, the refusal keeps the stored
+        // credential as it is instead of telling the user to sign in again.
+        const refused = [400, 401, 403, 409].includes(Number(statusOf(error)))
+        if (refused && Number.isFinite(old.expiresAt) && old.expiresAt > now()) return old
+        throw error
+      }
       if (typeof result.access_token !== 'string' || !result.access_token) fail('ATOMCODE_INVALID_REFRESH_RESPONSE')
       const expiresIn = Number(result.expires_in)
       return authCredential({ accessToken: result.access_token, refreshToken: result.refresh_token || old.secrets.refreshToken, userId: old.secrets.userId, userName: old.secrets.userName, expiresAt: Number.isFinite(expiresIn) && expiresIn > 0 ? now() + expiresIn * 1000 : undefined }, old.secrets.source ?? 'browser-oauth')

@@ -322,7 +322,12 @@ export function createSenseNovaHostServices({ configuration = {}, authPorts = {}
         const rows = Array.isArray(raw) ? raw : raw.data ?? raw.models
         if (!rows.length) { entry.emptyAt = clock(); return copy(entry.models ?? fallbackModels(context.accountRef, settings.protocol)) }
         entry.raw = copy(raw); entry.rawAt = clock(); entry.models = copy(models); return models
-      } catch (e) { rethrowBoundary(e); if ([401, 403].includes(statusOf(e))) { delete entry.raw; entry.models = []; return [] }; return copy(entry.models ?? fallbackModels(context.accountRef, settings.protocol)) }
+      } catch (e) {
+        rethrowBoundary(e); const status = statusOf(e)
+        if (status === 404) delete entry.raw
+        if (status === 401) { delete entry.raw; entry.models = []; return [] }
+        return copy(entry.models ?? fallbackModels(context.accountRef, settings.protocol))
+      }
     },
     async 'models.refresh'(input, context) { const key = scope(input, context); const entry = cacheEntry(key); delete entry.plan; delete entry.raw; delete entry.emptyAt; return read['models.list'](input, context) },
     async 'usage.read'(input, context) {

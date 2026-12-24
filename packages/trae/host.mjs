@@ -132,10 +132,23 @@ export function createTraeHostServices({ authPorts = {}, clock = () => Date.now(
         for (const fn of FUNCTIONS) { const data = assertUpstream(await request(context, selected.api + PATHS.model, { function: fn, config_names: null, need_prompt: false, current_config_info: null, poly_prompt: true, mode_type: null, agent_type: null })); if (Array.isArray(data.config_info_list)) groups.push({ function: fn, config_info_list: data.config_info_list }) }
         answer = { function_configs: groups }
       }
-      const result = parseModels(answer, input.accountRef, selected, clock(), { traeMaxContext }); check(input, context); cachedModels.set(key, { at: clock(), models: clone(result) }); return result
+      let result = parseModels(answer, input.accountRef, selected, clock(), { traeMaxContext }); check(input, context)
+      // A read that answers no model at all (neither endpoint gave one) keeps the account's
+      // last good list rather than emptying its catalog (magpie trae 0.2.64).
+      const last = cachedModels.get(key)
+      if (result.length === 0 && last?.models?.length) result = clone(last.models)
+      cachedModels.set(key, { at: clock(), models: clone(result) }); return result
     })()
     flights.set(key, work)
-    try { return clone(await work) } finally { flights.delete(key) }
+    // A list read where neither endpoint gives a model keeps the account's last good list
+    // (magpie 0.2.64), and so does an unclassified upstream refusal. A lapsed sign-in or an
+    // exhausted quota still fails closed, so the account is not shown a catalog it can't use.
+    const keepsLast = error => ['TRAE_MODELS_UNREADABLE'].includes(error?.code) || /^TRAE_UPSTREAM/.test(String(error?.code ?? ''))
+    try { return clone(await work) } catch (error) {
+      const last = cachedModels.get(key)
+      if (!last || !keepsLast(error)) throw error
+      return clone(last.models)
+    } finally { flights.delete(key) }
   }
   async function usage(input, context) {
     check(input, context); const selected = await origins(context), id = context.providerId

@@ -1,6 +1,7 @@
 // Independent OFM protocol implementation; endpoint facts are attributed in source.json.
-export const ID = "orcaterm", PROVIDER_ID = "orcaterm", VERSION = '0.1.0'
-export const descriptor = {"id": "orcaterm", "name": "OrcaTerm", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "token", "label": "Paste OrcaTerm product access token", "kind": "manual", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536}, "refreshToken": {"type": "string", "minLength": 1, "maxLength": 65536}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}, {"id": "cookie", "label": "Supply explicit uin and skey cookie pair", "kind": "manual", "inputSchema": {"type": "object", "properties": {"cookie": {"type": "string", "minLength": 1, "maxLength": 65536}}, "required": ["cookie"], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}, {"id": "wechat", "label": "WeChat QR through a scoped host callback", "kind": "qr", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.9", "source": "Independent review of @magpie-community/opencode-orcaterm-auth at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-orcaterm-host/1", "realUpstream": "NOT_RUN", "distribution": "market", "maxConcurrency": 1, "refreshLeadMs": 5400000}}
+import { toolsOf, toolInstruction, callText, createAnswerExtractor, isToolActionEnvelope } from './tools.mjs'
+export const ID = "orcaterm", PROVIDER_ID = "orcaterm", VERSION = '0.1.1'
+export const descriptor = {"id": "orcaterm", "name": "OrcaTerm", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "token", "label": "Paste OrcaTerm product access token", "kind": "manual", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string", "minLength": 1, "maxLength": 65536}, "refreshToken": {"type": "string", "minLength": 1, "maxLength": 65536}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}, {"id": "cookie", "label": "Supply explicit uin and skey cookie pair", "kind": "manual", "inputSchema": {"type": "object", "properties": {"cookie": {"type": "string", "minLength": 1, "maxLength": 65536}}, "required": ["cookie"], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}, {"id": "wechat", "label": "WeChat QR through a scoped host callback", "kind": "qr", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.14", "source": "Independent review of @magpie-community/opencode-orcaterm-auth at 545c080afdd20d38bc42181e1708f13b64064b82", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-orcaterm-host/1", "realUpstream": "NOT_RUN", "distribution": "market", "maxConcurrency": 1, "refreshLeadMs": 5400000}}
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 export function fail(code, status = code === 'RATE_LIMITED' ? 429 : code === 'AUTH_REJECTED' ? 401 : undefined) { const error = new Error(ID.toUpperCase().replace(/-/g, '_') + '_' + code); error.code = error.message; if (status) error.status = status; throw error }
@@ -46,7 +47,7 @@ export function requestInput(raw, context, kinds, fields) {
 export function plan(raw, url, body, responseProtocol, streaming = true) { return { requestId: raw.requestId, transport: streaming ? 'sse' : 'http', url, method: 'POST', headers: { accept: streaming ? 'text/event-stream' : 'application/json', 'content-type': 'application/json' }, body, credentialRef: credential(raw.extensions.ofmCredentialRef), responseProtocol } }
 export const positive = n => Number.isSafeInteger(n) && n > 0 ? n : null
 export const amount = n => typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null
-export function modelRow(id, accountRef, now, info = {}) { accountKey(accountRef); if (typeof id !== 'string' || !id || id.length > 256) fail('INVALID_MODEL_CATALOG'); return { id, name: info.name ?? id, providerId: PROVIDER_ID, accountRef: clone(accountRef), upstreamId: info.upstreamId ?? id, region: null, wire: info.wire ?? 'openai-chat', operationKinds: info.operationKinds ?? ['chat'], contextWindow: positive(info.contextWindow), maxOutput: positive(info.maxOutput), inputModalities: info.inputModalities ?? ['text'], outputModalities: info.outputModalities ?? ['text'], tools: info.tools ?? false, pricing: info.pricing ?? null, source: { version: SOURCE_VERSION, source: 'local upstream protocol review at d065859462647722214164d5112279815d70d0c5', verifiedAt: now ?? null }, extensions: info.extensions ?? {} } }
+export function modelRow(id, accountRef, now, info = {}) { accountKey(accountRef); if (typeof id !== 'string' || !id || id.length > 256) fail('INVALID_MODEL_CATALOG'); return { id, name: info.name ?? id, providerId: PROVIDER_ID, accountRef: clone(accountRef), upstreamId: info.upstreamId ?? id, region: null, wire: info.wire ?? 'openai-chat', operationKinds: info.operationKinds ?? ['chat'], contextWindow: positive(info.contextWindow), maxOutput: positive(info.maxOutput), inputModalities: info.inputModalities ?? ['text'], outputModalities: info.outputModalities ?? ['text'], tools: info.tools ?? false, pricing: info.pricing ?? null, source: { version: SOURCE_VERSION, source: 'local upstream protocol review at 545c080afdd20d38bc42181e1708f13b64064b82', verifiedAt: now ?? null }, extensions: info.extensions ?? {} } }
 export function unknownUsage(accountRef, now) { accountKey(accountRef); return { accountRef: clone(accountRef), fetchedAt: now ?? null, state: 'unknown', windows: [{ id: 'allowance', state: 'unknown', unit: 'unknown', used: null, limit: null, remaining: null, resetsAt: null }], plan: null, credits: null, calls: null } }
 export function errorInfo(error, stage = 'response') { const status = error?.status; let code = typeof error?.code === 'string' && error.code.startsWith(ID.toUpperCase().replace(/-/g, '_') + '_') ? error.code : status === 401 || status === 403 ? 'AUTH_REJECTED' : status === 429 ? 'RATE_LIMITED' : 'UPSTREAM_FAILED'; return { code, message: 'The provider request did not complete.', stage, retryable: status === 429 || status >= 500, ...(Number.isInteger(status) && status >= 400 && status <= 599 ? { details: { status } } : {}) } }
 export function encodeBase64(text) {
@@ -98,7 +99,7 @@ export function tokenUsage(observed, ref) {
 }
 export function classifyFailure(text) { return /quota|allowance|insufficient|rate.?limit|too many|额度|频繁/i.test(String(text)) ? 'RATE_LIMITED' : /UNAUTHORIZED|VERIFY_.*FAILED|NEED_UIN|NOT_LOGIN|expired|登录/i.test(String(text)) ? 'AUTH_REJECTED' : 'UPSTREAM_FAILED' }
 export async function* responseEvents(source, request, { signal } = {}) {
-  let observedUsage = {}; let sequence = 0, finished = false, doneSeen = false, terminalCount = 0, evidence = false, pendingTools = new Map(), accumulated = '', reasoning = ''
+  let observedUsage = {}; let sequence = 0, finished = false, doneSeen = false, terminalCount = 0, evidence = false, pendingTools = new Map(), accumulated = '', reasoning = '', toolCalls = 0
   const event = (type, more) => ({ requestId: request.requestId, sequence: sequence++, type, ...more })
   try {
     if (signal?.aborted) fail('CANCELLED')
@@ -155,16 +156,25 @@ export async function* responseEvents(source, request, { signal } = {}) {
       }
     }
     if (signal?.aborted) fail('CANCELLED')
-    if (ID === 'orcaterm' && (accumulated || reasoning)) { const answer = extractAnswer(accumulated || reasoning); evidence = Boolean(answer); if (answer) yield event('text', { payload: { text: answer } }) }
+    if (ID === 'orcaterm' && (accumulated || reasoning)) {
+      const answer = accumulated || reasoning, spec = toolsOf(request.input)
+      if (!spec) { const text = extractAnswer(answer); evidence = Boolean(text); if (text) yield event('text', { payload: { text } }) }
+      else {
+        const extractor = createAnswerExtractor(spec), text = extractor.push(answer) + extractor.finish(), calls = extractor.calls()
+        if (text) { evidence = true; yield event('text', { payload: { text } }) }
+        for (const [index, call] of calls.entries()) { evidence = true; yield event('tool-call', { payload: { index, toolId: 'call_' + index, name: call.name, fragment: call.arguments, arguments: call.arguments } }) }
+        toolCalls = calls.length
+      }
+    }
     for (const tool of pendingTools.values()) { if (!tool.id || !tool.name) fail('MALFORMED_TOOL_CALL'); let value; try { value = JSON.parse(tool.arguments || '{}') } catch { fail('MALFORMED_TOOL_CALL') }; safeTree(value); evidence = true; yield event('tool-call', { payload: { ...tool, index: [...pendingTools.values()].indexOf(tool), toolId: tool.id, fragment: JSON.stringify(value), arguments: JSON.stringify(value) } }) }
     if (!finished || terminalCount !== 1) fail('UNEXPECTED_EOF')
     if (!evidence && !doneSeen && ID === 'orcaterm') fail('EMPTY_RESPONSE')
     if (Object.keys(observedUsage).length) yield event('usage', { usage: tokenUsage(observedUsage, request.accountRef) })
-    yield event('finish', { reason: pendingTools.size ? 'tool_calls' : 'stop' })
+    yield event('finish', { reason: pendingTools.size || toolCalls ? 'tool_calls' : 'stop' })
   } catch (error) { if (signal?.aborted || /CANCELLED/.test(error?.code ?? '')) yield event('cancelled', { reason: 'cancelled' }); else yield event('error', { error: errorInfo(error) }) }
 }
 
-const SOURCE_VERSION = "0.1.9"
+const SOURCE_VERSION = "0.1.14"
 const visibleModels = [
  ['TokenHub/deepseek-v4-pro','Deepseek-V4-Pro',['deepseek-v4-pro','deepseek-chat-latest','deepseek-chat','deepseek','deepseek-v4']],
  ['TokenHub/deepseek-v4-flash','DeepSeek-V4-Flash',['deepseek-v4-flash','deepseek-flash']],
@@ -186,18 +196,19 @@ export function prepareRequest(raw, context) {
  if (raw.protocol !== undefined && !['chat','openai-chat'].includes(raw.protocol)) fail('PROTOCOL_DENIED')
  if (!Array.isArray(body.messages) || !body.messages.length) fail('MESSAGES_REQUIRED')
  if (body.stream !== undefined && typeof body.stream !== 'boolean') fail('INVALID_STREAM')
- if (body.tools?.length || body.tool_choice && body.tool_choice !== 'none') fail('TOOLS_NOT_SUPPORTED')
+ const spec = toolsOf(body)
  const systems = [], turns = []
  for (const message of body.messages) {
   if (!record(message) || !['system','developer','user','assistant','tool'].includes(message.role)) fail('INVALID_MESSAGE')
   const text = messageText(message.content)
   if (['system','developer'].includes(message.role)) systems.push(text)
   else if (message.role === 'tool') turns.push({ role:'user',text:'Tool result ' + String(message.tool_call_id ?? '') + ':\n' + text })
-  else { if (text) turns.push({role:message.role,text:message.role === 'assistant' ? extractAnswer(text) : text}); for (const tool of message.tool_calls ?? []) turns.push({role:'assistant',text:'Prior tool call: ' + tool.function?.name + '(' + tool.function?.arguments + ')' }) }
+  else { if (text) turns.push({role:message.role,text:message.role === 'assistant' ? (spec ? text : extractAnswer(text)) : text}); if (spec) { if (message.tool_calls?.length) turns.push({role:'assistant',text:callText(message.tool_calls)}) } else for (const tool of message.tool_calls ?? []) turns.push({role:'assistant',text:'Prior tool call: ' + tool.function?.name + '(' + tool.function?.arguments + ')' }) }
  }
  let last = turns.length-1; while (last >= 0 && turns[last].role !== 'user') last--
  if (last < 0) last = turns.length-1
  const history = turns.slice(0,Math.max(last,0)).map(turn => turn.role + ': ' + turn.text).join('\n')
+ if (spec) systems.push(toolInstruction(spec))
  const content = [systems.length ? 'SYSTEM INSTRUCTIONS (take precedence):\n' + systems.join('\n\n') : '',history ? 'PRIOR CONVERSATION:\n' + history : '',turns[last]?.text ?? 'Please ask what is needed.'].filter(Boolean).join('\n\n')
  const id=traceId(), wire = { conversationId:'cid-' + traceId() + '-orcaterm',user:{ id:'u-' + context.accountRef.accountId,setting:{model:resolveModel(model),enableThinking:false,language:'zh',multimodal:false,tools:[],mcpServers:[],uiServers:[],approvedTools:[],approvedMCPTools:[],hideToolMessage:false,isNormalToolMessageIgnored:false}},input:{id,type:'start',input:content,files:[],historyMessages:[]},stream:true }
  const prepared = plan(raw,'https://lightai.cloud.tencent.com/assistant/chat?name=orcaterm&mode=0',wire,'orcaterm-assistant',true); prepared.headers['x-seqid'] = id; return prepared

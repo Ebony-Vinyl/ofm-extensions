@@ -175,22 +175,34 @@ async function stepAuth(env,raw){
  if([408,429].includes(response.status)||response.status>=500){const retry=Number(response.headers?.['retry-after'])*1000||0,wait=Math.max(state.interval,state.wait*2,retry);return {state:'waiting',privateState:{...state,wait,nextPollAt:now+wait}}}
  throw p.oauthError(response.body,response.status)
 }
+// One renewal at a time per account: a refresh token spent twice is refresh_token_reused and the sign-in is gone (plugins#332, #2156).
+// A sign-in this account already renewed is adopted rather than spent again; a failed renewal is shared, never retried on the side.
 async function refreshAuth(env,raw){
  p.accountKey(raw.accountRef)
  const old=raw.credential
- if(!p.record(old?.secrets)||!old.secrets.refreshToken || !Number.isSafeInteger(raw.expectedRevision))p.fail('AUTH_REFRESH_CONTEXT')
- const key=p.accountKey(raw.accountRef)+':'+raw.expectedRevision
- let state=env.sessions.get(key)
- if(state?.result)return p.copy(state.result)
- if(state?.pending)return state.pending
- state={};env.sessions.set(key,state)
- state.pending=(async()=>{
-  const plan=form('/api/oauth/token',{grant_type:'refresh_token',client_id:'hermes-cli'})
-  plan.credentialBindings=[{target:'header',name:'x-nous-refresh-token',secret:'refreshToken'}]
-  const reply=await env.rawAuth(plan,raw,old)
-  if(reply.status<200||reply.status>=300||reply.body?.error)throw p.oauthError(reply.body,reply.status)
-  state.result=p.tokenFromResponse(reply.body,old,env.clock())
-  return p.copy(state.result)
- })().finally(()=>{state.pending=null})
- return state.pending
+ if(!p.record(old?.secrets)||!old.secrets.refreshToken || !Number.isSafeInteger(raw.expectedRevision) || raw.expectedRevision<1)p.fail('AUTH_REFRESH_CONTEXT')
+ const account=p.accountKey(raw.accountRef)
+ let state=env.sessions.get(account)
+ if(!state){state={latest:null,pending:null,revision:null};env.sessions.set(account,state)}
+ for(;;){
+  const known=state.latest
+  if(known && (known.revision>raw.expectedRevision || known.revision===raw.expectedRevision && known.spent===old.secrets.refreshToken))return p.copy(known.credential)
+  if(state.pending){
+   if(state.revision===raw.expectedRevision)return state.pending
+   try{await state.pending}catch(error){}
+   continue
+  }
+  env.ensure(raw.signal)
+  const flight=(async()=>{
+   const plan=form('/api/oauth/token',{grant_type:'refresh_token',client_id:'hermes-cli'})
+   plan.credentialBindings=[{target:'header',name:'x-nous-refresh-token',secret:'refreshToken'}]
+   const reply=await env.rawAuth(plan,raw,old)
+   if(reply.status<200||reply.status>=300||reply.body?.error)throw p.oauthError(reply.body,reply.status)
+   const credential=p.tokenFromResponse(reply.body,old,env.clock())
+   state.latest={revision:raw.expectedRevision,spent:old.secrets.refreshToken,credential}
+   return p.copy(credential)
+  })()
+  state.pending=flight;state.revision=raw.expectedRevision
+  try{return await flight}finally{if(state.pending===flight){state.pending=null;state.revision=null}}
+ }
 }

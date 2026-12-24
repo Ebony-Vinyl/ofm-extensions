@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-v0-auth",
-    "version": "0.1.0",
+    "version": "0.1.4",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -11,7 +11,7 @@
       "shasum": null
     },
     "repository": null,
-    "sourceRevision": "d065859462647722214164d5112279815d70d0c5",
+    "sourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
     "artifactIdentityStatus": "TO_LOCK_VERSION_COMMIT_INTEGRITY"
   },
   "taskId": "C001",
@@ -27,6 +27,7 @@
   },
   "gaps": [
     "Only existing local records were transcribed; null fields are not known and digest verification was not rerun.",
-    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance."
+    "Implementation relationship and production wiring were not re-audited in this metadata-only task; implementation flags describe this metadata operation, not a new runtime acceptance.",
+    "C13 re-review compared Magpie v0 0.1.4 at commit 545c080; live upstream behavior and production wiring remain NOT_RUN."
   ]
 }

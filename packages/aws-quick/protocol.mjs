@@ -1,7 +1,7 @@
 import { utf8Bytes, base64Encode, base64Decode, uint16, uint32, joinBytes } from './codec.mjs'
 
 export const PACKAGE_ID = 'aws-quick'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const RESPONSE_PROTOCOL = 'aws-quick-eventstream/1'
 export const TENANT_ORIGIN = 'https://cell001.dp.appintegrations.us-east-1.prod.plato.ai.aws.dev'
 export const WS_ORIGIN = TENANT_ORIGIN.replace('https:', 'wss:')
@@ -17,7 +17,7 @@ export const record = value => value !== null && typeof value === 'object' && !A
 export const safeId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)
 export function fail(code) { throw Object.assign(new Error(code), { name: 'AwsQuickError', code }) }
 export function checkSignal(signal) { if (signal?.aborted) fail('AWS_QUICK_CANCELLED') }
-const evidence = { version: '0.1.14', source: 'Static review of locked magpie-aws-quick@0.1.14; no live upstream validation', verifiedAt: null, evidenceRef: 'source.json' }
+const evidence = { version: '0.1.25', source: 'Static review of locked magpie-aws-quick@0.1.25 (4b0e92b); no live upstream validation', verifiedAt: null, evidenceRef: 'source.json' }
 const sessionProperties = {
   provider: { type: 'string', enum: ['social', 'aidp'] },
   idToken: { type: 'string', minLength: 1 }, actorArn: { type: 'string', minLength: 1 },
@@ -180,7 +180,7 @@ export function errorOf(event) {
   return { code, message: code, stage: 'request', retryable: code === 'AWS_QUICK_THROTTLED' }
 }
 const count = value => Number.isSafeInteger(value) && value >= 0 ? value : null
-const amount = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+const amount = value => { const n = typeof value === 'number' ? value : typeof value === 'string' && value.trim() ? Number(value) : NaN; return Number.isFinite(n) && n >= 0 ? n : null }
 export function parseTurnUsage(payload = {}) {
   return { inputTokens: count(payload.input_tokens), outputTokens: count(payload.output_tokens), cacheReadTokens: count(payload.cache_read_tokens), cacheWriteTokens: count(payload.cache_write_tokens), totalTokens: count(payload.total_tokens), costUsd: amount(payload.cost_usd) }
 }

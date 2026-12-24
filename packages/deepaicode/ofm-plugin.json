@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "deepaicode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "DeepAI Code",
   "description": "Independent DeepAI Code API3 provider with explicit API key import, real-device host ports, native text Chat/Responses and Theos allowance.",
   "author": "OFM Extensions maintainers",
@@ -808,6 +808,7 @@
     "text"
   ],
   "changelog": [
+    "0.1.1: treat native Responses response.incomplete as a length/content-filter terminal and surface response-level errors.",
     "0.1.0 Adds independent API3 protocol, pure SHA-256, artifact-bound host registration and VM fixtures."
   ]
 }

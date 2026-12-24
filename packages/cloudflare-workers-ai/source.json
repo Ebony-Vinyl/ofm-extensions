@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-cloudflare-workers-ai-auth",
-    "version": "0.0.7",
+    "version": "0.0.8",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -12,7 +12,16 @@
       "directory": "packages/cloudflare-workers-ai"
     },
     "commit": "d065859462647722214164d5112279815d70d0c5",
-    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "portedThrough": {
+      "version": "0.0.8",
+      "commits": [
+        "e98856a3 all: OpenCode 2 model list keeps a last read when a read fails (magpie-internal; not portable)",
+        "fbeae77b cloudflare-workers-ai 0.0.8: catalog guard on chat only, embeddinggemma-2 via /ai/run, inkling-2-small paid",
+        "3b7ec6c4 opencode2: keep a Request method and signal when init.body overrides its body (magpie-internal; not portable)"
+      ],
+      "portedAt": "2026-12-24"
+    }
   },
   "taskId": "C035",
   "registryTaskId": "C035",

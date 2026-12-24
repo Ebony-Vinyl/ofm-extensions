@@ -2,10 +2,10 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "loomy",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "provider",
   "name": "Loomy（讯飞）",
-  "description": "Loomy SMS or session login, live model catalog, native chat and image generation, dual point wallets and daily first-login grant.",
+  "description": "Loomy SMS or session/JSON login, live model catalog, native chat, image generation and Seedance video tasks, dual point wallets and website daily check-in.",
   "author": "OFM Extensions maintainers",
   "license": "MIT",
   "main": "main.mjs",
@@ -23,14 +23,16 @@
   "permissions": {
     "network": [
       "https://loomyad.xunfei.cn",
-      "https://account.xfinfr.com"
+      "https://account.xfinfr.com",
+      "https://loomy.xunfei.cn"
     ],
     "secrets": [
       "session",
       "userId",
       "signedInAt",
       "source",
-      "label"
+      "label",
+      "webSession"
     ],
     "storage": true,
     "resources": true
@@ -51,7 +53,8 @@
         ],
         "operationKinds": [
           "chat",
-          "image"
+          "image",
+          "video"
         ],
         "authMethods": [
           {
@@ -65,6 +68,10 @@
               "properties": {
                 "phone": {
                   "type": "string"
+                },
+                "webSession": {
+                  "type": "string",
+                  "format": "password"
                 }
               },
               "required": [
@@ -75,13 +82,17 @@
           },
           {
             "id": "session",
-            "label": "粘贴 Loomy session",
+            "label": "粘贴 Loomy session 或账号 JSON",
             "kind": "manual",
             "resumable": false,
             "inputSchema": {
               "type": "object",
               "properties": {
                 "session": {
+                  "type": "string",
+                  "format": "password"
+                },
+                "webSession": {
                   "type": "string",
                   "format": "password"
                 }
@@ -96,7 +107,7 @@
         "actions": [
           {
             "id": "checkin",
-            "label": "刷新每日赠送积分",
+            "label": "每日签到",
             "kind": "checkin",
             "inputSchema": {
               "type": "object",
@@ -109,19 +120,21 @@
             "idempotent": true,
             "reentrant": false,
             "sideEffects": [
-              "Claims the daily first-login point grant on the Loomy account"
+              "Claims the daily grant on the Loomy website with the account's own loomy_web_session cookie; never the gateway first-login route, whose success credits nothing"
             ]
           }
         ],
         "evidence": {
-          "version": "0.1.12",
-          "source": "magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/loomy",
+          "version": "0.1.25",
+          "source": "magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/loomy",
           "verifiedAt": null
         },
         "extensions": {
           "sessionRefresh": "not-supported; sign in again",
           "imageEdits": false,
-          "imageOrigins": "explicit exact network grants required for returned CDN resources"
+          "imageOrigins": "explicit exact network grants required for returned resources",
+          "webSession": "optional loomy_web_session cookie value; the only way to a real daily check-in",
+          "video": "Loomy 2.0 videos API: 720p/1080p, 4-15 seconds, one first frame, 3 MiB body"
         }
       }
     ]

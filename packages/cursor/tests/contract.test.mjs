@@ -82,7 +82,7 @@ test('manifest and VM-only entrypoint validate without importing host/protobuf/n
     normalizeManifestV3(manifest)
     const modules = new Map(), context = createContext({ structuredClone })
     async function load(url) { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href }); modules.set(url.href, module); await module.link(specifier => { assert.ok(specifier.startsWith('./')); return load(new URL(specifier, url)) }); return module }
-    const module = await load(new URL(manifest.main, root)); await module.evaluate(); const plugin = await module.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'cursor', version: '0.1.0' }); assertContract('DescribeResult', JSON.parse(JSON.stringify(plugin.providers.cursor.describe())))
+    const module = await load(new URL(manifest.main, root)); await module.evaluate(); const plugin = await module.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'cursor', version: '0.1.1' }); assertContract('DescribeResult', JSON.parse(JSON.stringify(plugin.providers.cursor.describe())))
     assert.throws(() => plugin.providers.cursor['request.prepare'](), { code: 'CURSOR_TRUSTED_CONNECT_EXECUTION_REQUIRED' })
   `
   // Run the check from a file rather than through -e. On Windows a long -e

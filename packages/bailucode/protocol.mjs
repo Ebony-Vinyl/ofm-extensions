@@ -1,12 +1,12 @@
 export const ID = "bailucode"
 export const APP = "bailucode"
-export const VERSION = "0.1.0"
+export const VERSION = "0.1.1"
 export const PROVIDER_IDS = ["bailucode"]
 export const OPERATIONS = ["chat", "responses", "messages", "embedding"]
 export const ORIGINS = {"bailucode": "https://bailucode.com"}
 export const BASE_PATH = "/openapi/v1"
-export const EVIDENCE = {"version": "0.5.2", "source": "@magpie-community/opencode-bailucode-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}
-const DESCRIPTORS = [{"id": "bailucode", "name": "BAILU AI", "regions": ["global"], "plans": [], "operationKinds": ["chat", "responses", "messages", "embedding"], "authMethods": [{"id": "api-key", "label": "BAILU API key", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string"}}, "required": ["apiKey"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "browser", "label": "Isolated BAILU portal login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.5.2", "source": "@magpie-community/opencode-bailucode-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}]
+export const EVIDENCE = {"version": "0.6.12", "source": "@magpie-community/opencode-bailucode-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}
+const DESCRIPTORS = [{"id": "bailucode", "name": "BAILU AI", "regions": ["global"], "plans": [], "operationKinds": ["chat", "responses", "messages", "embedding"], "authMethods": [{"id": "api-key", "label": "BAILU API key", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string"}}, "required": ["apiKey"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "browser", "label": "Isolated BAILU portal login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.6.12", "source": "@magpie-community/opencode-bailucode-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}]
 export function descriptorOf(id){const d=DESCRIPTORS.find(d=>d.id===id);if(!d)fail('PROVIDER_SCOPE');return copy(d)}
 export const copy = value => structuredClone(value)
 export function fail(code) { throw Object.assign(new Error(APP.toUpperCase() + '_' + code), { code: APP.toUpperCase() + '_' + code }) }
@@ -116,16 +116,40 @@ export function parseUsage(raw,accountRef,fetchedAt=Date.now()) {
   if(!windows.length)windows.push(window('unknown','credits',null,null,null))
   return {accountRef:copy(accountRef),fetchedAt,state:windows.some(w=>w.state==='known')?'known':'unknown',windows,plan,credits:null,calls:null}
 }
-export function walletFromHtml(html) {
+// Since 2026-12-14 (v=202612140002), /auth/ embeds its boot JSON inside
+// <script id="wl-boot-data" type="application/json"> with { version,
+// tokensPerCredit, state }. Older pages embedded var S = {...} inline with a
+// fixed 1,000 tokens/credit rate. Accept both.
+export function bootFromHtml(html) {
   if(typeof html!=='string'||html.length>2097152)fail('PORTAL_INVALID')
+  const boot=/<script\b[^>]*\bid=(["'])wl-boot-data\1[^>]*>([\s\S]*?)<\/script>/i.exec(html)
+  if(boot){let parsed=null;try{parsed=JSON.parse(boot[2].trim())}catch{parsed=null}
+    if(plain(parsed)&&plain(parsed.state)){safe(parsed.state);const rate=number(parsed.tokensPerCredit);return {wallet:parsed.state,tokensPerCredit:rate!==null&&rate>0?rate:1000}}}
   const marker=/\bvar\s+S\s*=\s*\{/.exec(html);if(!marker)fail('PORTAL_INVALID')
   const start=marker.index+marker[0].lastIndexOf('{')
   // Try closed JSON candidates; JSON.parse, never script evaluation, is the authority.
   for(let end=html.indexOf('}',start);end>=0;end=html.indexOf('}',end+1)){
     let value;try{value=JSON.parse(html.slice(start,end+1))}catch{continue}
-    safe(value);if(!plain(value))fail('PORTAL_INVALID');return value
+    safe(value);if(!plain(value))fail('PORTAL_INVALID');return {wallet:value,tokensPerCredit:1000}
   }
   fail('PORTAL_INVALID')
+}
+export function walletFromHtml(html){return bootFromHtml(html).wallet}
+// bodySaid is what a failed reply's body says, short and safe to show: its
+// JSON message/error fields when it has any, else the first ~200 characters
+// of its text, whitespace collapsed and an HTML page's tags dropped. The
+// reply alone is kept: session values, JWTs and Bearer values are masked.
+const SAID_MAX=200
+export function bodySaid(value,...secrets) {
+  let said=''
+  if(typeof value==='string'){const raw=value.trim();if(!raw)return '';let parsed=false,body=null;try{body=JSON.parse(raw);parsed=true}catch{}
+    if(parsed){if(plain(body)){const err=body.error;said=[body.message,body.msg,body.error_description,typeof err==='string'?err:err?.message??err?.msg].find(v=>typeof v==='string'&&v.trim())??''}}
+    else{const head=raw.slice(0,16384);said=/^\s*</.test(head)?head.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' '):head}
+  }else if(plain(value)){const err=value.error;said=[value.message,value.msg,value.error_description,typeof err==='string'?err:err?.message??err?.msg].find(v=>typeof v==='string'&&v.trim())??''}
+  said=said.replace(/\s+/g,' ').trim()
+  for(const secret of secrets){for(const part of String(secret??'').split(';')){const v=part.includes('=')?part.slice(part.indexOf('=')+1).trim():part.trim();if(v.length>=8)said=said.split(v).join('…')}}
+  said=said.replace(/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]*/g,'…').replace(/\b(bearer)\s+[^\s"',;）)]+/gi,'$1 …')
+  return said.length>SAID_MAX?said.slice(0,SAID_MAX).trimEnd()+'…':said
 }
 export function errorOf(error) {
   const status=Number(error?.status)||502,known=typeof error?.code==='string'&&error.code.startsWith(APP.toUpperCase()+'_')
@@ -135,9 +159,9 @@ export function errorOf(error) {
 export function httpBody(response) {
   safe(response);if(!plain(response)&&!Array.isArray(response))fail('RESPONSE_INVALID')
   const wrapped=plain(response)&&Number.isInteger(response.status)&&(Object.hasOwn(response,'data')||Object.hasOwn(response,'body'))
-  if(wrapped&&(response.status<200||response.status>=300)){throw Object.assign(Error('UPSTREAM_REJECTED'),{status:response.status,code:APP.toUpperCase()+(response.status===401?'_SIGNED_OUT':response.status===403?'_ACCESS_DENIED':'_HTTP_FAILED')})}
+  if(wrapped&&(response.status<200||response.status>=300)){throw Object.assign(Error('UPSTREAM_REJECTED'),{status:response.status,said:bodySaid(Object.hasOwn(response,'body')?response.body:response.data),code:APP.toUpperCase()+(response.status===401?'_SIGNED_OUT':response.status===403?'_ACCESS_DENIED':'_HTTP_FAILED')})}
   const data=wrapped?(Object.hasOwn(response,'body')?response.body:response.data):response
-  safe(data);if(data?.error||data?.success===false||ID==='mclaw'&&data?.code!==undefined&&!['0','0000','000000','200'].includes(String(data.code))){const code=String(data.error?.code??data.code??'');throw Object.assign(Error('UPSTREAM_REJECTED'),{status:code==='01000002'?401:502,code:APP.toUpperCase()+(code==='01000002'?'_SIGNED_OUT':'_UPSTREAM_FAILED')})}
+  safe(data);if(data?.error||data?.success===false||ID==='mclaw'&&data?.code!==undefined&&!['0','0000','000000','200'].includes(String(data.code))){const code=String(data.error?.code??data.code??'');throw Object.assign(Error('UPSTREAM_REJECTED'),{status:code==='01000002'?401:502,said:bodySaid(data),code:APP.toUpperCase()+(code==='01000002'?'_SIGNED_OUT':'_UPSTREAM_FAILED')})}
   return data
 }
 export async function* frames(source,signal) {

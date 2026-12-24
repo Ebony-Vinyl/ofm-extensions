@@ -1,6 +1,6 @@
 import { providerRequest } from './normalize.mjs'
 import { anthropicInput, responsesInput, geminiInput } from './wire-input.mjs'
-export const ID = 'zed', VERSION = '0.1.0', CLIENT_VERSION = '1.23.0', CLOUD = 'https://cloud.zed.dev', SITE = 'https://zed.dev'
+export const ID = 'zed', VERSION = '0.1.1', CLIENT_VERSION = '1.23.0', CLOUD = 'https://cloud.zed.dev', SITE = 'https://zed.dev'
 export const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value))
 export const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
 export const fail = (code, status) => { throw Object.assign(new Error(code), { code, ...(status ? { status } : {}) }) }
@@ -20,7 +20,7 @@ export function modelsOf(answer, accountRef, at) {
   for (const row of answer.models) {
     if (typeof row?.id !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,255}$/.test(row.id) || !VENDORS[row.provider] || row.is_disabled || seen.has(row.id)) continue
     seen.add(row.id); const efforts = [...new Set((row.supported_effort_levels ?? []).map(item => item?.value).filter(value => typeof value === 'string').map(value => value.toLowerCase()))]
-    result.push({ id: `${ID}/${row.id}`, upstreamId: row.id, name: row.display_name || row.id, providerId: ID, accountRef: clone(accountRef), wire: VENDORS[row.provider], operationKinds: ['chat', ...(row.provider === 'anthropic' ? ['messages'] : row.provider === 'open_ai' ? ['responses'] : [])], contextWindow: Number.isSafeInteger(row.max_token_count) && row.max_token_count > 0 ? row.max_token_count : null, maxOutput: Number.isSafeInteger(row.max_output_tokens) && row.max_output_tokens > 0 ? row.max_output_tokens : null, inputModalities: row.supports_images ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: '0.1.19', source: CLOUD + '/models', verifiedAt: at }, extensions: { zedProvider: row.provider, reasoning: row.supports_thinking === true || efforts.length > 0, reasoningLevels: efforts } })
+    result.push({ id: `${ID}/${row.id}`, upstreamId: row.id, name: row.display_name || row.id, providerId: ID, accountRef: clone(accountRef), wire: VENDORS[row.provider], operationKinds: ['chat', ...(row.provider === 'anthropic' ? ['messages'] : row.provider === 'open_ai' ? ['responses'] : [])], contextWindow: Number.isSafeInteger(row.max_token_count) && row.max_token_count > 0 ? row.max_token_count : null, maxOutput: Number.isSafeInteger(row.max_output_tokens) && row.max_output_tokens > 0 ? row.max_output_tokens : null, inputModalities: row.supports_images ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: null, source: { version: '0.1.22', source: CLOUD + '/models', verifiedAt: at }, extensions: { zedProvider: row.provider, reasoning: row.supports_thinking === true || efforts.length > 0, reasoningLevels: efforts } })
   }
   if (!result.length) fail('ZED_NO_CALLABLE_MODELS', 402)
   return result
