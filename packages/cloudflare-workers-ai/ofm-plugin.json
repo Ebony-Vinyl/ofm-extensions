@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "cloudflare-workers-ai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Cloudflare Workers AI",
   "description": "Independent API3 Cloudflare Workers AI provider using explicit host ports; live upstream validation NOT_RUN.",
   "author": "OFM Extensions maintainers",
@@ -53,7 +53,8 @@
         ],
         "plans": [],
         "operationKinds": [
-          "chat"
+          "chat",
+          "embedding"
         ],
         "authMethods": [
           {
@@ -82,14 +83,15 @@
         "requiredCapabilities": [],
         "optionalCapabilities": [],
         "evidence": {
-          "version": "0.0.7",
+          "version": "0.0.8",
           "source": "@magpie-community/opencode-cloudflare-workers-ai-auth local source review at d065859462647722214164d5112279815d70d0c5",
           "verifiedAt": null,
           "evidenceRef": "source.json"
         },
         "extensions": {
           "hostContract": "ofm-cloudflare-workers-ai-host/1",
-          "realUpstream": "NOT_RUN"
+          "realUpstream": "NOT_RUN",
+          "embeddingLane": "ai-run-or-embeddings"
         }
       }
     ]
@@ -100,6 +102,7 @@
     "api3"
   ],
   "changelog": [
+    "0.1.1: chat-only catalog guard, the embedding lane (embeddinggemma-2 routed through /ai/run with its result unwrapped) and inkling-2-small marked Paid.",
     "0.1.0: independent host-port implementation and offline contracts."
   ]
 }

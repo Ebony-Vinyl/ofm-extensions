@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "agy-cli",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "name": "AGY CLI",
   "description": "Run Antigravity subscription models through a locked, account-isolated AGY ACP helper with live models, quota and client tools.",
   "author": "OFM contributors",
@@ -121,7 +121,7 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.160",
+          "version": "0.1.287",
           "source": "github:magpie-community/plugins@0df06dd02837f96eadc80420d0c53012214c47c1:packages/agy-cli",
           "verifiedAt": null
         },

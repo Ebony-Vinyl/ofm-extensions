@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "grok",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Grok",
   "description": "Native Grok Build subscription authentication, live Responses models, hosted tools, allowance and explicit speech transcription.",
   "author": "OFM contributors",
@@ -20,6 +20,7 @@
     "ofm-build.json",
     "ofm-plugin.json",
     "protocol.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs"
   ],
   "permissions": {

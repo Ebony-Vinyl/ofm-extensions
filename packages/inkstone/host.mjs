@@ -130,10 +130,24 @@ export function createInkstoneHostServices(ports = {}) {
     p.fields(raw.input, [], 'ACTION_INPUT');p.checkAccount(raw,context)
     if(raw.actionId!=='checkin' || !raw.requestId || !raw.idempotencyKey)p.fail('ACTION_INPUT')
     return scoped(context, async active => {
-      let outcome='done',failure=false
-      try {const reply=await json(metadataPlan(consoleBase+'/users/free-grant','POST',active.credentialRef),active);if(reply.data?.has_received===false){outcome='failed';failure=true}}
-      catch(error){ensure(active.signal);if(error.details?.vendorCode===-15900)outcome='ineligible';else {outcome='failed';failure=true}}
-      return {requestId:raw.requestId,actionId:'checkin',accountRef:p.copy(raw.accountRef),input:{},idempotencyKey:raw.idempotencyKey,state:failure?'failed':'succeeded',result:{outcome},...(failure?{error:{code:'INKSTONE_GRANT_NOT_CONFIRMED',message:'The monthly credit grant was not confirmed.',stage:'checkin',retryable:false}}:{})}
+      // An account the console grants nothing is a state, not a fault: it is asked once a day, with the console's reason.
+      let outcome='done',failure=false,reason=null
+      const holdKey='checkin:'+p.accountKey(raw.accountRef),held=cache.get(holdKey)
+      if(held && env.clock()<held.until){outcome='ineligible';reason=held.reason}
+      else {
+        try {
+          const reply=await json(metadataPlan(consoleBase+'/users/free-grant','POST',active.credentialRef),active)
+          const decided=p.checkinOutcome(reply)
+          if(decided.outcome==='ineligible'){outcome='ineligible';reason=decided.reason;cache.set(holdKey,{until:env.clock()+86400000,reason:decided.reason})}
+          else if(decided.outcome==='pending'){outcome='failed';failure=true}
+        } catch(error){
+          ensure(active.signal)
+          if(error.details?.vendorCode===-15900){outcome='ineligible';cache.set(holdKey,{until:env.clock()+86400000,reason:null})}
+          else {outcome='failed';failure=true}
+        }
+      }
+      const result={outcome,...(reason?{reason}:{})}
+      return {requestId:raw.requestId,actionId:'checkin',accountRef:p.copy(raw.accountRef),input:{},idempotencyKey:raw.idempotencyKey,state:failure?'failed':'succeeded',result,...(failure?{error:{code:'INKSTONE_GRANT_NOT_CONFIRMED',message:'The monthly credit grant was not confirmed.',stage:'checkin',retryable:false}}:{})}
     })
   } }
   return { adapter, requestProfiles, credentialBindings: bindings, providerDescriptor: p.copy(p.descriptor), services,

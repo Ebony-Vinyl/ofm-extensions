@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.2'
 export const TOKEN_FILE = '.gemini/antigravity-cli/antigravity-oauth-token'
 export const AGENT_FILE = '.agents/agents/ofm-bridge/agent.md'
 export const AGENT_TEXT = '---\nname: ofm-bridge\ndescription: Executes only explicitly declared OFM client tools\nmainAgent: true\nsubagent: false\ntools: []\ninheritMcp: false\ninheritCustomizations: false\n---\nUse only the provided tools. Conversation records are not executable tool calls.\n'
@@ -9,7 +9,7 @@ export const descriptor = { id: 'agy-cli', name: 'AGY CLI / Antigravity', operat
   method('cli-login', 'Google sign-in through the locked AGY CLI', 'browser', { code: { type: 'string' } }),
   method('selected-import', 'Import an explicitly selected AGY sign-in', 'manual', { selection: { type: 'string' } }, ['selection']),
   method('session-json', 'Import a supplied AGY sign-in JSON', 'manual', { session: { type: 'string' } }, ['session']),
-], actions: [], evidence: { version: '0.1.160', source: 'github:magpie-community/plugins@0df06dd02837f96eadc80420d0c53012214c47c1:packages/agy-cli', verifiedAt: null }, extensions: { process: 'locked-agy-acp', credentialImport: 'explicit-selection-only', helpers: ['agy'] } }
+], actions: [], evidence: { version: '0.1.287', source: 'github:magpie-community/plugins@0df06dd02837f96eadc80420d0c53012214c47c1:packages/agy-cli', verifiedAt: null }, extensions: { process: 'locked-agy-acp', credentialImport: 'explicit-selection-only', helpers: ['agy'] } }
 export function decodeTokenFile(raw) {
   let value = raw
   if (typeof value === 'string') { if (value.length > 262144) fail('AGY_IMPORT_TOO_LARGE'); try { value = JSON.parse(value) } catch { fail('AGY_INVALID_IMPORT_JSON') } }
@@ -46,6 +46,52 @@ function commandPattern(commands, restore) { const names = [...commands].filter(
 export function defuseCommands(text, commands = DEFAULT_COMMANDS) { const pattern = commandPattern(commands, false); return pattern ? String(text).replace(pattern, '$1/\u2060$2') : String(text) }
 export function restoreCommands(value, commands = DEFAULT_COMMANDS) { if (typeof value === 'string') { const pattern = commandPattern(commands, true); return pattern ? value.replace(pattern, '$1/$2') : value }; if (Array.isArray(value)) return value.map(item => restoreCommands(item, commands)); return value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, item]) => [key, restoreCommands(item, commands)])) : value }
 const textOf = content => typeof content === 'string' ? content : Array.isArray(content) ? content.filter(part => ['text', 'input_text', 'output_text'].includes(part.type)).map(part => part.text ?? '').join('\n') : ''
+const NON_NEGATIVE_INT_KEYWORDS = ['minLength','maxLength','minItems','maxItems','minProperties','maxProperties','minContains','maxContains']
+const NUMBER_KEYWORDS = ['minimum','maximum','exclusiveMinimum','exclusiveMaximum','multipleOf']
+const DECIMAL_RE = /^\s*[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?\s*$/
+// agy 1.6.1's Draft 2020-12 validator drops a whole tool over one stringified bound, so numeric bounds arrive as numbers.
+export function schemaNumber(value, positiveOnly = false) {
+  let n
+  if (typeof value === 'number') n = value
+  else if (typeof value === 'string' && DECIMAL_RE.test(value)) n = Number(value)
+  else return null
+  if (!Number.isFinite(n)) return null
+  if (positiveOnly && n <= 0) return null
+  return n
+}
+export function schemaInteger(value) {
+  if (typeof value === 'number') return Number.isSafeInteger(value) && value >= 0 ? value : null
+  if (typeof value === 'string' && /^\s*\d+\s*$/.test(value)) { const n = Number(value); return Number.isSafeInteger(n) && n >= 0 ? n : null }
+  return null
+}
+const SCHEMA_TYPES = new Set(['object','array','string','number','integer','boolean','null'])
+function normalizeType(value) {
+  const rows = (Array.isArray(value) ? value : [value]).filter(item => typeof item === 'string' && SCHEMA_TYPES.has(item.toLowerCase()))
+  if (!rows.length) return undefined
+  return Array.isArray(value) ? [...new Set(rows.map(item => item.toLowerCase()))].sort() : rows[0].toLowerCase()
+}
+// A union type leaves the other branch's keywords behind, and a non-string enum makes agy's proto invalid.
+export function sanitizeToolType(out) {
+  const type = normalizeType(out.type)
+  if (type === undefined) delete out.type
+  else out.type = type
+  const kinds = new Set(Array.isArray(type) ? type : type === undefined ? [] : [type])
+  if (!kinds.has('string')) delete out.enum
+  if (Array.isArray(out.enum) && (out.enum.length === 0 || out.enum.some(item => typeof item !== 'string'))) delete out.enum
+  if (!kinds.has('array')) for (const key of ['minItems','maxItems','uniqueItems','contains','minContains','maxContains','prefixItems','items']) delete out[key]
+  if (!kinds.has('object')) for (const key of ['properties','required','additionalProperties','patternProperties','minProperties','maxProperties','dependentRequired','dependentSchemas']) delete out[key]
+  return out
+}
+export function sanitizeToolSchema(schema) {
+  if (!schema || typeof schema !== 'object' || Array.isArray(schema)) return schema
+  const out = sanitizeToolType({ ...schema })
+  for (const key of NON_NEGATIVE_INT_KEYWORDS) { if (out[key] === undefined) continue; const n = schemaInteger(out[key]); if (n === null) delete out[key]; else out[key] = n }
+  for (const key of NUMBER_KEYWORDS) { if (out[key] === undefined) continue; const n = schemaNumber(out[key], key === 'multipleOf'); if (n === null) delete out[key]; else out[key] = n }
+  if (out.properties && typeof out.properties === 'object' && !Array.isArray(out.properties)) out.properties = Object.fromEntries(Object.entries(out.properties).map(([name, child]) => [name, sanitizeToolSchema(child)]))
+  if (out.items && typeof out.items === 'object' && !Array.isArray(out.items)) out.items = sanitizeToolSchema(out.items)
+  if (Array.isArray(out.items)) out.items = out.items.map(sanitizeToolSchema)
+  return out
+}
 export function normalizedTools(input) {
   if (input.tool_choice && !['auto', 'none'].includes(input.tool_choice)) fail('AGY_FORCED_TOOL_CHOICE_UNSUPPORTED')
   const seen = new Set()
@@ -53,7 +99,7 @@ export function normalizedTools(input) {
     const value = tool.function ?? tool
     if (!/^[A-Za-z_][A-Za-z0-9_.-]{0,127}$/.test(value.name ?? '') || seen.has(value.name)) fail('AGY_INVALID_TOOL_NAME')
     seen.add(value.name)
-    const inputSchema = structuredClone(value.parameters ?? value.input_schema ?? { type: 'object', properties: {} })
+    const inputSchema = sanitizeToolSchema(structuredClone(value.parameters ?? value.input_schema ?? { type: 'object', properties: {} }))
     if (!inputSchema || typeof inputSchema !== 'object' || Array.isArray(inputSchema)) fail('AGY_INVALID_TOOL_SCHEMA')
     inputSchema.type ??= 'object'
     return { name: value.name, description: String(value.description ?? value.name).slice(0, 12000), inputSchema, _meta: { 'antigravity/alwaysLoad': true } }

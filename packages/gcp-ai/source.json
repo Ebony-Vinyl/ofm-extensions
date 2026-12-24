@@ -1,7 +1,7 @@
 {
   "upstream": {
     "package": "@magpie-community/opencode-gcp-ai-auth",
-    "version": "0.2.5",
+    "version": "0.2.18",
     "license": "MIT",
     "tarball": null,
     "integrity": null,
@@ -12,7 +12,16 @@
       "directory": "packages/gcp-ai"
     },
     "commit": "d065859462647722214164d5112279815d70d0c5",
-    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
+    "portedThrough": {
+      "version": "0.2.18",
+      "commits": [
+        "a21a3f40 0.2.16: a Gemini model is asked to think the way it takes, the Test's probe too (#2900)",
+        "e34ac9cc 0.2.17: a free trial credit from November 16, 2026 on isn't counted as money for Gemini (#2916); usageFromResponse credits[] filter ported, Console table parsing has no host port here",
+        "760a46ba 0.2.18: a credits page with no rows is loaded once more before it's reported (#2828); browser page reload has no host port here"
+      ],
+      "portedAt": "2026-12-24"
+    }
   },
   "taskId": "C034",
   "registryTaskId": "C034",

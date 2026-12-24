@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "gemini-web",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "kind": "provider",
   "name": "Gemini Web",
   "description": "Independent Gemini web temporary-chat protocol, explicit cookies or visitor account, live account picker and prompt tools.",

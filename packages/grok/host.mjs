@@ -142,7 +142,7 @@ export function createGrokHostServices({ authPorts = {}, processPorts = {}, conf
     if (url.pathname === '/v1/responses') {
       const input = parse(Buffer.from(body).toString('utf8')), metadata = input._ofm ?? {}, model = modelOf(metadata.modelId ?? input.model)
       delete input._ofm
-      const rewritten = rewriteResponses(input, { xSearch: configuration.xSearch === true }); rewritten.model = model.model
+      const rewritten = rewriteResponses(input, { xSearch: configuration.xSearch === true, hash: text => createHash('sha256').update(text).digest('hex') }); rewritten.model = model.model
       headers['x-grok-model-override'] = model.model; headers['x-grok-doom-loop-check'] = '1024'; headers['x-grok-exact-repetition-check'] = '64'
       if (model.window) headers['x-grok-context-window'] = String(model.window)
       const session = metadata.sessionId ?? input.prompt_cache_key

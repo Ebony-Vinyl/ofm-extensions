@@ -25,15 +25,16 @@ test('Gemini account picker and unknown limits use the shared API3 contract', ()
   for (const model of models) { assert.deepEqual(validateContract('ModelDescriptor', model).issues, []); assert.equal(model.contextWindow, null); assert.equal(model.extensions.toolMode, 'prompt-emulated') }
 })
 
-test('Gemini request uses temporary inline text and retains tool history without silently dropping images', async () => {
+test('Gemini request uses temporary inline text, retains tool history and marks images explicitly', async () => {
   const input = { messages: [{ role: 'system', content: 'rules' }, { role: 'assistant', content: null, tool_calls: [{ id: 'c1', function: { name: 'lookup', arguments: '{"q":"x"}' } }] }, { role: 'tool', tool_call_id: 'c1', content: 'result' }], tools: [{ type: 'function', function: { name: 'lookup', parameters: {} } }], stream: true }
   const request = { requestId: 'one', kind: 'chat', modelId: 'gemini-auto', accountRef: ref, input, extensions: { ofmCredentialRef: credentialRef } }, context = { accountRef: ref, signal }
   const plan = prepareRequest(request, context); assert.deepEqual(validateContract('PreparedRequest', plan).issues, []); assert.equal(plan.body.tools[0], 'lookup'); assert.match(plan.body.prompt, /result/)
   assert.equal(plan.headers?.cookie, undefined); assert.equal(innerRequest('hello', {}, 'uuid')[45], 1)
-  assert.throws(() => promptOf({ messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'x' } }] }] }), /TEXT_ONLY/)
+  assert.match(promptOf({ messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'x' } }] }] }).prompt, /\[image omitted: only text reaches this model\]/)
+  assert.throws(() => promptOf({ messages: [{ role: 'user', content: [{ type: 'audio', data: 'x' }] }] }), /TEXT_ONLY/)
   assert.throws(() => prepareRequest({ ...request, input: { ...input, cookie: 'forged' } }, context), /PARAMETER/)
   assert.throws(() => prepareRequest({ ...request, accountRef: { ...ref, accountId: 'other' } }, context), /SCOPE/)
-  assert.equal(typeof (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'gemini-web', version: '1.1.0' })).providers['gemini-web']['request.prepare'], 'function')
+  assert.equal(typeof (await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'gemini-web', version: '1.1.1' })).providers['gemini-web']['request.prepare'], 'function')
   assert.equal(typeof legacy.prepareChat, 'function')
 })
 

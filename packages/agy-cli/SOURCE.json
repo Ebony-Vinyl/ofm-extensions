@@ -5,7 +5,7 @@
     "repository": "https://github.com/magpie-community/plugins",
     "commit": "0df06dd02837f96eadc80420d0c53012214c47c1",
     "directory": "packages/agy-cli",
-    "packageVersion": "0.1.160",
+    "packageVersion": "0.1.287",
     "npmStatus": "404 at source acquisition; GitHub commit is authoritative",
     "license": "MIT",
     "files": [

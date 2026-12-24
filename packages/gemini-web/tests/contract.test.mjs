@@ -9,7 +9,7 @@ import { ID, VERSION, prepareRequest, transformFrames } from '../protocol.mjs'
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'gemini-web', providerId: 'gemini-web', accountId: 'fixture' }
 const credentialRef = { id: 'fixture-credential', revision: 1 }
-const identity = { contract: 'ofm-native-mechanism/1', packageId: 'gemini-web', version: '1.1.0' }
+const identity = { contract: 'ofm-native-mechanism/1', packageId: 'gemini-web', version: '1.1.1' }
 const context = () => ({ accountRef, credentialRef, expectedRevision: 1, signal: new AbortController().signal })
 const request = (input = {}) => ({ requestId: 'fixture-request', kind: 'chat', modelId: 'gemini-web/gemini-auto', accountRef, input: { messages: [{ role: 'user', content: 'hello' }], ...input }, extensions: { ofmCredentialRef: credentialRef } })
 const nl = String.fromCharCode(10)
@@ -27,7 +27,7 @@ const collect = async source => { const chunks = []; for await (const chunk of s
 
 test('Gemini Web manifest satisfies ManifestV3 and retains its actual version', () => {
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['gemini-web', '1.1.0', 'provider'])
+  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['gemini-web', '1.1.1', 'provider'])
   assert.deepEqual([ID, VERSION], [manifest.id, manifest.version])
 })
 
@@ -76,9 +76,11 @@ for (const [field, value] of [['url', 'https://evil.invalid'], ['headers', { coo
   })
 }
 
-test('Gemini Web rejects invalid model identifiers and unsupported image content', () => {
+test('Gemini Web marks image and file parts where they stood and rejects invalid models', () => {
   assert.throws(() => prepareRequest({ ...request(), modelId: 'invalid-model' }, context()), { code: 'GEMINI_WEB_MODEL_INVALID' })
-  assert.throws(() => prepareRequest(request({ messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'https://example.invalid/image' } }] }] }), context()), { code: 'GEMINI_WEB_TEXT_ONLY' })
+  const plan = prepareRequest(request({ messages: [{ role: 'user', content: [{ type: 'text', text: 'look ' }, { type: 'image_url', image_url: { url: 'https://example.invalid/image' } }, { type: 'input_file', filename: 'a.pdf', file_data: 'data:application/pdf;base64,YQ==' }] }] }), context())
+  assert.match(plan.body.prompt, /look \[image omitted: only text reaches this model\]\[file omitted: only text reaches this model\]/)
+  assert.throws(() => prepareRequest(request({ messages: [{ role: 'user', content: [{ type: 'audio', data: 'x' }] }] }), context()), { code: 'GEMINI_WEB_TEXT_ONLY' })
 })
 
 test('Gemini Web models.list derives manifest-compatible models from the selected account picker', async t => {

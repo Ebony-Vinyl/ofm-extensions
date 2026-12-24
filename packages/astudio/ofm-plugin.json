@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "astudio",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "AStudio",
   "description": "AStudio Responses gateway with account model discovery, separate general and Spark point pools, verified-ledger daily rewards and host-controlled sign-in.",
   "author": "OFM Extensions maintainers",
@@ -20,6 +20,7 @@
     "source.json",
     "LICENSE",
     "NOTICE.md",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs"
   ],
   "permissions": {
@@ -176,7 +177,7 @@
         "requiredCapabilities": [],
         "optionalCapabilities": [],
         "evidence": {
-          "version": "0.2.6",
+          "version": "0.2.20",
           "source": "Independent review of @magpie-community/opencode-astudio-auth at d065859462647722214164d5112279815d70d0c5",
           "verifiedAt": null,
           "evidenceRef": "source.json"
@@ -201,7 +202,7 @@
   "extensions": {
     "distribution": "market",
     "sourcePackage": "@magpie-community/opencode-astudio-auth",
-    "sourceVersion": "0.2.6",
+    "sourceVersion": "0.2.20",
     "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
     "realUpstream": "NOT_RUN"
   }

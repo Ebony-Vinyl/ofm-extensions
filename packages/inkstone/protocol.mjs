@@ -1,10 +1,10 @@
 // Independently authored OFM protocol primitives; all I/O belongs to host ports.
 export const PACKAGE_ID = 'inkstone'
 export const PROVIDER_ID = 'intern-inkstone'
-export const VERSION = '0.1.0'
-export const SOURCE_VERSION = '0.1.7'
+export const VERSION = '0.1.1'
+export const SOURCE_VERSION = '0.1.27'
 export const FLAVOR = 'inkstone'
-export const descriptor = {"id": "intern-inkstone", "name": "书生·端砚", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "api-key", "label": "api-key sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}, {"id": "console-token", "label": "console-token sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1}, "consoleToken": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}, {"id": "browser", "label": "browser sign-in", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}], "actions": [{"id": "checkin", "label": "Claim monthly free ink credits", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "outputSchema": {"type": "object", "properties": {"outcome": {"type": "string", "enum": ["done", "ineligible", "failed"]}}, "required": ["outcome"], "additionalProperties": false}, "idempotent": true, "reentrant": false, "sideEffects": ["Claims the upstream monthly free credit grant."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.7", "source": "@magpie-community/opencode-inkstone-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-inkstone-host/1", "realUpstream": "NOT_RUN"}}
+export const descriptor = {"id": "intern-inkstone", "name": "书生·端砚", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "api-key", "label": "api-key sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}, {"id": "console-token", "label": "console-token sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1}, "consoleToken": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}, {"id": "browser", "label": "browser sign-in", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}], "actions": [{"id": "checkin", "label": "Claim monthly free ink credits", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "outputSchema": {"type": "object", "properties": {"outcome": {"type": "string", "enum": ["done", "ineligible", "failed"]}}, "required": ["outcome"], "additionalProperties": false}, "idempotent": true, "reentrant": false, "sideEffects": ["Claims the upstream monthly free credit grant."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.27", "source": "@magpie-community/opencode-inkstone-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-inkstone-host/1", "realUpstream": "NOT_RUN"}}
 
 export function fail(code, details) {
   const error = new Error(`${PACKAGE_ID.toUpperCase().replace(/-/g, '_')}_${code}`)
@@ -150,6 +150,31 @@ export async function* frames(source, signal) {
     const value = parse(); if (value !== undefined) yield value
   } finally { if (typeof iterator.return === 'function') Promise.resolve(iterator.return()).catch(() => {}) }
 }
+const HTML_NAMES={amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',plus:'+',sol:'/',equals:'=',bsol:'\\\\',percnt:'%',colon:':',semi:';',comma:',',period:'.',lowbar:'_',hyphen:'-',dash:'-',tilde:'~',quest:'?',num:'#'}
+const SECRETISH=/(eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9._-]{10,}[A-Za-z0-9._-]*|Bearer\s+[A-Za-z0-9._~+/-]{12,}|(?:uaa[-_]?token|refresh[-_]?token|access[-_]?token|id[-_]?token)\s*[=:]\s*[A-Za-z0-9._~+/-]{12,}|sk-[A-Za-z0-9-]{8,})/gi
+function decodeHtmlOnce(value){return value.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,8}));/gi,(full,dec,hex,named)=>{if(dec!==undefined){const cp=Number(dec);return cp>=32&&cp<=1114111?String.fromCodePoint(cp):full}if(hex!==undefined){const cp=Number.parseInt(hex,16);return cp>=32&&cp<=1114111?String.fromCodePoint(cp):full}return HTML_NAMES[named.toLowerCase()]??full})}
+export function decodeHtmlEntities(value){const s=String(value??'');if(!s.includes('&'))return s;const once=decodeHtmlOnce(s);return once.includes('&')?decodeHtmlOnce(once):once}
+// Vendor text reaches logs and the account card, so token-shaped runs are masked before it is cut.
+export function cleanDetail(value,...secrets){
+ let out=decodeHtmlEntities(value)
+ for(const raw of secrets){const s=String(raw??'').trim();if(s.length>=8)out=out.split(s).join('***')}
+ return out.replace(SECRETISH,'***')
+}
+export function replyDetail(value,max=200,...secrets){
+ const raw=String(value??'').trim()
+ if(!raw)return ''
+ const head=raw.slice(0,16384)
+ const stripped=/^\s*</.test(head)?head.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' '):head
+ const masked=cleanDetail(stripped,...secrets).replace(/\s+/g,' ').trim()
+ return masked.length>max?masked.slice(0,max).trimEnd()+'\u2026':masked
+}
+// The console answers has_received false when it grants the account nothing; grant_check.reason says why.
+export function checkinOutcome(reply){
+ const data=record(reply)&&record(reply.data)?reply.data:record(reply)?reply:{}
+ if(data.has_received===true)return {outcome:'done',reason:null}
+ if(data.has_received===false){const reason=data.grant_check?.reason,why=typeof reason==='string'?replyDetail(reason,200):'';return {outcome:'ineligible',reason:why||null}}
+ return {outcome:'pending',reason:null}
+}
 export function classifyFailure(status, payload = {}, now = Date.now()) {
   const body = record(payload) ? payload : {}, raw = body.error?.code ?? body.code
   let code = status === 401 || status === 403 ? 'AUTH_REJECTED' : status === 402 ? 'QUOTA' : status === 429 ? 'RATE_LIMIT' : 'UPSTREAM'
@@ -158,6 +183,7 @@ export function classifyFailure(status, payload = {}, now = Date.now()) {
     code = 'DAILY_ALLOCATION'; details.retryAfterSeconds = Math.max(1, Math.ceil(((Math.floor(now / 86400000) + 1) * 86400000 - now) / 1000))
   }
   if (FLAVOR === 'inkstone' && ['invalid_media','media_fetch_failed','unsupported_media_type'].includes(raw)) { code = 'REQUEST_SHAPE'; details.status = 400 }
+  // OFM never quotes an upstream body in a thrown error; the only vendor text a caller sees is the check-in reason.
   return { code: `${PACKAGE_ID.toUpperCase().replace(/-/g, '_')}_${code}`, message: 'Upstream request was refused.', stage: 'request', retryable: code === 'RATE_LIMIT' || status >= 500, details }
 }
 export async function* responseEvents(source, request, context = {}) {
@@ -255,7 +281,7 @@ export function prepareRequest(request,context={}) {
  let total=0,count=0
  for(const message of body.messages)for(const part of Array.isArray(message.content)?message.content:[]){
   if(part?.type!=='image_url')continue
-  if(++count>8)fail('INPUT_IMAGE_COUNT')
+  if(++count>100)fail('INPUT_IMAGE_COUNT',{count,limit:100})
   const image=part.image_url;if(!record(image))fail('INPUT_IMAGE')
   const url=String(image.url ?? ''),inline=/^data:([^;,]+)(;base64)?,/i.exec(url)
   if(inline){

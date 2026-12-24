@@ -1,0 +1,41 @@
+{
+  "contract": "ofm-private-process-port/1",
+  "helperId": "grok",
+  "state": "NOT_READY",
+  "reason": "No reviewed CLI redistribution license, platform executable or immutable SHA-256 lock was supplied",
+  "profiles": {
+    "login": {
+      "arguments": [
+        "login",
+        "--device-auth"
+      ],
+      "explicitUserAction": true
+    },
+    "renew": {
+      "arguments": [
+        "models"
+      ]
+    },
+    "version": {
+      "arguments": [
+        "--version"
+      ]
+    }
+  },
+  "environment": {
+    "GROK_HOME": "host-isolated-home",
+    "HOME": "host-isolated-home",
+    "USERPROFILE": "host-isolated-home-on-Windows"
+  },
+  "deniedInheritedEnvironment": [
+    "GROK_AUTH_PATH",
+    "GROK_AUTH_PROVIDER_COMMAND",
+    "GROK_AUTH_EXPIRED"
+  ],
+  "privateFiles": [
+    {
+      "root": "home",
+      "path": "auth.json"
+    }
+  ]
+}

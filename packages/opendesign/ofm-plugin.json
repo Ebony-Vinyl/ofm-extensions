@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "opendesign",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Open Design",
   "description": "OFM-native Open Design device sign-in, runtime APIs, account model catalog and Design Plan allowance.",
   "author": "OFM Extensions maintainers",
@@ -17,6 +17,7 @@
     "protocol.mjs",
     "host.mjs",
     "tests/contract.test.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "LICENSE",
     "NOTICE.md",
     "source.json"
@@ -118,13 +119,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
-              "quotaMultiplier": 2,
+              "quotaMultiplier": 4,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -151,13 +157,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 1,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -185,13 +196,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 1,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -218,13 +234,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 1,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -252,13 +273,59 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
-              "quotaMultiplier": 0.5,
+              "quotaMultiplier": 0.42,
+              "reasoningEfforts": [
+                "none",
+                "low",
+                "high",
+                "max"
+              ],
+              "liveEntitlement": "NOT_RUN",
+              "toolsVerified": false
+            }
+          },
+          {
+            "id": "opendesign/deepseek-v4.1-flash-1214",
+            "upstreamId": "deepseek-v4.1-flash-1214",
+            "providerId": "opendesign",
+            "name": "DeepSeek V4.1 Flash 1214",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat",
+              "responses",
+              "messages"
+            ],
+            "contextWindow": 1048000,
+            "maxOutput": 232000,
+            "inputModalities": [
+              "text",
+              "image"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "pricing": null,
+            "source": {
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            },
+            "extensions": {
+              "quotaMultiplier": 0.42,
+              "reasoningEfforts": [
+                "none",
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -286,13 +353,59 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 0.27,
+              "reasoningEfforts": [
+                "none",
+                "low",
+                "high",
+                "max"
+              ],
+              "liveEntitlement": "NOT_RUN",
+              "toolsVerified": false
+            }
+          },
+          {
+            "id": "opendesign/deepseek-v4.1-flash-eco-1214",
+            "upstreamId": "deepseek-v4.1-flash-eco-1214",
+            "providerId": "opendesign",
+            "name": "DeepSeek V4.1 Flash Eco 1214",
+            "wire": "openai-chat",
+            "operationKinds": [
+              "chat",
+              "responses",
+              "messages"
+            ],
+            "contextWindow": 1048000,
+            "maxOutput": 328000,
+            "inputModalities": [
+              "text",
+              "image"
+            ],
+            "outputModalities": [
+              "text"
+            ],
+            "tools": false,
+            "pricing": null,
+            "source": {
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
+              "verifiedAt": null,
+              "evidenceRef": "source.json"
+            },
+            "extensions": {
+              "quotaMultiplier": 0.27,
+              "reasoningEfforts": [
+                "none",
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -321,13 +434,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 1,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -356,13 +474,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
-              "quotaMultiplier": 2,
+              "quotaMultiplier": null,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -390,13 +513,14 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 4,
+              "reasoningEfforts": [],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -424,13 +548,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
               "quotaMultiplier": 1,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -460,13 +589,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
-              "quotaMultiplier": 1,
+              "quotaMultiplier": 4,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -496,13 +630,18 @@
             "tools": false,
             "pricing": null,
             "source": {
-              "version": "0.1.14",
-              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+              "version": "0.1.37",
+              "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
               "verifiedAt": null,
               "evidenceRef": "source.json"
             },
             "extensions": {
-              "quotaMultiplier": 1,
+              "quotaMultiplier": 4,
+              "reasoningEfforts": [
+                "low",
+                "high",
+                "max"
+              ],
               "liveEntitlement": "NOT_RUN",
               "toolsVerified": false
             }
@@ -511,8 +650,8 @@
         "actions": [],
         "requiredCapabilities": [],
         "evidence": {
-          "version": "0.1.14",
-          "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.14; static protocol review, not live validation",
+          "version": "0.1.37",
+          "source": "npm:@magpie-community/opencode-opendesign-auth@0.1.37; static protocol review, not live validation",
           "verifiedAt": null,
           "evidenceRef": "source.json"
         },
@@ -538,6 +677,7 @@
     "device-code"
   ],
   "changelog": [
+    "0.1.1: plan credit multipliers refreshed, DeepSeek V4.1 Flash 1214 and Eco 1214 seeds take images and can turn thinking off (Magpie 0.1.30, 0.1.31, 0.1.35, 0.1.36, 0.1.37).",
     "0.1.0 Adds an independent API3 provider candidate with artifact-bound host registration, endpoint-specific credentials and contract fixtures."
   ]
 }

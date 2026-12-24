@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const CLIENT_VERSION = '1.0.41'
 export const BASE = 'https://cli-chat-proxy.grok.com'
 export const CPA_CLIENT = 'b1a00492-073a-47ea-816f-4c329264a828'
@@ -7,7 +7,7 @@ export const HOSTED_TOOLS = new Set(['function', 'web_search', 'x_search', 'imag
 export function fail(code) { throw Object.assign(new Error(code), { code }) }
 const object = value => value && typeof value === 'object' && !Array.isArray(value)
 const method = (id, label, kind, properties = {}, required = []) => ({ id, label, kind, resumable: false, expiresInMs: 600000, inputSchema: { type: 'object', properties, required, additionalProperties: false } })
-export const descriptor = { id: 'grok', name: 'Grok', plans: ['SuperGrok', 'SuperGrok Heavy', 'X Premium+'], operationKinds: ['chat', 'responses'], authMethods: [method('cli-device', 'Grok Build device sign-in', 'device-code'), method('selected-import', 'Import an explicitly selected Grok sign-in', 'manual', { selection: { type: 'string' } }, ['selection']), method('session-json', 'Import supplied Grok Build or CPA xAI OAuth JSON', 'manual', { session: { type: 'string' } }, ['session'])], actions: [{ id: 'transcribe', label: 'Transcribe an audio file with Grok', kind: 'custom', inputSchema: { type: 'object', properties: { audio: { type: 'string' }, mimeType: { type: 'string' }, filename: { type: 'string' }, language: { type: 'string' }, format: { type: 'string', enum: ['json', 'text', 'verbose_json'] } }, required: ['audio', 'mimeType'], additionalProperties: false }, outputSchema: { type: 'object' }, idempotent: true, reentrant: true, sideEffects: ['upstream-audio-transcription'] }], evidence: { version: '0.2.8', source: 'npm:@magpie-community/opencode-grok-auth@0.2.8', verifiedAt: null }, extensions: { nativeResponses: true, xSearchOptIn: true, credentialImport: 'explicit-selection-only' } }
+export const descriptor = { id: 'grok', name: 'Grok', plans: ['SuperGrok', 'SuperGrok Heavy', 'X Premium+'], operationKinds: ['chat', 'responses'], authMethods: [method('cli-device', 'Grok Build device sign-in', 'device-code'), method('selected-import', 'Import an explicitly selected Grok sign-in', 'manual', { selection: { type: 'string' } }, ['selection']), method('session-json', 'Import supplied Grok Build or CPA xAI OAuth JSON', 'manual', { session: { type: 'string' } }, ['session'])], actions: [{ id: 'transcribe', label: 'Transcribe an audio file with Grok', kind: 'custom', inputSchema: { type: 'object', properties: { audio: { type: 'string' }, mimeType: { type: 'string' }, filename: { type: 'string' }, language: { type: 'string' }, format: { type: 'string', enum: ['json', 'text', 'verbose_json'] } }, required: ['audio', 'mimeType'], additionalProperties: false }, outputSchema: { type: 'object' }, idempotent: true, reentrant: true, sideEffects: ['upstream-audio-transcription'] }], evidence: { version: '0.2.18', source: 'npm:@magpie-community/opencode-grok-auth@0.2.18', verifiedAt: null }, extensions: { nativeResponses: true, xSearchOptIn: true, credentialImport: 'explicit-selection-only' } }
 export function objectRoot(schema, root = schema, depth = 0) {
   if (!object(schema)) return schema ?? { type: 'object', properties: {} }
   if (depth > 8) fail('GROK_TOOL_SCHEMA_DEPTH')
@@ -29,7 +29,40 @@ export function objectRoot(schema, root = schema, depth = 0) {
   if (required.size) out.required = [...required]; else delete out.required
   return out
 }
-export function rewriteResponses(value, { xSearch = false } = {}) {
+// ITEM_ID is the prefix of the id an input item Grok can't take without
+// one is given, by its type (plugins#2150). xAI's Responses schema requires
+// "id" on custom_tool_call, tool_search_call and tool_search_output alone.
+const ITEM_ID = new Map([['custom_tool_call', 'ctc_'], ['tool_search_call', 'tsc_'], ['tool_search_output', 'tso_']])
+function fallbackDigest(value) {
+  let a = 0x811c9dc5, b = 0x01000193
+  for (const c of String(value)) { a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; b = Math.imul(b ^ c.charCodeAt(0), 0x85ebca6b) >>> 0 }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')
+}
+// itemIDs gives each custom_tool_call, tool_search_call and tool_search_output
+// without an id one made from its call_id: call_X goes as ctc_X, so a replay
+// of the same history sends the same ids. A call_id with characters an id
+// doesn't take, or none at all, gives a digest of the item instead; an id
+// another item already has gets the digest too. Ids an item has are kept.
+export function itemIDs(items, hash) {
+  const digest = typeof hash === 'function' ? hash : fallbackDigest
+  const used = new Set(items.filter(item => object(item) && typeof item.id === 'string').map(item => item.id))
+  let gave = false
+  for (const item of items) {
+    if (!object(item) || !ITEM_ID.has(item.type) || (typeof item.id === 'string' && item.id)) continue
+    const prefix = ITEM_ID.get(item.type)
+    const callId = typeof item.call_id === 'string' ? item.call_id : ''
+    const rest = callId.includes('_') ? callId.slice(callId.indexOf('_') + 1) : callId
+    let id = /^[A-Za-z0-9_-]+$/.test(rest) ? prefix + rest : ''
+    if (!id || used.has(id)) {
+      const h = String(digest(item.type + '\0' + (callId || JSON.stringify(item)))).slice(0, 24)
+      id = prefix + h
+      for (let n = 2; used.has(id); n++) id = `${prefix}${h}_${n}`
+    }
+    used.add(id); item.id = id; gave = true
+  }
+  return gave
+}
+export function rewriteResponses(value, { xSearch = false, hash } = {}) {
   if (!object(value)) fail('GROK_RESPONSES_OBJECT_REQUIRED')
   const out = structuredClone(value), automatic = out.tool_choice === undefined || out.tool_choice === 'auto'
   if (Array.isArray(out.tools)) out.tools = out.tools.filter(tool => object(tool) && HOSTED_TOOLS.has(tool.type)).map(tool => { delete tool.external_web_access; if (tool.type === 'function') { const fn = object(tool.function) ? tool.function : tool; fn.parameters = objectRoot(fn.parameters) }; return tool })
@@ -42,6 +75,7 @@ export function rewriteResponses(value, { xSearch = false } = {}) {
     if (item?.type === 'agent_message' && !item.encrypted_content && Array.isArray(item.content) && item.content.every(part => part && !part.encrypted_content && ['input_text', 'input_image'].includes(part.type))) { const heading = [item.author ? `From ${item.author}` : '', item.recipient ? `To ${item.recipient}` : ''].filter(Boolean).join(' '); return { type: 'message', role: 'user', content: [...(heading ? [{ type: 'input_text', text: `${heading}\n\n` }] : []), ...item.content] } }
     return item
   })
+  if (Array.isArray(out.input)) itemIDs(out.input, hash)
   return out
 }
 const textOf = value => typeof value === 'string' ? value : Array.isArray(value) ? value.filter(part => part.type === 'text').map(part => part.text ?? '').join('\n') : ''

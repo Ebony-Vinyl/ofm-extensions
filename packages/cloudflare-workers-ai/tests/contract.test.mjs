@@ -37,7 +37,7 @@ const decisionReply = { model: 'gpt-6-luna', answers: [{ name: 'q', type: 'predi
 test('implementation exists before exercising the contract', () => assert.ok(present, 'provider implementation is not present'))
 test('manifest and build describe exactly nine real files', async () => {
   const manifest = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root)))
-  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const build = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root)))
   assert.equal(build.files.length, 9); assert.deepEqual([...build.files].sort(), [...manifest.files].sort())
   for (const file of build.files) assert.ok(fs.statSync(new URL(file, root)).isFile(), file)
@@ -48,8 +48,8 @@ test('manifest and build describe exactly nine real files', async () => {
 })
 test('factory validates package, version and both supported contracts', async () => {
   const [main] = await api()
-  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.0', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
-  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.0', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
+  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.1', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
+  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.1', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
 })
 test('unknown configuration and host ports fail closed', async () => {
   const [,, host] = await api(); assert.throws(() => factory(host)({ configuration: { endpoint: 'https://evil.invalid' } }), /CONFIGURATION/)
@@ -147,7 +147,7 @@ test('factory, preparation, response decoding and cancellation run inside restri
     const modules = new Map(), context = createContext({ setTimeout, clearTimeout, TextEncoder, TextDecoder, AbortController, URL, URLSearchParams, structuredClone, console: Object.freeze({log(){},warn(){},error(){}}) }, { codeGeneration: { strings: false, wasm: false } })
     const moduleFor = url => { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href, importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')} }); modules.set(url.href, module); return module }
     const entry = moduleFor(new URL('main.mjs', root)); await entry.link((specifier, ref) => { if (!specifier.startsWith('./') && !specifier.startsWith('../')) throw Error('HOST_IMPORT_DENIED'); return moduleFor(new URL(specifier, ref.identifier)) }); await entry.evaluate()
-    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.0' })})
+    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.1' })})
     const request = ${JSON.stringify(request())}, call = ${JSON.stringify(context)}
     const plan = plugin.providers[${JSON.stringify(providerId)}]['request.prepare'](request, call); assert.equal(plan.url, ${JSON.stringify(expectedUrl)})
     const protocol = moduleFor(new URL('protocol.mjs', root)).namespace
@@ -232,4 +232,65 @@ test('OpenAI text, tools and token usage match the product event consumer',async
  const events=await collect(p.responseEvents(sse(frames),request(),context)),tool=events.find(e=>e.type==='tool-call').payload,usage=events.find(e=>e.type==='usage').usage
  assert.equal(tool.toolId,'call-1');assert.equal(tool.name,'lookup');assert.equal(tool.fragment,'{"q":1}');assert.equal(tool.index,0)
  assert.equal(usage.windows.find(row=>row.id==='input_tokens').used,10);assert.equal(usage.windows.find(row=>row.id==='cache_read_tokens').used,3);assert.equal(usage.windows.find(row=>row.id==='reasoning_tokens').used,2)
+})
+
+const accountPath = '@cf/google/embeddinggemma-2', plainEmbedding = '@cf/baai/bge-m3'
+const embeddingRequest = (model = plainEmbedding, body = { input: ['x'] }) => ({ requestId: 'fixture-embed', accountRef, modelId: model, kind: 'embedding', input: body, extensions: { ofmCredentialRef: credentialRef } })
+const embeddingBase = 'https://api.cloudflare.com/client/v4/accounts/' + configuration.accountId
+test('Cloudflare embeddings stay on /ai/v1 unless embeddinggemma-2 needs /ai/run', async () => {
+  const [, p] = await api()
+  const plain = p.prepareRequest(embeddingRequest(), context)
+  assertContract('PreparedRequest', plain)
+  assert.equal(plain.url, embeddingBase + '/ai/v1/embeddings')
+  assert.equal(plain.transport, 'http'); assert.equal(plain.responseProtocol, 'openai-embedding')
+  assert.equal(plain.headers.accept, 'application/json')
+  const run = p.prepareRequest(embeddingRequest(accountPath), context)
+  assert.equal(run.url, embeddingBase + '/ai/run/' + accountPath)
+  assert.deepEqual(run.body, { input: ['x'], model: accountPath })
+  assert.equal(p.runEndpoint(embeddingBase + '/ai/v1', plainEmbedding), null)
+})
+test('Cloudflare embeddings skip the chat catalog guard that still refuses an unknown chat model', async () => {
+  const [, p] = await api()
+  const models = [{ id: '@cf/other-model' }]
+  assert.doesNotThrow(() => p.prepareRequest(embeddingRequest('@cf/intl/not-in-catalog'), { ...context, models }))
+  assert.throws(() => p.prepareRequest(request(), { ...context, models }), /MODEL_UNKNOWN/)
+  assert.doesNotThrow(() => p.prepareRequest(request(), { ...context, models: [] }))
+})
+test('Cloudflare unwraps the run endpoint result and keeps a bare reply as it came', async () => {
+  const [, p] = await api()
+  const list = { object: 'list', data: [{ object: 'embedding', index: 0, embedding: [0.5, 0.25] }], usage: { prompt_tokens: 3, total_tokens: 3 } }
+  assert.deepEqual(p.unwrapRunPayload({ result: list, success: true, errors: [] }), list)
+  assert.deepEqual(p.unwrapRunPayload(list), list)
+  assert.deepEqual(p.unwrapRunPayload({ result: list, success: false }), { result: list, success: false })
+  const events = await collect(p.responseEvents({ result: list, success: true, errors: [], messages: [] }, embeddingRequest(accountPath), context))
+  assert.equal(events.at(-1).type, 'finish')
+  assert.deepEqual(events.at(-1).result.output.data, [{ index: 0, embedding: [0.5, 0.25] }])
+  assert.equal(events.find(e => e.type === 'usage').usage.windows[0].used, 3)
+  const bare = await collect(p.responseEvents(list, embeddingRequest(), context))
+  assert.deepEqual(bare.at(-1).result.output.data, [{ index: 0, embedding: [0.5, 0.25] }])
+})
+test('Cloudflare refuses a malformed embedding payload', async () => {
+  const [, p] = await api()
+  const bad = await collect(p.responseEvents({ data: [{ embedding: ['x'] }] }, embeddingRequest(), context))
+  assert.equal(bad.at(-1).type, 'error')
+  assert.ok(!bad.some(event => event.type === 'finish'))
+})
+test('Cloudflare accepts one embedding payload and refuses a second one for the same state', async () => {
+  const [, p] = await api()
+  const single = await collect(p.responseEvents({ data: [{ embedding: [0.1] }] }, embeddingRequest(), context))
+  assert.equal(single.at(-1).type, 'finish')
+  const state = {}, request_ = embeddingRequest()
+  p.decodePayload({ data: [{ embedding: [0.1] }] }, state, request_)
+  assert.throws(() => p.decodePayload({ data: [{ embedding: [0.2] }] }, state, request_), /DUPLICATE_FINISH/)
+})
+test('Cloudflare marks inkling-2-small as a paid model', async () => {
+  const [, p] = await api()
+  const rows = p.modelsFromResponse({ 'cloudflare-workers-ai': { models: { '@cf/thinkingmachines/inkling-2-small': { name: 'Inkling 2 Small' } } } }, accountRef)
+  assert.equal(rows[0].extensions.paidOnly, true)
+  assert.match(rows[0].name, /Paid/)
+})
+test('Cloudflare embedding input rejects undeclared fields and an empty input', async () => {
+  const [, p] = await api()
+  assert.throws(() => p.prepareRequest(embeddingRequest(plainEmbedding, { input: [] }), context), /INPUT_EMBEDDING/)
+  assert.throws(() => p.prepareRequest(embeddingRequest(plainEmbedding, { input: 'x', stream: true }), context), /INPUT|FIELD/)
 })

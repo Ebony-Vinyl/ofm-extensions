@@ -1,10 +1,10 @@
 // Independently authored OFM protocol primitives; all I/O belongs to host ports.
 export const PACKAGE_ID = 'gcp-ai'
 export const PROVIDER_ID = 'gcp-ai'
-export const VERSION = '0.1.0'
-export const SOURCE_VERSION = '0.2.5'
+export const VERSION = '0.1.1'
+export const SOURCE_VERSION = '0.2.18'
 export const FLAVOR = 'gcp-ai'
-export const descriptor = {"id": "gcp-ai", "name": "GCP AI", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "gcloud", "label": "gcloud sign-in", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.2.5", "source": "@magpie-community/opencode-gcp-ai-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-gcp-ai-host/1", "realUpstream": "NOT_RUN"}}
+export const descriptor = {"id": "gcp-ai", "name": "GCP AI", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "gcloud", "label": "gcloud sign-in", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.2.18", "source": "@magpie-community/opencode-gcp-ai-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-gcp-ai-host/1", "realUpstream": "NOT_RUN"}}
 
 export function fail(code, details) {
   const error = new Error(`${PACKAGE_ID.toUpperCase().replace(/-/g, '_')}_${code}`)
@@ -226,6 +226,119 @@ export function googleEndpoint(config){
  const origin=location==='global'?'https://aiplatform.googleapis.com':`https://${location}-aiplatform.googleapis.com`
  return `${origin}/v1beta1/projects/${config.project}/locations/${location}/publishers/google`
 }
+// Magpie 0.2.16 (plugins#2900): a Gemini model is asked to think the way it takes.
+// A Gemini 3 or later model takes a level, a 2.5 a budget in its own range, and a
+// model that does not think (older, image, speech, live, non-Gemini) is left as it came.
+const THINKING_RANK=['minimal','low','medium','high','xhigh','max']
+const THINKING_BUDGETS={low:4096,medium:10000,high:24000,xhigh:32000,max:32000}
+const THINKING_ROOM=16
+const THINKING_LEVELS={
+ 'gemini-4-neon':['low','medium','high','xhigh'],'gemini-4-argon':['low','medium','high'],
+ 'gemini-3.8-flash':['low','medium','high'],'gemini-3.7-flash':['low','medium','high'],
+ 'gemini-3.6-flash':['minimal','low','medium','high'],'gemini-3.5-flash-lite':['minimal','low','medium','high'],
+ 'gemini-3.5-flash':['minimal','low','medium','high'],'gemini-3.1-flash-lite':['minimal','low','medium','high'],
+ 'gemini-3.1-pro-preview':['low','medium','high'],'gemini-3-flash-preview':['minimal','low','medium','high'],
+}
+export function seedLevels(model){return THINKING_LEVELS[model]}
+function levelsOf(model){
+ const known=seedLevels(model)
+ if(known?.length)return known
+ const generation=Number(/^gemini-(\d+)/.exec(model)?.[1] ?? 0)
+ return generation>=4?['low','medium','high','xhigh']:['low','medium','high']
+}
+function fitLevel(level,levels){
+ const at=THINKING_RANK.indexOf(level)
+ if(at<0)return null
+ if(levels.includes(level))return level
+ return at<THINKING_RANK.indexOf(levels[0])?levels[0]:levels[levels.length-1]
+}
+function levelOfBudget(budget){
+ if(budget<=THINKING_BUDGETS.low)return 'low'
+ if(budget<=THINKING_BUDGETS.medium)return 'medium'
+ return 'high'
+}
+function budgetsOf(model){
+ if(model.startsWith('gemini-2.5-pro'))return {off:128,least:128,most:32768}
+ if(model.startsWith('gemini-2.5-flash-lite'))return {off:0,least:512,most:24576}
+ return {off:0,least:1,most:24576}
+}
+export function thinkingFor(model){
+ const m=String(model ?? '').toLowerCase()
+ if(!m.startsWith('gemini-'))return null
+ if(m.startsWith('gemini-1') || m.startsWith('gemini-2.0'))return null
+ if(m.startsWith('gemini-2.5') && /-(image|tts|live|native-audio)/.test(m))return null
+ if(m.startsWith('gemini-2.5'))return {kind:'budget',...budgetsOf(m)}
+ return {kind:'level',levels:levelsOf(m)}
+}
+function clampBudget(budget,want){
+ if(budget<0)return budget
+ if(budget===0)return want.off
+ return Math.min(Math.max(budget,want.least),want.most)
+}
+function noThinkingRoom(generationConfig){
+ const tokens=generationConfig?.maxOutputTokens
+ return typeof tokens==='number' && tokens<=THINKING_ROOM
+}
+function levelConfig(said,level,budget,want,room){
+ const out={}
+ if(said?.includeThoughts!==undefined)out.includeThoughts=said.includeThoughts
+ if(level){const l=fitLevel(level,want.levels);if(!l)return null;out.thinkingLevel=l;return out}
+ if(budget!==null && budget>=0){out.thinkingLevel=budget===0?want.levels[0]:levelOfBudget(budget);return out}
+ if(room)out.thinkingLevel=want.levels[0]
+ else if(budget===null)return null
+ return out
+}
+function budgetConfig(said,level,budget,want,room){
+ const out={}
+ if(level){
+  const b=level==='minimal'?want.least:clampBudget(THINKING_BUDGETS[level] ?? THINKING_BUDGETS.medium,want)
+  if(said?.includeThoughts!==undefined)out.includeThoughts=said.includeThoughts
+  out.thinkingBudget=b;return out
+ }
+ if(budget!==null){
+  const b=clampBudget(budget,want)
+  if(said?.includeThoughts!==undefined && b!==0)out.includeThoughts=said.includeThoughts
+  out.thinkingBudget=b;return out
+ }
+ if(!room)return null
+ out.thinkingBudget=want.off;return out
+}
+function sameThinking(said,next){
+ if(!said)return Object.keys(next).length===0
+ const keys=Object.keys(said)
+ if(keys.length!==Object.keys(next).length)return false
+ return keys.every(key=>said[key]===next[key])
+}
+// prepareThinking returns the body with the thinking configuration the model in
+// the path takes; the caller's body is never changed.
+export function prepareThinking(body,model){
+ const want=thinkingFor(model)
+ if(!want || !body || typeof body!=='object' || Array.isArray(body))return {body,changed:false}
+ const gen=body.generationConfig && typeof body.generationConfig==='object' ? body.generationConfig : null
+ if(gen?.thinking_config || body.generation_config)return {body,changed:false}
+ const said=gen?.thinkingConfig && typeof gen.thinkingConfig==='object' ? gen.thinkingConfig : null
+ const budget=typeof said?.thinkingBudget==='number'?said.thinkingBudget:null
+ const level=typeof said?.thinkingLevel==='string'?said.thinkingLevel.trim().toLowerCase():null
+ const room=noThinkingRoom(gen)
+ const next=want.kind==='level'?levelConfig(said,level,budget,want,room):budgetConfig(said,level,budget,want,room)
+ if(!next || sameThinking(said,next))return {body,changed:false}
+ const {thinkingConfig:_,...rest}=gen ?? {}
+ return {body:{...body,generationConfig:Object.keys(next).length?{...rest,thinkingConfig:next}:rest},changed:true}
+}
+function chatThinking(body){
+ const effort=typeof body.reasoning_effort==='string'?body.reasoning_effort.trim().toLowerCase():''
+ const said=record(body.thinking)?body.thinking:null
+ const out={}
+ const level=typeof said?.thinkingLevel==='string'?said.thinkingLevel:typeof said?.thinking_level==='string'?said.thinking_level:''
+ const budget=typeof said?.thinkingBudget==='number'?said.thinkingBudget:typeof said?.thinking_budget==='number'?said.thinking_budget:null
+ const include=typeof said?.includeThoughts==='boolean'?said.includeThoughts:typeof said?.include_thoughts==='boolean'?said.include_thoughts:null
+ if(include!==null)out.includeThoughts=include
+ if(said?.type==='disabled')out.thinkingBudget=0
+ else if(budget!==null)out.thinkingBudget=budget
+ else if(level)out.thinkingLevel=level
+ else if(effort)out.thinkingLevel=effort
+ return Object.keys(out).length?out:null
+}
 export function hardenHistory(body){
  const contents=[]
  for(const turn of body.contents){
@@ -303,6 +416,7 @@ function geminiChatBody(body){
  const maximum=body.max_completion_tokens ?? body.max_tokens
  if(maximum!==undefined)generation.maxOutputTokens=maximum
  if(body.stop!==undefined)generation.stopSequences=Array.isArray(body.stop)?body.stop:[body.stop]
+ const thinking=chatThinking(body);if(thinking)generation.thinkingConfig=thinking
  if(Object.keys(generation).length)result.generationConfig=generation
  return result
 }
@@ -314,16 +428,27 @@ export function prepareRequest(request,context={}){
  if(!Array.isArray(body.contents) || !body.contents.length)fail('INPUT_CONTENTS')
  const route=googleEndpoint(context.configuration),stream=body.stream!==false
  delete body.stream;delete body.model
- return prepared(request,route+'/models/'+model+(stream?':streamGenerateContent?alt=sse':':generateContent'),hardenHistory(body),credentialRef,'gemini')
+ const routed=prepareThinking(hardenHistory(body),model)
+ return prepared(request,route+'/models/'+model+(stream?':streamGenerateContent?alt=sse':':generateContent'),routed.body,credentialRef,'gemini')
 }
+const TRIAL_WITHOUT_GEMINI=Date.parse('2026-11-16')
+const trialCannotPay=credit=>(/^FreeTrial/i.test(credit?.id ?? '')||/\bfree trial\b/i.test(credit?.scope ?? ''))&&Date.parse(credit?.start)>=TRIAL_WITHOUT_GEMINI
 export function usageFromResponse(payload,ref,now){
- const result=unknownUsage(ref,now),remaining=numberOrNull(payload?.remaining),original=numberOrNull(payload?.original)
+ const result=unknownUsage(ref,now),listed=Array.isArray(payload?.credits)?payload.credits:null
+ let remaining=numberOrNull(payload?.remaining),original=numberOrNull(payload?.original),trialUnusable=0
+ if(listed){
+  const usable=listed.filter(credit=>credit?.eligible!==false&&!trialCannotPay(credit)),sum=(rows,field)=>rows.reduce((total,credit)=>total+(numberOrNull(credit?.[field])??0),0)
+  remaining=sum(usable,'remaining');original=sum(usable,'original')
+  trialUnusable=sum(listed.filter(credit=>credit?.eligible!==false&&trialCannotPay(credit)),'remaining')
+ }
  if(remaining===null)return result
  result.state='known';result.plan='Google Cloud promotional credits'
  const row=usageWindow('promotional-credits','currency',original===null?null:Math.max(0,original-remaining),original,remaining,null)
  row.currency=typeof payload.currency==='string'?payload.currency:null
  const expiry=instant(payload.expiresAt ?? payload.expiry);if(expiry)row.endsAt=expiry
- result.windows=[row];return result
+ result.windows=[row]
+ if(listed&&trialUnusable>0)result.extensions={trialUnusable}
+ return result
 }
 export function decodePayload(frame,state,request){
  const parts=[];let terminal=false

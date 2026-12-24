@@ -11,6 +11,7 @@
     "ofm-build.json",
     "ofm-plugin.json",
     "protocol.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs"
   ],
   "licenseFiles": [
