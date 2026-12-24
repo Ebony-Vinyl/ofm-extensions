@@ -2,7 +2,7 @@ import test, { after } from 'node:test'
 import strictAssert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createCipheriv } from 'node:crypto'
-import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { assertContract } from '../../../sdk/index.mjs'
 import { createPlugin } from '../main.mjs'
 import { createMiniMaxDesignHostServices } from '../host.mjs'
 import { ID, VERSION, SITES, prepareRequest } from '../protocol.mjs'
@@ -108,13 +108,20 @@ function harness(t, providerId = ID) {
 
 test('manifest satisfies ManifestV3 and the exact package identity', () => {
   contract('ManifestV3', manifest)
-  assert.equal(manifest.id, 'minimax-design'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, 'minimax-design'); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   assert.equal(ID, manifest.id); assert.equal(VERSION, manifest.version)
 })
 test('createPlugin registers both regional providers from the manifest', async () => {
   const plugin = await createPlugin(factoryContext)
   assert.deepEqual(Object.keys(plugin.providers), manifest.contributes.providers.map(row => row.id))
   for (const provider of manifest.contributes.providers) assert.equal(typeof plugin.providers[provider.id]['request.prepare'], 'function')
+})
+test('createPlugin accepts both OFM factory contracts with exact identity', async () => {
+  for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) {
+    const plugin = await createPlugin({ ...factoryContext, contract })
+    assert.deepEqual(Object.keys(plugin.providers), manifest.contributes.providers.map(row => row.id))
+  }
+  await assert.rejects(createPlugin({ ...factoryContext, contract: 'invalid' }), { message: 'MINIMAX_DESIGN_FACTORY_SCOPE' })
 })
 test('createPlugin rejects an incorrect packageId with MINIMAX_DESIGN_FACTORY_SCOPE', async () => {
   await assert.rejects(createPlugin({ ...factoryContext, packageId: 'other' }), { message: 'MINIMAX_DESIGN_FACTORY_SCOPE' })

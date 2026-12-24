@@ -20,7 +20,7 @@ await entry.link((specifier, ref) => {
   return moduleFor(path.posix.normalize(path.posix.join(path.posix.dirname(ref.identifier), specifier)))
 })
 await entry.evaluate()
-const plugin = await entry.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: ID, version: '0.1.0' })
+const plugin = await entry.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: ID, version: '0.1.1' })
 const accountRef = { packageId: ID, providerId: ID, accountId: 'vm-account' }
 const modelId = { muse: 'muse-spark-1.1', junie: 'junie-lite', lobsterai: 'deepseek-flash' }[ID]
 const request = { requestId: 'vm-request', accountRef, kind: 'chat', modelId: `${ID}/${modelId}`, input: { messages: [{ role: 'user', content: '你好' }] } }

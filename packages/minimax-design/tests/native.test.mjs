@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCipheriv, randomBytes } from 'node:crypto'
-import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { assertContract } from '../../../sdk/index.mjs'
 import { createMiniMaxDesignHostServices } from '../host.mjs'
 import { SITES, prepareRequest, chatModels, mediaModels, usageOf, parseRemoteConfig, bootstrapMediaSpecs, parseModelsConfig } from '../protocol.mjs'
 const signal = new AbortController().signal, ref = (providerId = 'minimax-design') => ({ packageId: 'minimax-design', providerId, accountId: 'fixture' })

@@ -1,5 +1,5 @@
 // Sandbox-safe primitives shared by this package's protocol and trusted host.
-export const ID = 'junie', PREFIX = 'JUNIE', VERSION = '0.1.0'
+export const ID = 'junie', PREFIX = 'JUNIE', VERSION = '0.1.1'
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
 export const validId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,191}$/.test(value)

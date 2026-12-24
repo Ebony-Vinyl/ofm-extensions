@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "magnific-api",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Magnific",
   "description": "Magnific image and video task provider: 20 native models and 140 reviewed endpoint schemas, with host-owned credentials and media resources.",
   "author": "OFM Extensions maintainers",
@@ -102,6 +102,7 @@
     "market"
   ],
   "changelog": [
+    "0.1.1: map accepted asset aliases to endpoint parameters, reject unsupported aliases, and resolve native video endpoints by canonical id.",
     "Initial independent API3 implementation; fixture-only acceptance, real upstream NOT_RUN."
   ],
   "extensions": {

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "lobsterai",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "LobsterAI (Youdao)",
   "description": "Youdao LobsterAI personal-account text chat, authenticated catalog and quota balances.",
   "author": "OFM Extensions maintainers",
@@ -637,6 +637,7 @@
     "oauth"
   ],
   "changelog": [
+    "0.1.1: parse CR-only SSE framing, require refresh tokens for refresh and sanitize usage transport failures while keeping non-auth profile failures partial.",
     "0.1.0 Adds independently implemented API3 protocol and contract/VM regression fixtures."
   ]
 }

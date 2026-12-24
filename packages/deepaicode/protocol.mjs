@@ -3,7 +3,7 @@ export { sha256Hex, machineFingerprint } from './digest.mjs'
 
 export const PACKAGE_ID = 'deepaicode'
 export const PROVIDER_ID = 'deepaicode'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const ORIGIN = 'https://api.deepai.org'
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)

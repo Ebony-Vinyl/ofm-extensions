@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C051",
+  "package": "opencode-teleagent-auth",
+  "version": "0.2.0",
+  "license": "MIT",
+  "tarball": "https://registry.npmjs.org/opencode-teleagent-auth/-/opencode-teleagent-auth-0.2.0.tgz",
+  "integrity": "sha512-TXDEfJnEz2C44zls7sY+9bAKrSWxHEb3p2khIUKbqxKqYcHEVMEWy4RvrgTW+EQysrv9QSrQTnd3QpMGmsBqSA==",
+  "shasum": "868fd38ce06639adf59a35c39ce275b981cfd640",
+  "sha512Verified": true,
+  "shasumVerified": true,
+  "implementation": "Independent OFM provider; no upstream runtime dependency",
+  "reviewedFiles": [
+    "docs/PROTOCOL.md",
+    "lib/sign.mjs",
+    "lib/models.mjs"
+  ],
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  },
+  "gaps": [
+    "Manual explicit session import only; no local safeStorage, cookie, keychain or desktop-file reads.",
+    "Portal points and check-in are not exposed; account quota stays unknown.",
+    "Text-only streaming chat; tools and image inputs intentionally not claimed.",
+    "Model context/output capacities and live entitlements are not independently verified.",
+    "Trusted host must inject randomId for fresh signing nonces; production registration NOT_RUN."
+  ]
+}

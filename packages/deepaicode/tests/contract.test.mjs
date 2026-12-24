@@ -27,7 +27,7 @@ const auth = extra => ({ packageId: 'deepaicode', providerId: 'deepaicode', tran
 test('manifest and build close over exactly the API3 files', () => {
   assert.ok(fs.existsSync(path.join(root, 'ofm-plugin.json')))
   const manifest = json('ofm-plugin.json'), build = json('ofm-build.json')
-  assert.doesNotThrow(() => assertContract('ManifestV3', manifest)); assert.equal(manifest.id, 'deepaicode'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider'); assert.equal(manifest.providerApi, 3)
+  assert.doesNotThrow(() => assertContract('ManifestV3', manifest)); assert.equal(manifest.id, 'deepaicode'); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider'); assert.equal(manifest.providerApi, 3)
   assert.equal(manifest.contributes.providers[0].id, 'deepaicode')
   const actual = fs.readdirSync(root, { recursive: true }).filter(file => fs.statSync(path.join(root, file)).isFile()).map(file => file.replaceAll('\\', '/')).sort()
   assert.deepEqual([...build.files].sort(), actual); assert.deepEqual(manifest.files, build.files); assert.ok(build.files.includes('tests/contract.test.mjs'))
@@ -35,13 +35,13 @@ test('manifest and build close over exactly the API3 files', () => {
 })
 
 test('factory rejects package/version/contract confusion and exposes concrete methods', async () => {
-  const { createPlugin } = await m(), context = { contract: 'ofm-provider-api/3', packageId: 'deepaicode', version: '0.1.0' }
+  const { createPlugin } = await m(), context = { contract: 'ofm-provider-api/3', packageId: 'deepaicode', version: '0.1.1' }
   for (const bad of [{ packageId: 'deepai-code' }, { version: '0.2.7' }, { contract: 'wrong' }]) await assert.rejects(createPlugin({ ...context, ...bad }), { code: 'DEEPAICODE_FACTORY_IDENTITY' })
   for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) assert.equal(typeof (await createPlugin({ ...context, contract })).providers.deepaicode['request.prepare'], 'function')
 })
 
 test('descriptor and 27 seed model facts match manifest without invented tools', async () => {
-  const { descriptor, models } = await p(), plugin = await (await m()).createPlugin({ contract: 'ofm-provider-api/3', packageId: 'deepaicode', version: '0.1.0' })
+  const { descriptor, models } = await p(), plugin = await (await m()).createPlugin({ contract: 'ofm-provider-api/3', packageId: 'deepaicode', version: '0.1.1' })
   assert.deepEqual(descriptor, json('ofm-plugin.json').contributes.providers[0]); assert.equal(models.length, 27)
   const rows = plugin.providers.deepaicode['models.list']({ accountRef }, call())
   assert.deepEqual(rows.map(({ accountRef: _ref, ...row }) => row), models)
@@ -106,6 +106,13 @@ test('Responses stream completes only on a native completed event', async () => 
   const events = await collect(responseEvents(chunks(stream), { request: request('responses') }))
   assert.deepEqual(events.map(row => row.type), ['start', 'reasoning', 'text', 'usage', 'finish']); assert.equal(events[3].usage.windows[1].used, 7)
   assert.doesNotThrow(() => validateExecuteSequence(events))
+})
+
+test('Responses incomplete is a length terminal rather than a stream error', async () => {
+  const { responseEvents } = await p()
+  const stream = frame({ type: 'response.output_text.delta', delta: 'partial' }) + frame({ type: 'response.incomplete', response: { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, usage: { input_tokens: 1, output_tokens: 2 } } })
+  const events = await collect(responseEvents(chunks(stream), { request: request('responses') }))
+  assert.equal(events.at(-1).type, 'finish'); assert.equal(events.at(-1).reason, 'length'); assert.equal(events.some(row => row.type === 'error'), false)
 })
 
 test('error then finish, repeated finish, malformed data and silent EOF cannot succeed', async () => {
@@ -252,7 +259,7 @@ test('actual VM sandbox executes factory, preparation, SHA256, stream and cancel
   const root=${JSON.stringify(root)}; const context=vm.createContext({setTimeout,clearTimeout,TextEncoder,TextDecoder,AbortController,URL,URLSearchParams,structuredClone,console:Object.freeze({log(){},warn(){},error(){}})},{codeGeneration:{strings:false,wasm:false}});
   const modules=new Map();const load=name=>{if(!modules.has(name))modules.set(name,new vm.SourceTextModule(fs.readFileSync(path.join(root,name),'utf8'),{context,identifier:name,importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')}}));return modules.get(name)};
   const entry=load('main.mjs');await entry.link((spec,ref)=>{if(!spec.startsWith('./'))throw Error('HOST_IMPORT_DENIED');return load(path.posix.join(path.posix.dirname(ref.identifier),spec))});await entry.evaluate();
-  const plugin=await entry.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'deepaicode',version:'0.1.0'});const request=${JSON.stringify(request())},call=${JSON.stringify(call())};assert.equal(plugin.providers.deepaicode['request.prepare'](request,call).url,'https://api.deepai.org/deepai_code/chat/completions');
+  const plugin=await entry.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'deepaicode',version:'0.1.1'});const request=${JSON.stringify(request())},call=${JSON.stringify(call())};assert.equal(plugin.providers.deepaicode['request.prepare'](request,call).url,'https://api.deepai.org/deepai_code/chat/completions');
   const protocol=load('protocol.mjs').namespace;assert.equal(protocol.sha256Hex('abc'),'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   const host=entry.namespace.createDeepAICodeProviderRegistration({artifactDigest:'b'.repeat(64),deviceIdentity:()=>${JSON.stringify(rawDevice)},randomId:()=> '1234567890abcdef1234567890abcdef'});assert.equal(host.requestProfiles['deepaicode.chat'].staticHeaders['x-deepai-code-theos'],'4');await host.close();
   const events=[];for await(const row of protocol.responseEvents((async function*(){yield new TextEncoder().encode(${JSON.stringify(finish())})})(),{request}))events.push(row);assert.equal(events.at(-1).type,'finish');

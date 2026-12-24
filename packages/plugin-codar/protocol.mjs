@@ -2,7 +2,7 @@ import { decodeEvents } from './stream.mjs'
 
 export const PACKAGE_ID = 'plugin-codar'
 export const PROVIDER_ID = 'codar'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const MODEL_ORIGIN = 'https://api.claw.speedai.com'
 export const ACCOUNT_ORIGIN = 'https://api.kuaipaper.com'
 export const clone = value => structuredClone(value)

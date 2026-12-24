@@ -2,7 +2,7 @@ import { SITES, BOOTSTRAP, parseRemoteConfig, usageFromWallet, usageFromBalance,
 import { bootstrapMediaSpecs, parseModelsConfig } from './media.mjs'
 import { anthropicInput, responsesInput } from './wire-input.mjs'
 export { SITES, BOOTSTRAP, parseRemoteConfig, bootstrapMediaSpecs, parseModelsConfig }
-export const ID = 'minimax-design', VERSION = '0.1.0', SOURCE_VERSION = '0.2.0'
+export const ID = 'minimax-design', VERSION = '0.1.1', SOURCE_VERSION = '0.2.0'
 export const record = value => !!value && typeof value === 'object' && !Array.isArray(value)
 export const clone = value => JSON.parse(JSON.stringify(value))
 export const fail = (code, status) => { throw Object.assign(new Error(code), { code, ...(status ? { status } : {}) }) }

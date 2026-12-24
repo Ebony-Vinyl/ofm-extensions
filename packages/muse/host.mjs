@@ -76,7 +76,9 @@ export function createMuseHostServices({ authPorts = {}, clock = () => Date.now(
     },
     async refresh(context) {
       accountKey(context?.accountRef)
-      return runtime.run(context.signal, async signal => (await mint(secret(context.credential?.secrets?.dcaToken), context.credential?.expiresAt ?? 0, signal)).credential)
+      const rawDca = context.credential?.secrets?.dcaToken
+      if (typeof rawDca !== 'string' || !rawDca) fail('REAUTH_REQUIRED')
+      return runtime.run(context.signal, async signal => (await mint(secret(rawDca), context.credential?.expiresAt ?? 0, signal)).credential)
     },
   }
   const key = context => JSON.stringify([accountKey(context.accountRef), context.credentialRef?.id ?? null, context.credentialRef?.revision ?? null])

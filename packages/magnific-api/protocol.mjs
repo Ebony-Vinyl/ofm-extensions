@@ -1,5 +1,5 @@
 // Independent OFM protocol implementation; endpoint facts are attributed in source.json.
-export const ID = "magnific-api", PROVIDER_ID = "magnific", VERSION = '0.1.0'
+export const ID = "magnific-api", PROVIDER_ID = "magnific", VERSION = '0.1.1'
 export const descriptor = {"id": "magnific", "name": "Magnific", "regions": ["global"], "plans": [], "operationKinds": ["image", "video"], "authMethods": [{"id": "api-key", "label": "Magnific API key", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"apiKey": {"type": "string", "minLength": 1, "maxLength": 65536}}, "required": ["apiKey"], "additionalProperties": false}, "resumable": false, "expiresInMs": 600000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.1", "source": "Independent review of @magpie-community/magpie-magnific-api at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-magnific-api-host/1", "realUpstream": "NOT_RUN", "distribution": "market"}}
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -184,6 +184,12 @@ function closest(values,wanted,measure){ return values.map(value=>({value,distan
 export function mediaBody(endpoint,input){
  keys(input,['prompt','extra','size','seconds','n','model','input_reference','last_frame','reference_images'])
  const params=clone(input.extra??{}); keys(params,Object.keys(endpoint.params),'PARAMETER_DENIED')
+ // Native OpenAI-style asset aliases are accepted only when the selected endpoint
+ // actually declares the corresponding parameter; never silently drop input.
+ for(const [key,names] of [['input_reference',['image','input_reference']],['last_frame',['last_frame','image_end','last_frame_image']],['reference_images',['reference_images']]]){
+  const value=input[key]; if(value===undefined||value===null||value===''||Array.isArray(value)&&!value.length) continue
+  const target=names.find(name=>Object.hasOwn(endpoint.params,name)); if(!target) fail('PARAMETER_DENIED'); if(params[target]===undefined) params[target]=clone(value)
+ }
  if(input.prompt!==undefined && input.prompt!=='') params.prompt=input.prompt
  if(input.size!==undefined){ const dimensions=ratio(input.size); if(!dimensions) fail('INVALID_SIZE'); const key=['aspect_ratio','ratio'].find(name=>endpoint.params[name]?.enum); if(key && params[key]===undefined) params[key]=closest(endpoint.params[key].enum,Math.log(dimensions.value),value=>Math.log(ratio(value)?.value)); else if(!key && endpoint.params.width && endpoint.params.height && /x/i.test(input.size)){params.width??=dimensions.width;params.height??=dimensions.height} }
  if(input.seconds!==undefined && input.seconds!==''){ const duration=endpoint.params.duration; if(duration && params.duration===undefined){ const seconds=Number(input.seconds);if(!Number.isFinite(seconds)||seconds<=0) fail('INVALID_DURATION');const selected=duration.enum?closest(duration.enum,seconds,Number):Math.round(seconds);params.duration=duration.type==='string'?String(selected):Number(selected) } }
@@ -203,7 +209,7 @@ export function prepareRequest(raw,context){
  if(raw.protocol!==undefined && raw.protocol!=='magnific-task') fail('PROTOCOL_DENIED')
  const endpoint=endpointOf(model); if(endpoint.kind!==raw.kind) fail('MODEL_KIND_MISMATCH')
  if(body.n!==undefined && (!Number.isSafeInteger(body.n)||body.n<1||body.n>4)) fail('INVALID_COUNT')
- if(raw.kind==='video' && nativeFacts.some(row=>row[0]===model)) for(const key of ['input_reference','last_frame','reference_images']) if(body[key]!==undefined && body[key]!==null && body[key]!=='' && !(Array.isArray(body[key]) && !body[key].length)) fail('NATIVE_VIDEO_TEXT_ONLY')
+ if(raw.kind==='video' && nativeFacts.some(row=>row[2]===endpoint.id)) for(const key of ['input_reference','last_frame','reference_images']) if(body[key]!==undefined && body[key]!==null && body[key]!=='' && !(Array.isArray(body[key]) && !body[key].length)) fail('NATIVE_VIDEO_TEXT_ONLY')
  return plan(raw,'https://api.magnific.com'+endpoint.path,mediaBody(endpoint,body),'magnific-task',false)
 }
 export function taskResult(payload){

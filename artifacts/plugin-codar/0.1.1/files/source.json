@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C047",
+  "implementation": "independent OFM provider API3; no upstream runtime import",
+  "upstream": {
+    "package": "magpie-plugin-codar",
+    "version": "0.3.4",
+    "license": "MIT",
+    "tarball": "https://registry.npmjs.org/magpie-plugin-codar/-/magpie-plugin-codar-0.3.4.tgz",
+    "integrity": "sha512-CSncyjcHz1KAO7qAeRYqzbuM36GB8IPRhMu0jlVvvXZ0VGibFKYYmTJAXSreOfoBahNg7YTa1swfLu2CeE+ijQ==",
+    "shasum": "9b772bb406f10ef794174e3d137cc511268cf601",
+    "sha512Verified": true,
+    "shasumVerified": true,
+    "repository": "https://github.com/MisonL/magpie-plugin-codar",
+    "gitHead": "2651dbcb4ce50ada3411e59a136f01fb1a267cf3"
+  },
+  "reviewedFiles": ["index.mjs", "lib/internal.mjs", "lib/catalog.mjs", "package.json"],
+  "protocol": {
+    "modelOrigin": "https://api.claw.speedai.com",
+    "accountOrigin": "https://api.kuaipaper.com",
+    "chat": "/v1/chat/completions",
+    "messages": "/v1/messages",
+    "responses": "/v1/responses",
+    "catalog": "/v1/codar/models",
+    "login": "/v1/login",
+    "refresh": "/v1/token/refresh",
+    "points": "/v1/gettoken",
+    "authentication": "Bearer accessToken; username separately bound in points/login body",
+    "models": "20 seed records from lib/catalog.mjs; dynamic protocol/capacity read from catalog response",
+    "usage": "general and agent remaining points; no invented consumed amount"
+  },
+  "acceptance": { "realUpstream": "NOT_RUN", "productionRegistration": "NOT_RUN" },
+  "gaps": [
+    "No authorized account supplied; upstream auth, model entitlements, billing and actual execution remain NOT_RUN.",
+    "Candidate host factory is exported but production registry/default bundle wiring is outside this package's scope.",
+    "Only text operations are implemented; images/audio, tools, cache controls and other unreviewed body parameters are rejected.",
+    "SMS/captcha/WeChat/IP verification and desktop credential discovery are not implemented; explicit key or password only. IP-verification responses are refused, never persisted as completed credentials.",
+    "Daily check-in, free-model campaign claims, activities and agent-balance fallback are not implemented or declared.",
+    "JWT claims are decoded only for metadata/expiry, not locally signature-verified; upstream remains the credential authority.",
+    "No native sidecar or desktop identity spoofing. Vendor client_not_supported/account_restricted refusals remain distinct.",
+    "Pricing, consumed account usage and concurrency have not been verified and are not guessed. Unknown usage values remain null."
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "package": "@magpie-community/opencode-minimax-design-auth",
+  "sourceVersion": "0.2.0",
+  "repository": "https://github.com/magpie-community/plugins",
+  "directory": "packages/minimax-design-auth",
+  "commit": "d065859462647722214164d5112279815d70d0c5",
+  "sourceTreeSha256": "7a95235a41831fb1a55ba4d4fc64748f3d759d80eb42d872eb8ecbe14f32ba44",
+  "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+  "license": "MIT",
+  "retained": [
+    "source-core.mjs (pure model/credit parsers), decrypt.mjs (host-only AES-GCM)",
+    "media.mjs (pure native catalog/mappings/upload/payload/status helpers, image submission separated from polling)"
+  ],
+  "runtimeDependencies": [],
+  "sourceRuntimeImported": false,
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

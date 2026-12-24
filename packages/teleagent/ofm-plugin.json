@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "teleagent",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "TeleAgent",
   "description": "OFM-native independently implemented text chat provider with host-owned credentials.",
   "author": "OFM Extensions maintainers",
@@ -244,6 +244,7 @@
     "chat"
   ],
   "changelog": [
+    "0.1.1: accept host sessionId/turnId envelope fields and harden CR-only SSE framing.",
     "0.1.0 Independent API3 candidate with contract, signing/stream and restricted-VM regression tests."
   ],
   "extensions": {

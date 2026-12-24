@@ -15,7 +15,8 @@ export function createSapAICoreHostServices({configuration={},authPorts={},sapPo
  if(typeof sapPort?.exchange!=='function'||typeof sapPort?.discover!=='function'||typeof sapPort?.requestStream!=='function'||typeof authPorts.withCredential!=='function')P.fail('SAP_HOST_PORT_REQUIRED')
  const rt=lifetime(),catalogs=new Map(),profiles={}
  const cacheKey=context=>JSON.stringify([P.accountKey(context.accountRef),context.credentialRef?.id,context.credentialRef?.revision])
- const remember=(context,rows)=>{catalogs.set(cacheKey(context),P.clone(rows));while(catalogs.size>64)catalogs.delete(catalogs.keys().next().value);return rows}
+ const cachedRows=context=>{const key=cacheKey(context),hit=catalogs.get(key);if(!hit)return null;if(clock()-hit.at>=300000){catalogs.delete(key);return null}return P.clone(hit.rows)}
+ const remember=(context,rows)=>{catalogs.set(cacheKey(context),{at:clock(),rows:P.clone(rows)});while(catalogs.size>64)catalogs.delete(catalogs.keys().next().value);return rows}
  const privateCredential=async(context,signal)=>{if(typeof authPorts.withCredential!=='function')P.fail('PRIVATE_CREDENTIAL_PORT_REQUIRED');P.accountKey(context.accountRef);const result=await authPorts.withCredential(context.accountRef,({credential})=>P.clone(credential),{signal,expectedRevision:context.expectedRevision??context.credentialRef?.revision});rt.open(signal);if(!P.record(result?.secrets))P.fail('INVALID_CREDENTIAL');return result}
  const bootstrap=async(name,credential,signal,body,query)=>{rt.open(signal);if(typeof authPorts.bootstrapJson!=='function')P.fail('BOOTSTRAP_PORT_REQUIRED');const result=await authPorts.bootstrapJson({endpointId:ID+'.'+name,...(body===undefined?{}:{body:P.clone(body)}),...(query?{query:P.clone(query)}:{})},{signal,...(credential?{credential}:{}),timeoutMs:30000});rt.open(signal);return result}
  async function json(name,context,signal,body,query){
@@ -48,7 +49,7 @@ async function readUsage(context){return P.usageFromPayload({},context.accountRe
   async refresh(context){return rt.run(context?.signal,async signal=>{P.accountKey(context?.accountRef);if(!Number.isSafeInteger(context.expectedRevision)||context.expectedRevision<1)P.fail('REVISION_REQUIRED');return refreshAuth(context,signal)})},
  }
  const read={methods:{
-  async 'models.list'(input,context){rt.open(context?.signal);P.scoped(input,context);return rt.run(context.signal,signal=>readModels(context,signal))},
+  async 'models.list'(input,context){rt.open(context?.signal);P.scoped(input,context);const hit=cachedRows(context);return hit??rt.run(context.signal,signal=>readModels(context,signal))},
   async 'models.refresh'(input,context){rt.open(context?.signal);P.scoped(input,context);catalogs.delete(cacheKey(context));return rt.run(context.signal,signal=>readModels(context,signal,true))},
   async 'usage.read'(input,context){rt.open(context?.signal);P.scoped(input,context);return rt.run(context.signal,signal=>readUsage(context,signal))},
  }}
@@ -56,8 +57,8 @@ async function readUsage(context){return P.usageFromPayload({},context.accountRe
   let job,response,sequence=0,releaseAccount
   try{
    P.scoped({accountRef:request?.accountRef},context);job=rt.acquire(context.signal);const signal=job.signal
-   
-   const rows=catalogs.get(cacheKey(context))??await readModels(context,signal),prepared=P.prepareRequest({...request,extensions:{...(request.extensions??{}),ofmCredentialRef:P.credential(context.credentialRef)}},{...context,catalogModels:rows,signal})
+
+   const rows=cachedRows(context)??await readModels(context,signal),prepared=P.prepareRequest({...request,extensions:{...(request.extensions??{}),ofmCredentialRef:P.credential(context.credentialRef)}},{...context,catalogModels:rows,signal})
    const credential=await privateCredential(context,signal);if(new URL(prepared.url).origin!==P.sapOrigin(credential.secrets.aiOrigin))P.fail('DESTINATION_DENIED');response=await sapPort.requestStream(prepared,{credential,signal,resourceGroup:credential.secrets.resourceGroup,redirect:'error',timeoutMs:request.timeoutMs??900000})
    const body=response?.body??response
    for await(const event of P.responseEvents(body,request,{signal})){rt.open(signal);yield {...event,sequence:sequence++}}

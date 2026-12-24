@@ -23,7 +23,7 @@ const account = (providerId = providerIds[0]) => ({ packageId, providerId, accou
 const credentialRef = { id: 'fixture-credential', revision: 1 }
 const call = (extra = {}) => ({ accountRef: account(), credentialRef, ...extra })
 const request = (api, body = {}, extra = {}) => ({ requestId: 'fixture-request', kind: 'chat', accountRef: account(), modelId: api.descriptors[0].models[0].id, input: { messages: [{ role: 'user', content: 'hello' }], ...body }, extensions: { ofmCredentialRef: credentialRef }, ...extra })
-const identity = { packageId, version: '0.1.0', contract: 'ofm-provider-api/3' }
+const identity = { packageId, version: '0.1.1', contract: 'ofm-provider-api/3' }
 const collect = async iterable => { const values = []; for await (const value of iterable) values.push(value); return values }
 const now = 1795824000000
 const secrets = { token: 'tenant:aaa.bbb.ccc', apiKey: 'fixture-gateway-key', deviceId: 'fixture-device', installId: 'fixture-install', appVersion: '2.7.1' }
@@ -40,7 +40,7 @@ const responseOptions = extra => ({ accountRef: account(), ...extra })
 test('manifest is an OFM API3 provider with the exact identity and provider IDs', async () => {
   await implementation(); const manifest = json('ofm-plugin.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, packageId); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, packageId); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   assert.deepEqual(manifest.contributes.providers.map(row => row.id), providerIds)
 })
 test('factory rejects wrong package, version and contract', async () => {
@@ -92,6 +92,14 @@ test('unknown usage is null rather than zero and conforms to SDK', async () => {
 test('stream reassembles byte-split UTF-8 and emits finish only at verified EOF', async () => {
   const api = await implementation(), bytes = normal(), chunks = Array.from(bytes, (_, i) => bytes.subarray(i, i + 1)), events = await collect(api.responseEvents(chunks, responseOptions()))
   assert.deepEqual(events.map(row => row.type), ['text', 'finish']); assert.equal(events[0].payload.text, '你好'); assert.equal(events[1].reason, 'stop')
+})
+test('host correlation ids are accepted and CR-only SSE frames parse without truncation', async () => {
+  const api = await implementation()
+  assert.doesNotThrow(() => api.prepareRequest(request(api, {}, { sessionId: 'session-1', turnId: 'turn-1', timeoutMs: 1000 }), call()))
+  assert.throws(() => api.prepareRequest(request(api, {}, { sessionId: 'bad id' }), call()), { code: `${prefix}_REQUEST_INVALID` })
+  const cr = new TextEncoder().encode(new TextDecoder().decode(normal()).replaceAll('\n', '\r'))
+  const events = await collect(api.responseEvents([cr], responseOptions()))
+  assert.equal(events.at(-1).type, 'finish'); assert.equal(events.find(row => row.type === 'text')?.payload.text, '你好')
 })
 test('upstream error is sanitized and terminal with no subsequent finish', async () => {
   const api = await implementation(), events = await collect(api.responseEvents([errorFrame(), terminal()], responseOptions()))
@@ -171,8 +179,23 @@ test('live catalogue respects key entitlements and unknown models retain unknown
   const events = await collect(host.services.execute(request(api, {}, { modelId: 'xfyun-maas/new-model' }), call({ transport: { requestStream: async plan => { observed.push(plan.body.model); return { body: [normal()], completion: Promise.resolve(), cancel() {} } } } })))
   assert.deepEqual(observed, ['new-model']); assert.equal(events.at(-1).type, 'finish')
   const other = account('xfyun-coding'), input = request(api, {}, { accountRef: other, modelId: api.descriptors[1].models[0].id })
-  const denied = await collect(host.services.execute(input, call({ accountRef: other, transport: { requestStream() { assert.fail('foreign provider must not reach transport') } } })))
-  assert.equal(denied.at(-1).error.code, 'XFYUN_ACCOUNT_SCOPE')
+  let codingUrl
+  const coding = await collect(host.services.execute(input, call({ accountRef: other, transport: { requestStream: async plan => { codingUrl = plan.url; return { body: [normal()], completion: Promise.resolve(), cancel() {} } } } })))
+  assert.equal(coding.at(-1).type, 'finish'); assert.equal(codingUrl, 'https://maas-coding-api.cn-huabei-1.xf-yun.com' + route)
+  await host.close()
+})
+
+test('one host registration routes all three product lines to their own origins and catalogues', async () => {
+  const api = await implementation(), host = hostFor(api), profiles = host.requestProfiles, origins = ['maas-api', 'maas-coding-api', 'maas-token-api']
+  for (const [index, providerId] of providerIds.entries()) {
+    assert.equal(profiles[providerId + '.chat'].origin, 'https://' + origins[index] + '.cn-huabei-1.xf-yun.com')
+    assert.equal(profiles[providerId + '.chat'].path, route); assert.equal(profiles[providerId + '.models'].path, '/v2/models')
+  }
+  for (const [index, providerId] of providerIds.entries()) {
+    const ref = account(providerId), descriptor = api.descriptors[index], seen = []
+    const models = await host.services.read.methods['models.list']({ accountRef: ref }, call({ accountRef: ref, transport: { requestJson: async plan => { seen.push(plan.url); return { data: [{ id: descriptor.models[0].upstreamId }] } } } }))
+    assert.equal(models[0].providerId, providerId); assert.equal(seen[0], 'https://' + origins[index] + '.cn-huabei-1.xf-yun.com/v2/models')
+  }
   await host.close()
 })
 test('actual request, response and cancellation run in the restricted host VM', async () => {

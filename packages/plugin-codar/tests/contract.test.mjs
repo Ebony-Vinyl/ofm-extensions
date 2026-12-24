@@ -27,7 +27,7 @@ test('API3 manifest, identity and exact build closure', () => {
   assert.ok(fs.existsSync(path.join(root, 'ofm-plugin.json')))
   const manifest = json('ofm-plugin.json'), build = json('ofm-build.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, 'plugin-codar'); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider'); assert.equal(manifest.providerApi, 3)
+  assert.equal(manifest.id, 'plugin-codar'); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider'); assert.equal(manifest.providerApi, 3)
   assert.equal(manifest.contributes.providers[0].id, 'codar')
   const actual = fs.readdirSync(root, { recursive: true }).filter(file => fs.statSync(path.join(root, file)).isFile()).map(file => file.replaceAll('\\', '/')).sort()
   assert.deepEqual([...build.files].sort(), actual); assert.deepEqual(manifest.files, build.files)
@@ -35,13 +35,13 @@ test('API3 manifest, identity and exact build closure', () => {
 })
 
 test('factory rejects wrong package, version and contract without requiring describe', async () => {
-  const { createPlugin } = await m(), context = { contract: 'ofm-provider-api/3', packageId: 'plugin-codar', version: '0.1.0' }
+  const { createPlugin } = await m(), context = { contract: 'ofm-provider-api/3', packageId: 'plugin-codar', version: '0.1.1' }
   for (const bad of [{ packageId: 'codar' }, { version: '0.3.4' }, { contract: 'wrong' }]) await assert.rejects(createPlugin({ ...context, ...bad }), { code: 'CODAR_FACTORY_IDENTITY' })
   for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) assert.equal(typeof (await createPlugin({ ...context, contract })).providers.codar['request.prepare'], 'function')
 })
 
 test('descriptor, source model facts and account-bound lists match the manifest', async () => {
-  const { descriptor, models } = await p(), plugin = await (await m()).createPlugin({ contract: 'ofm-provider-api/3', packageId: 'plugin-codar', version: '0.1.0' })
+  const { descriptor, models } = await p(), plugin = await (await m()).createPlugin({ contract: 'ofm-provider-api/3', packageId: 'plugin-codar', version: '0.1.1' })
   assert.deepEqual(descriptor, json('ofm-plugin.json').contributes.providers[0]); assert.equal(models.length, 20)
   const listed = plugin.providers.codar['models.list']({ accountRef }, call())
   assert.deepEqual(listed.map(({ accountRef: _ref, ...row }) => row), models)
@@ -104,6 +104,13 @@ test('native Messages and Responses streams have explicit terminal markers', asy
   const responses = frame({ type: 'response.output_text.delta', delta: 'answer' }) + frame({ type: 'response.completed', response: { status: 'completed', usage: { input_tokens: 1, output_tokens: 2 } } })
   const other = await collect(responseEvents(chunks(responses), { request: { ...request(), kind: 'responses' } }))
   assert.equal(other.at(-1).type, 'finish'); assert.doesNotThrow(() => validateExecuteSequence(other))
+})
+
+test('native Responses incomplete is a length terminal rather than a stream error', async () => {
+  const { responseEvents } = await p()
+  const wire = frame({ type: 'response.output_text.delta', delta: 'partial' }) + frame({ type: 'response.incomplete', response: { status: 'incomplete', incomplete_details: { reason: 'max_output_tokens' }, usage: { input_tokens: 1, output_tokens: 2 } } })
+  const events = await collect(responseEvents(chunks(wire), { request: { ...request(), kind: 'responses' } }))
+  assert.equal(events.at(-1).type, 'finish'); assert.equal(events.at(-1).reason, 'length'); assert.equal(events.some(row => row.type === 'error'), false)
 })
 
 test('errors are sanitized, error then finish is impossible and duplicate finish fails', async () => {
@@ -235,7 +242,7 @@ test('actual host VM globals run factory, preparation, decoding and cancellation
   const context = vm.createContext({setTimeout,clearTimeout,TextEncoder,TextDecoder,AbortController,URL,URLSearchParams,structuredClone,console:Object.freeze({log(){},warn(){},error(){}})}, {codeGeneration:{strings:false,wasm:false}});
   const modules=new Map(); const load=name=>{if(!modules.has(name)) modules.set(name,new vm.SourceTextModule(fs.readFileSync(path.join(root,name),'utf8'),{context,identifier:name,importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')}}));return modules.get(name)};
   const entry=load('main.mjs'); await entry.link((spec,ref)=>{if(!spec.startsWith('./'))throw Error('HOST_IMPORT_DENIED');return load(path.posix.join(path.posix.dirname(ref.identifier),spec))});await entry.evaluate();
-  const plugin=await entry.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'plugin-codar',version:'0.1.0'});
+  const plugin=await entry.namespace.createPlugin({contract:'ofm-native-mechanism/1',packageId:'plugin-codar',version:'0.1.1'});
   const request=${JSON.stringify(request())}, call=${JSON.stringify(call())}; assert.equal(plugin.providers.codar['request.prepare'](request,call).url,'https://api.claw.speedai.com/v1/chat/completions');
   const protocol=load('protocol.mjs').namespace; assert.equal(new TextDecoder().decode(protocol.decodeBase64Url('Zm9vYmFy')),'foobar');
   const events=[];for await(const row of protocol.responseEvents((async function*(){yield new TextEncoder().encode(${JSON.stringify(finish())})})(),{request}))events.push(row);assert.equal(events.at(-1).type,'finish');

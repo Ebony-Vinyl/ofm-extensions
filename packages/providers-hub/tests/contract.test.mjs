@@ -11,7 +11,7 @@ import * as protocol from '../protocol.mjs'
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const manifest = JSON.parse(fs.readFileSync(path.join(root, 'ofm-plugin.json'), 'utf8'))
 const ids = ['hub-astudio', 'hub-accio', 'hub-lobsterai', 'hub-magicrew', 'hub-magicrew-intl', 'hub-autoclaw', 'hub-autoclaw-cn', 'hub-loomy', 'hub-monkeycode', 'hub-monkeycode-intl', 'hub-qiniu']
-const identity = { packageId: 'providers-hub', version: '0.1.0', contract: 'ofm-provider-api/3' }
+const identity = { packageId: 'providers-hub', version: '0.1.1', contract: 'ofm-provider-api/3' }
 const account = providerId => ({ packageId: 'providers-hub', providerId, accountId: 'account-a' })
 const credentialRef = { id: 'vault-fixture', revision: 1 }
 const context = providerId => ({ ...identity, providerId, accountRef: account(providerId), credentialRef, now: 1795867200000,
@@ -288,13 +288,29 @@ test('host requires explicit ports, authenticates only declared secrets, and clo
   assert.throws(() => createProvidersHubHostServices({ requestJson() {} }), code('HUB_PRIVATE_CREDENTIAL_PORT_REQUIRED'))
   assert.equal(REQUEST_PROFILES['hub-astudio.chat'].originPattern, 'https://*.xf-yun.com')
   const host = createProvidersHubHostServices(ports())
-  const authContext = { ...context('hub-monkeycode'), method: { id: 'api-key' }, transactionId: 'auth-fixture', nonce: 'fixture-nonce-0123456789', input: { apiKey: 'fixture-key' } }
+  const authContext = { ...context('hub-monkeycode'), method: { id: 'api-key' }, transactionId: 'auth-fixture', nonce: 'fixture-nonce-0123456789', input: { apiKey: 'fixture-key' }, version: '0.1.1' }
   await assert.rejects(host.adapter.begin(authContext), code('HUB_CREDENTIAL_INVALID'))
   const credential = await host.adapter.begin({ ...authContext, input: { apiKey: 'fixture-key', signingSecret: 'fixture-secret' } })
   assert.equal(credential.state, 'completed')
   await assert.rejects(host.adapter.begin({ ...authContext, input: { apiKey: 'fixture-key', signingSecret: 'fixture-secret', url: 'https://attacker.example' } }), code('HUB_AUTH_INPUT_INVALID'))
   await host.close()
   await assert.rejects(host.adapter.begin(authContext), code('HUB_HOST_CLOSED'))
+})
+
+test('standard read methods dispatch by account provider for production candidates', async () => {
+  const { createProvidersHubHostServices } = await loadHost()
+  const seen = []
+  const host = createProvidersHubHostServices({ requestJson: async (plan, options) => { seen.push({ plan, options }); return { status: 200, body: { data: { total_balance: 4 } } } },
+    withCredential: async (_ref, fn) => fn({ secrets: { accessToken: 'fixture-token' } }) })
+  assert.equal(typeof host.services.read.methods['models.list'], 'function')
+  assert.equal(typeof host.services.read.methods['models.refresh'], 'function')
+  assert.equal(typeof host.services.read.methods['usage.read'], 'function')
+  const ref = context('hub-autoclaw-cn')
+  const usage = await host.services.read.methods['usage.read']({ accountRef: account('hub-autoclaw-cn') }, ref)
+  assert.equal(usage.state, 'known')
+  assert.equal(seen[0].plan.url, 'https://autoglm-acceleration-api.zhipuai.cn/agent-assetmgr/api/v2/wallets?biz_app_id=autoclaw')
+  await assert.rejects(async () => host.services.read.methods['usage.read']({ accountRef: { ...account('hub-qiniu'), accountId: 'other' } }, { ...ref, accountRef: account('hub-qiniu') }), code('HUB_ACCOUNT_SCOPE_MISMATCH'))
+  await host.close()
 })
 
 test('host I/O uses account-scoped private credentials and reviewed request profiles only', async () => {

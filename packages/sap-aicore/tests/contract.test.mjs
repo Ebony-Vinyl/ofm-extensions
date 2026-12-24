@@ -29,9 +29,9 @@ function successWire() {
   if (meta.kind === 'responses') return sse([{ type: 'response.output_text.delta', delta: '你好' }, { type: 'response.completed', response: { status: 'completed' } }])
   return sse([{ choices: [{ delta: { content: '你好' }, finish_reason: null }] }, { choices: [{ delta: {}, finish_reason: 'stop' }] }, '[DONE]'])
 }
-test('manifest identity, provider descriptor and permission contract', async () => { const { p } = await modules(), m = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root), 'utf8')); assertContract('ManifestV3', m); assert.equal(m.id, ID); assert.equal(m.version, '0.1.0'); assert.equal(m.kind, 'provider'); assert.deepEqual(m.contributes.providers, [p.descriptor]); assert.equal(m.permissions.storage, false); assert.deepEqual(m.permissions.helpers, []) })
+test('manifest identity, provider descriptor and permission contract', async () => { const { p } = await modules(), m = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root), 'utf8')); assertContract('ManifestV3', m); assert.equal(m.id, ID); assert.equal(m.version, '0.1.1'); assert.equal(m.kind, 'provider'); assert.deepEqual(m.contributes.providers, [p.descriptor]); assert.equal(m.permissions.storage, false); assert.deepEqual(m.permissions.helpers, []) })
 test('exact nine-file build contains contract test and true provenance', async () => { const b = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root), 'utf8')); assert.equal(b.files.length, 9); assert.ok(b.files.includes('tests/contract.test.mjs')); for (const f of b.files) assert.ok(fs.statSync(new URL(f, root)).isFile()); const s = JSON.parse(fs.readFileSync(new URL('source.json', root), 'utf8')); assert.equal(s.upstream.repository.directory, 'packages/' + ID); assert.equal(s.upstream.commit, 'd065859462647722214164d5112279815d70d0c5'); assert.equal(s.verification.npmRegistry, 'HTTP_404_NOT_PUBLISHED'); assert.equal(s.acceptance.realUpstream, 'NOT_RUN') })
-test('factory validates all identity fields and both loader contracts', async () => { const { main } = await modules(); for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const p = await main.createPlugin({ packageId: ID, version: '0.1.0', contract }); assert.equal(typeof p.providers[PID]['request.prepare'], 'function') }; for (const bad of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'bad' }]) await assert.rejects(main.createPlugin({ packageId: ID, version: '0.1.0', contract: 'ofm-provider-api/3', ...bad })) })
+test('factory validates all identity fields and both loader contracts', async () => { const { main } = await modules(); for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const p = await main.createPlugin({ packageId: ID, version: '0.1.1', contract }); assert.equal(typeof p.providers[PID]['request.prepare'], 'function') }; for (const bad of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'bad' }]) await assert.rejects(main.createPlugin({ packageId: ID, version: '0.1.1', contract: 'ofm-provider-api/3', ...bad })) })
 test('registration binds an artifact digest', async () => { const { main } = await modules(); assert.throws(() => register(main)({ artifactDigest: 'bad', ...ports() })); const r = register(main)({ artifactDigest: 'a'.repeat(64), ...ports() }); assert.equal(r.packageId, ID); assert.equal(r.providerId, PID); assert.equal(r.artifactDigest.length, 64); await r.close() })
 test('missing host ports fail explicitly', async () => { const { h } = await modules(); assert.throws(() => factory(h)(), /PORT|REQUIRED|READY/) })
 test('unknown and inherited configurations are refused', async () => { const { h } = await modules(); for (const configuration of [{ url: 'https://evil.example' }, { headers: {} }, Object.create({ arbitrary: true }), JSON.parse('{"__proto__":{"polluted":true}}')]) assert.throws(() => factory(h)({ ...ports(), configuration })) })
@@ -61,7 +61,7 @@ test('temporary-file VM validates actual request response and cancellation paths
     const context = createContext({ setTimeout, clearTimeout, TextEncoder, TextDecoder, AbortController, URL, URLSearchParams, structuredClone, console: Object.freeze({ log() {}, warn() {}, error() {} }) }, { codeGeneration: { strings: false, wasm: false } }), modules = new Map()
     function load(url) { if (modules.has(url.href)) return modules.get(url.href); const m = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href, importModuleDynamically() { throw new Error('DYNAMIC_IMPORT_DENIED') } }); modules.set(url.href, m); return m }
     const entry = load(new URL('main.mjs', root)); await entry.link((s, ref) => { if (!s.startsWith('./') && !s.startsWith('../')) throw new Error('HOST_IMPORT_DENIED'); return load(new URL(s, ref.identifier)) }); await entry.evaluate()
-    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ packageId: ID, version: '0.1.0', contract: 'ofm-native-mechanism/1' })})
+    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ packageId: ID, version: '0.1.1', contract: 'ofm-native-mechanism/1' })})
     const raw = ${JSON.stringify(envelope())}, call = ${JSON.stringify(call())}
     assert.equal(plugin.providers[${JSON.stringify(PID)}]['request.prepare'](raw, call).url, ${JSON.stringify(meta.url)})
     const p = load(new URL('protocol.mjs', root)).namespace, collect = async s => { const a=[]; for await(const e of s) a.push(e); return a }
@@ -95,3 +95,67 @@ test('SAP host binds OAuth form policy and discovery to private account credenti
 test('SAP token usage from native Responses is not fabricated',async()=>{const {p}=await modules(),wire=sse([{type:'response.output_text.delta',delta:'ok'},{type:'response.completed',response:{status:'completed',usage:{input_tokens:7,output_tokens:5,total_tokens:12}}}]),events=await collect(p.responseEvents(chunks(wire),envelope(),{}));assert.equal(events.find(row=>row.type==='usage')?.usage.windows[0].used,12)})
 
 test('native request profiles preserve prepared headers and unambiguous bounded paths',async()=>{const {p,h}=await modules(),host=factory(h)(ports());const signatures=new Set();for(const profile of Object.values(host.requestProfiles)){const signature=JSON.stringify([profile.origin,profile.method,profile.path,profile.queryValues??{}]);assert.ok(!signatures.has(signature),'duplicate profile '+signature);signatures.add(signature);for(const part of profile.path.split('/'))if(/^\{.*\}$/.test(part)){const name=part.slice(1,-1);assert.equal(typeof profile.pathParams?.[name]?.pattern,'string','path parameter must be bounded')}}if(ID!=='sap-aicore'){const prepared=p.prepareRequest(envelope(),call()),url=new URL(prepared.url),candidates=Object.values(host.requestProfiles).filter(profile=>profile.origin===url.origin&&profile.path===url.pathname&&profile.method===prepared.method);assert.equal(candidates.length,1);const profile=candidates[0],fixed=Object.fromEntries(Object.entries({...profile.staticHeaders,...profile.fixedHeaders}).map(([k,v])=>[k.toLowerCase(),v]));for(const [key,value]of Object.entries(prepared.headers)){if(fixed[key]!==undefined)assert.equal(fixed[key],value);else{const rule=profile.headers?.[key];assert.ok(rule,'prepared header must survive native policy');if(rule.const!==undefined)assert.equal(rule.const,value);if(rule.enum)assert.ok(rule.enum.includes(value))}}}await host.close()})
+
+test('SAP Responses validation enforces stateless storage, tools, reasoning include and image capability',async()=>{
+ const {p}=await modules(), req=input=>({...envelope(),input})
+ const prepared=p.prepareRequest(req({input:'hello',reasoning:{effort:'low'},tools:[{type:'function',name:'lookup',parameters:{type:'object'}}],background:false}),call())
+ assert.equal(prepared.body.store,false); assert.equal(prepared.body.background,false); assert.deepEqual(prepared.body.include,['reasoning.encrypted_content'])
+ assert.throws(()=>p.prepareRequest(req({input:'hello',store:true}),call()),/INVALID_STORE/)
+ assert.throws(()=>p.prepareRequest(req({input:'hello',background:true}),call()),/INVALID_BACKGROUND/)
+ assert.throws(()=>p.prepareRequest(req({input:'hello',include:['other']}),call()),/INVALID_INCLUDE/)
+ assert.throws(()=>p.prepareRequest(req({input:'hello',tools:[{type:'web_search'}]}),call()),/INVALID_TOOLS/)
+ assert.throws(()=>p.prepareRequest(req({input:'hello',tool_choice:{type:'function',name:'missing'}}),call()),/INVALID_TOOL_CHOICE/)
+ const imageInput={input:[{role:'user',content:[{type:'input_image',image_url:'data:image/png;base64,YWJj',detail:'auto'}]}]}
+ assert.throws(()=>p.prepareRequest(req(imageInput),call()),/IMAGE_UNSUPPORTED/)
+ const capable={...structuredClone(deployment),inputModalities:['text','image']}
+ const withImage=p.prepareRequest(req(imageInput),call({catalogModels:[capable]})); assert.deepEqual(withImage.body.input[0].content[0].type,'input_image')
+ assert.throws(()=>p.prepareRequest(req({input:[{type:'function_call_output',call_id:'c1',output:[{type:'input_image',image_url:'https://example.com/a.png'}]}]}),call()),/IMAGE_UNSUPPORTED/)
+})
+
+test('SAP Responses accepts standard role-specific text blocks and gates multimodal tool results',async()=>{
+ const {p}=await modules(), req=input=>({...envelope(),input}), capable={...structuredClone(deployment),inputModalities:['text','image']}
+ const mixed={input:[{role:'user',content:[{type:'input_text',text:'describe'},{type:'input_image',image_url:'data:image/png;base64,YWJj',detail:'auto'}]}]}
+ assert.throws(()=>p.prepareRequest(req(mixed),call()),/IMAGE_UNSUPPORTED/)
+ const prepared=p.prepareRequest(req(mixed),call({catalogModels:[capable]}))
+ assert.deepEqual(prepared.body.input[0].content.map(part=>part.type),['input_text','input_image'])
+ const history={input:[{type:'message',role:'developer',content:[{type:'input_text',text:'rules'}]},{role:'user',content:[{type:'text',text:'question'}]},{type:'message',role:'assistant',content:[{type:'output_text',text:'answer'},{type:'text',text:'continued'},{type:'refusal',refusal:'declined'}]}]}
+ const accepted=p.prepareRequest(req(history),call())
+ assert.deepEqual(accepted.body.input.map(item=>item.role),['developer','user','assistant'])
+ assert.deepEqual(accepted.body.input[2].content.map(part=>part.type),['output_text','text','refusal'])
+ const tool={input:[{type:'function_call_output',call_id:'c1',output:[{type:'input_text',text:'result'},{type:'input_image',image_url:'https://example.com/a.png'}]}]}
+ assert.throws(()=>p.prepareRequest(req(tool),call()),/IMAGE_UNSUPPORTED/)
+ const toolOutput=p.prepareRequest(req(tool),call({catalogModels:[capable]}))
+ assert.deepEqual(toolOutput.body.input[0].output.map(part=>part.type),['input_text','input_image'])
+ for(const input of [
+  [{role:'user',content:[{type:'output_text',text:'wrong direction'}]}],
+  [{role:'assistant',content:[{type:'input_text',text:'wrong direction'}]}],
+  [{role:'assistant',content:[{type:'refusal',refusal:42}]}],
+  [{type:'function_call_output',call_id:'c1',output:[{type:'output_text',text:'wrong direction'}]}]
+ ]) assert.throws(()=>p.prepareRequest(req({input}),call({catalogModels:[capable]})),/UNSUPPORTED_CONTENT|INVALID_CONTENT/)
+})
+
+test('SAP Claude Messages validation covers thinking, tools, multimodal gating and baseline policy',async()=>{
+ const {p}=await modules(), rows=p.listModels(sapDiscovery('anthropic--claude-4.8-opus','aws-bedrock','1'),accountRef,Date.now(),sapScope), messagesRequest=input=>({...envelope(),kind:'messages',modelId:rows[0].id,input})
+ const base={messages:[{role:'user',content:[{type:'text',text:'hello'}]}],max_tokens:100}
+ const prepared=p.prepareRequest(messagesRequest({...base,thinking:{type:'adaptive'},tools:[{type:'custom',name:'lookup',input_schema:{type:'object'},eager_input_streaming:true}],tool_choice:{type:'tool',name:'lookup'}}),call({catalogModels:rows}))
+ assert.equal(prepared.body.tools[0].eager_input_streaming,undefined); assert.equal(prepared.body.tool_choice.name,'lookup')
+ const newerRows=p.listModels(sapDiscovery('anthropic--claude-4.8-opus','aws-bedrock','2'),accountRef,Date.now(),sapScope)
+ assert.throws(()=>p.prepareRequest(messagesRequest({...base,thinking:{type:'enabled'}}),call({catalogModels:newerRows})),/INVALID_THINKING/)
+ assert.throws(()=>p.prepareRequest(messagesRequest({...base,thinking:{type:'disabled',budget_tokens:10}}),call({catalogModels:newerRows})),/INVALID_THINKING/)
+ assert.throws(()=>p.prepareRequest(messagesRequest({...base,tools:[{type:'web_search',name:'web',input_schema:{}}]}),call({catalogModels:rows})),/INVALID_TOOLS/)
+ assert.throws(()=>p.prepareRequest(messagesRequest({...base,tool_choice:{type:'tool',name:'missing'}}),call({catalogModels:rows})),/INVALID_TOOL_CHOICE/)
+ const imageBlock={type:'image',source:{type:'base64',media_type:'image/png',data:'YWJj'}}
+ assert.throws(()=>p.prepareRequest(messagesRequest({...base,messages:[{role:'user',content:[imageBlock]}]}),call({catalogModels:rows})),/IMAGE_UNSUPPORTED/)
+ const payload=sapDiscovery('anthropic--claude-4.8-opus','aws-bedrock','1'); payload.catalog.resources[0].versions[0].inputTypes=['text','image']
+ const capableRows=p.listModels(payload,accountRef,Date.now(),sapScope), accepted=p.prepareRequest(messagesRequest({...base,messages:[{role:'user',content:[imageBlock]}]}),call({catalogModels:capableRows}))
+ assert.equal(accepted.body.messages[0].content[0].type,'image')
+})
+
+test('SAP discovery cache reuses successful results until refresh and expiry',async()=>{
+ const {h}=await modules(); let discoveries=0
+ const host=factory(h)(ports({authPorts:{withCredential:async(_ref,fn)=>fn({credential:{secrets:{aiOrigin:deployment.aiOrigin,resourceGroup:'default',accessToken:'private-access'}}})},sapPort:{exchange:async()=>({access_token:'sap-token',expires_in:3600}),discover:async()=>{discoveries++;return sapDiscovery()},requestStream:async()=>chunks(successWire())}}))
+ const first=await host.services.read.methods['models.list']({accountRef},call()), second=await host.services.read.methods['models.list']({accountRef},call())
+ assert.equal(discoveries,1); assert.equal(second[0].id,first[0].id)
+ await host.services.read.methods['models.refresh']({accountRef},call()); assert.equal(discoveries,2)
+ await host.close()
+})

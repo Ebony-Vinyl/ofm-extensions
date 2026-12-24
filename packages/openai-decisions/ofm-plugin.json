@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "openai-decisions",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "OpenAI Decisions",
   "description": "Independent API3 OpenAI Decisions provider using explicit host ports; live upstream validation NOT_RUN.",
   "author": "OFM Extensions maintainers",
@@ -95,6 +95,7 @@
     "api3"
   ],
   "changelog": [
+    "0.1.1: preserve upstream decision usage, validate model-list account scope, and expose models.refresh.",
     "0.1.0: independent host-port implementation and offline contracts."
   ]
 }

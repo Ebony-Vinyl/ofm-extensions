@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "muse",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Muse (Meta)",
   "description": "Meta device-code OAuth and DCA key minting with text Responses streaming.",
   "author": "OFM Extensions maintainers",
@@ -345,6 +345,7 @@
     "oauth"
   ],
   "changelog": [
+    "0.1.1: parse CR-only SSE framing and require a dcaToken for refresh.",
     "0.1.0 Adds independently implemented API3 protocol and contract/VM regression fixtures."
   ]
 }

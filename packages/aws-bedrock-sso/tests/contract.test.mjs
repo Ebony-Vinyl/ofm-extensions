@@ -23,7 +23,7 @@ const account = (providerId = providerIds[0]) => ({ packageId, providerId, accou
 const credentialRef = { id: 'fixture-credential', revision: 1 }
 const call = (extra = {}) => ({ accountRef: account(), credentialRef, ...extra })
 const request = (api, body = {}, extra = {}) => ({ requestId: 'fixture-request', kind: 'chat', accountRef: account(), modelId: api.descriptors[0].models[0].id, input: { messages: [{ role: 'user', content: 'hello' }], ...body }, extensions: { ofmCredentialRef: credentialRef }, ...extra })
-const identity = { packageId, version: '0.1.0', contract: 'ofm-provider-api/3' }
+const identity = { packageId, version: '0.1.1', contract: 'ofm-provider-api/3' }
 const collect = async iterable => { const values = []; for await (const value of iterable) values.push(value); return values }
 const now = 1795824000000
 const secrets = { accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'fixture-private-key', sessionToken: 'fixture-session-token' }
@@ -51,7 +51,7 @@ const responseOptions = extra => ({ accountRef: account(), ...extra })
 test('manifest is an OFM API3 provider with the exact identity and provider IDs', async () => {
   await implementation(); const manifest = json('ofm-plugin.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, packageId); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, packageId); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   assert.deepEqual(manifest.contributes.providers.map(row => row.id), providerIds)
 })
 test('factory rejects wrong package, version and contract', async () => {
@@ -77,6 +77,12 @@ test('request fixes URL, body and opaque credential reference without mutating i
   assert.deepEqual(plan.body.messages, [{ role: 'user', content: [{ text: 'hello' }] }])
   assert.equal(plan.body.stream, undefined); assert.deepEqual(plan.credentialRef, credentialRef); assert.deepEqual(input, before)
   assert.equal(JSON.stringify(plan).includes(secrets.secretAccessKey), false)
+})
+test('request accepts host sessionId/turnId fields and rejects invalid correlation ids or timeout', async () => {
+  const api = await implementation()
+  assert.doesNotThrow(() => api.prepareRequest(request(api, {}, { sessionId: 'session-1', turnId: 'turn-1', timeoutMs: 1000 }), call()))
+  assert.throws(() => api.prepareRequest(request(api, {}, { sessionId: 'bad id' }), call()), { code: `${prefix}_REQUEST_INVALID` })
+  assert.throws(() => api.prepareRequest(request(api, {}, { timeoutMs: 0 }), call()), { code: `${prefix}_REQUEST_INVALID` })
 })
 test('rejects injection in envelope, parameters and extensions', async () => {
   const api = await implementation()

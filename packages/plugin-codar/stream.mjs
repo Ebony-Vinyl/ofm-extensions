@@ -72,7 +72,7 @@ export async function* decodeEvents(source, { request, signal, prefix, providerI
       let row
       try { row = JSON.parse(text) } catch { raise(prefix + '_STREAM_INVALID') }
       if (!row || typeof row !== 'object' || Array.isArray(row)) raise(prefix + '_STREAM_INVALID')
-      if (row.error || row.type === 'error' || ['response.failed', 'response.incomplete'].includes(row.type)) {
+      if (row.error || row.response?.error || row.type === 'error' || row.type === 'response.failed') {
         const error = row.error ?? row.response?.error ?? row
         yield event({ type: 'error', error: classify(error) }); return
       }
@@ -113,9 +113,10 @@ export async function* decodeEvents(source, { request, signal, prefix, providerI
           if (typeof row.delta !== 'string') raise(prefix + '_STREAM_INVALID')
           yield event({ type: row.type === 'response.output_text.delta' ? 'text' : 'reasoning', payload: { text: row.delta, index: row.output_index ?? 0 } })
         }
-        if (row.type === 'response.completed') {
-          if (row.response?.status !== 'completed') raise(prefix + '_STREAM_INVALID')
-          markReason('stop'); ended = true
+        if (row.type === 'response.completed' || row.type === 'response.incomplete') {
+          const response = row.response ?? {}
+          if (row.type === 'response.completed' && response.status !== 'completed' || row.type === 'response.incomplete' && ['failed', 'cancelled'].includes(response.status)) raise(prefix + '_STREAM_INVALID')
+          markReason(row.type === 'response.incomplete' ? (response.incomplete_details?.reason === 'content_filter' ? 'content_filter' : 'length') : 'stop'); ended = true
           if (row.response.usage) { counters = row.response.usage; receivedUsage = true }
         }
       } else raise(prefix + '_OPERATION_UNSUPPORTED')

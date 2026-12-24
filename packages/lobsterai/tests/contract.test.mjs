@@ -32,14 +32,14 @@ const auth = (method, extra = {}) => ({ packageId: ID, providerId: ID, method: {
   assert.ok(fs.existsSync(path.join(root, 'main.mjs')), 'provider implementation must exist')
   const manifest = read('ofm-plugin.json'), build = read('ofm-build.json')
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.equal(manifest.id, ID); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assert.equal(manifest.id, ID); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const actual = fs.readdirSync(root, { recursive: true }).filter(name => fs.statSync(path.join(root, name)).isFile()).map(name => name.replaceAll('\\', '/')).sort()
   assert.deepEqual([...build.files].sort(), actual); assert.deepEqual(manifest.files, build.files)
   assert.ok(build.files.includes('tests/contract.test.mjs')); assert.deepEqual(build.licenseFiles, ['LICENSE']); assert.deepEqual(build.noticeFiles, ['NOTICE.md'])
 })
 
 test('factory rejects wrong package, version and contract', async () => {
-  const { createPlugin } = await m(), identity = { contract: 'ofm-provider-api/3', packageId: ID, version: '0.1.0' }
+  const { createPlugin } = await m(), identity = { contract: 'ofm-provider-api/3', packageId: ID, version: '0.1.1' }
   for (const extra of [{ packageId: 'other' }, { version: '0.0.0' }, { contract: 'other' }]) await assert.rejects(createPlugin({ ...identity, ...extra }), { code: `${PREFIX}_FACTORY_IDENTITY` })
   for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) {
     const plugin = await createPlugin({ ...identity, contract }); assert.equal(typeof plugin.providers[ID]['request.prepare'], 'function')
@@ -238,6 +238,40 @@ test('host close aborts hanging streams and pending transport completion without
     await opened; await host.close(); const rows = await result
     assert.equal(rows.at(-1).type, 'cancelled'); assert.equal(rows.some(row => row.type === 'finish'), false)
   }
+})
+
+test('Youdao usage keeps partial quota on non-auth profile failure and sanitizes auth errors', async () => {
+  const host = (await h()).createLobsterAIHostServices(ports()), quota = { code: 0, data: { monthlyCreditsLimit: 100, monthlyCreditsUsed: 12 } }
+  const usage = transport => host.services.read.methods['usage.read']({ accountRef }, call({ transport }))
+  for (const failure of [Object.assign(new Error('private-profile-detail'), { status: 503 }), { code: 500, message: 'private-profile-code' }]) {
+    const partial = await usage({ requestJson: async plan => plan.url.includes('/api/user/quota') ? quota : (failure instanceof Error ? Promise.reject(failure) : failure) })
+    assert.equal(partial.windows[0].remaining, 88); assert.equal(partial.windows[0].used, 12)
+    assert.deepEqual(partial.extensions, { campaignBalance: 'unknown', profileRead: 'failed' })
+    assert.equal(JSON.stringify(partial).includes('private-profile'), false); assert.doesNotThrow(() => assertContract('UsageSnapshot', partial))
+  }
+  for (const failingPath of ['/api/user/quota', '/api/user/profile-summary']) {
+    const transport = { requestJson: async plan => {
+      if (plan.url.includes(failingPath)) throw Object.assign(new Error('Bearer private-token'), { status: 401 })
+      return quota
+    } }
+    await assert.rejects(usage(transport), error => error.code === 'LOBSTERAI_AUTH_REJECTED' && error.status === 401 && error.message === 'LOBSTERAI_AUTH_REJECTED' && !JSON.stringify(error).includes('private-token'))
+  }
+  await host.close()
+})
+
+test('Youdao CR-only SSE frames parse across byte splits without truncation', async () => {
+  const { responseEvents } = await p(), rows = await collect(responseEvents(chunks(success().replaceAll('\n', '\r'), 1), { request: request() }))
+  assert.equal(rows.find(row => row.type === 'text').payload.text, '你好'); assert.equal(rows.at(-1).type, 'finish'); assert.equal(rows.at(-1).reason, 'stop')
+  assert.doesNotThrow(() => validateExecuteSequence(rows))
+})
+
+test('Youdao refresh without a refresh token fails closed as reauthentication required', async () => {
+  let calls = 0
+  const host = (await h()).createLobsterAIHostServices(ports({ authPorts: { bootstrapJson: async () => { calls++; return { code: 0, data: { accessToken: 'new' } } } } }))
+  for (const credential of [{ secrets: {} }, { secrets: { refreshToken: '' } }, { secrets: { refreshToken: null } }, undefined]) {
+    await assert.rejects(host.adapter.refresh({ accountRef, ...(credential === undefined ? {} : { credential }) }), { code: 'LOBSTERAI_REAUTH_REQUIRED' })
+  }
+  assert.equal(calls, 0); await host.close()
 })
 
 export { assert, p, h, m, accountRef, credentialRef, call, request, collect, chunks, frame, ports, auth }
