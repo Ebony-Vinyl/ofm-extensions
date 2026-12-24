@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "kimi-work",
-  "version": "0.1.0",
+  "version": "0.1.22",
   "kind": "provider",
   "name": "Kimi Work",
   "description": "Independent desktop Work subscription adapter with explicit selected-source import, live models, per-account Fast speed and shared membership usage.",

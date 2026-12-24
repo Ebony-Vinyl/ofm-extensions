@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "zen-free",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "OpenCode Zen Free",
   "description": "Anonymous OpenCode Zen free inference using dynamic model discovery and native protocols.",
   "author": "OFM contributors",
@@ -20,6 +20,7 @@
     "ofm-plugin.json",
     "protocol.mjs",
     "source.json",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs"
   ],
   "permissions": {
@@ -64,8 +65,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.31",
-          "source": "npm:@magpie-community/opencode-zen-free-auth@0.1.31",
+          "version": "0.1.36",
+          "source": "npm:@magpie-community/opencode-zen-free-auth@0.1.36",
           "verifiedAt": null
         },
         "extensions": {

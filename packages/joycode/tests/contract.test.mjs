@@ -10,7 +10,7 @@ import { PACKAGE, VERSION, FUNCTION_IDS, prepareRequest, normalizeFraming } from
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'joycode', providerId: 'joycode', accountId: 'fixture' }
 const credentialRef = { id: 'fixture-credential', revision: 1 }
-const identity = { contract: 'ofm-native-mechanism/1', packageId: 'joycode', version: '0.1.0' }
+const identity = { contract: 'ofm-native-mechanism/1', packageId: 'joycode', version: VERSION }
 const context = () => ({ accountRef, credentialRef, expectedRevision: 1, signal: new AbortController().signal })
 const request = (kind = 'chat', input = {}) => ({ requestId: 'fixture-request', kind, modelId: 'joycode/live-model', accountRef, input: { ...(kind === 'responses' ? { input: 'hello' } : { messages: [{ role: 'user', content: 'hello' }] }), ...input }, extensions: { ofmCredentialRef: credentialRef } })
 const bytes = async function* (text) { const value = Buffer.from(text); for (let i = 0; i < value.length; i += 3) yield value.subarray(i, i + 3) }
@@ -18,7 +18,7 @@ const collect = async source => { const chunks = []; for await (const chunk of s
 
 test('JoyCode manifest satisfies ManifestV3 and the fixed package identity', () => {
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['joycode', '0.1.0', 'provider'])
+  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['joycode', VERSION, 'provider'])
   assert.deepEqual([PACKAGE, VERSION], [manifest.id, manifest.version])
 })
 

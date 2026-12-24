@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "joycode",
-  "version": "0.1.0",
+  "version": "0.2.15",
   "kind": "provider",
   "name": "JoyCode",
   "description": "JoyCode account tickets, live account models and credits through the independent JD gateway adapter.",
@@ -73,7 +73,7 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.0",
+          "version": "0.2.15",
           "source": "JoyCode gateway protocol and retained MIT reference",
           "verifiedAt": null
         }

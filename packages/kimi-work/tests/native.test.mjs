@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createPlugin } from '../main.mjs'
-import { createKimiWorkHostServices } from '../host.mjs'
-import { BASE, MENU, REFRESH, parseModels, parseUsage, prepareRequest, normalizeToolSchema } from '../protocol.mjs'
+import { createKimiWorkHostServices, kimiSpawnSpec } from '../host.mjs'
+import { BASE, MENU, REFRESH, VERSION, parseModels, parseUsage, prepareRequest, normalizeToolSchema } from '../protocol.mjs'
 import { validateContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
 import { validateCredential } from '../../../../dsh-our-free-model/src/plugin-platform/auth/vault.mjs'
 const ref = { packageId: 'kimi-work', providerId: 'kimi-work', accountId: 'one' }, signal = new AbortController().signal
@@ -41,7 +41,10 @@ test('Kimi Work requests preserve tools, images and tool results while adapting 
   const plan = prepareRequest(request, context); assert.deepEqual(validateContract('PreparedRequest', plan).issues, []); assert.deepEqual(plan.body.messages, input.messages); assert.equal(plan.body.model, 'work-live'); assert.equal(plan.headers.authorization, undefined)
   assert.throws(() => prepareRequest({ ...request, input: { ...input, baseURL: 'https://evil.invalid' } }, context), /PARAMETER/)
   assert.throws(() => prepareRequest({ ...request, accountRef: { ...ref, accountId: 'two' } }, context), /SCOPE/)
-  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'kimi-work' }); assert.equal(typeof plugin.providers['kimi-work']['request.prepare'], 'function')
+  // The host always passes the manifest version; a call without one is refused with the scope error.
+  await assert.rejects(createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'kimi-work' }), { message: 'KIMI_WORK_FACTORY_SCOPE' })
+  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'kimi-work', version: VERSION })
+  assert.equal(typeof plugin.providers['kimi-work']['request.prepare'], 'function')
 })
 
 test('Kimi Work quota has one shared monthly window and never relabels expiry as reset or Code share as quota', () => {
@@ -85,4 +88,41 @@ test('Kimi Work membership failures preserve Work and paired quota survives a mi
   const usage = await host.services.read.methods['usage.read']({}, { accountRef: ref, expectedRevision: 2, signal }); assert.equal(usage.state, 'known'); assert.equal(usage.windows.length, 1)
   assert.equal(calls.filter(row => row.plan.endpointId === 'kimi.refresh').length, 1)
   await host.services.beforeRequest({ accountRef: ref }, { accountRef: ref, expectedRevision: 2, operation: 'usage.read', signal }); assert.equal(calls.filter(row => row.plan.endpointId === 'kimi.refresh').length, 1)
+})
+
+test('Kimi Work offers an Extra Long row only when the account lists it and asks for it with the window header', async () => {
+  const xlGateway = { data: [{ id: 'work-long', context_length: 300000, contextLengthOptions: [{ contextLength: 'CONTEXT_LENGTH_L', available: true }, { contextLength: 'CONTEXT_LENGTH_XL', available: true }] }] }
+  const rows = parseModels(xlGateway, { models: [] }, ref)
+  const xl = rows.find(row => row.upstreamId === 'work-long-xl'), plain = rows.find(row => row.upstreamId === 'work-long')
+  assert.equal(plain.contextWindow, 262144); assert.equal(plain.extensions.contextMode, 'standard'); assert.equal(plain.extensions.xlContext, undefined)
+  assert.equal(xl.contextWindow, 300000); assert.equal(xl.extensions.contextMode, 'extended'); assert.equal(xl.extensions.xlOf, 'work-long'); assert.equal(xl.extensions.xlContext, 300000)
+  assert.equal(parseModels({ data: [{ id: 'work-long', context_length: 300000, contextLengthOptions: [{ contextLength: 'CONTEXT_LENGTH_XL', available: false }] }] }, { models: [] }, ref).length, 1)
+})
+
+test('Kimi Work asks Kimi for the base model with the XL window header and refuses an XL id the account lacks', async () => {
+  const xlGateway = { data: [{ id: 'work-long', context_length: 300000, contextLengthOptions: [{ contextLength: 'CONTEXT_LENGTH_XL', available: true }] }] }
+  const calls = [], state = { credential: null }
+  const ports = {
+    desktopImport: { async readSelected() { return { config: { credentials: { kimiCode: { baseUrl: BASE, apiKey: 'work-one' }, kimiWeb: { userId: 'user-one', accessToken: jwt('user-one', 1000), refreshToken: 'member-refresh' } } }, deviceId: 'device-one' } } },
+    async bootstrapJson(plan) { calls.push(plan); if (plan.endpointId === 'kimi.models') return xlGateway; if (plan.endpointId === 'kimi.menu') return { models: [] }; throw new Error('unexpected endpoint') },
+    async withCredential(_ref, operation) { return operation({ credential: state.credential, signal }) },
+    async refreshAccount() {},
+  }
+  const host = createKimiWorkHostServices({ authPorts: ports, clock: () => 10000, configuration: { platform: 'win32', timezone: 'Asia/Shanghai' } })
+  state.credential = (await host.adapter.step({ method: { id: 'desktop-import' }, input: { selection: 'selected-json' }, signal })).credential
+  await host.services.read.methods['models.list']({}, { accountRef: ref, expectedRevision: 1, signal })
+  const signed = await host.signers['kimi-work-auth']({ url: BASE + '/chat/completions', method: 'POST', headers: {}, body: Buffer.from(JSON.stringify({ model: 'work-long-xl', messages: [] })) }, { accountRef: ref, credential: state.credential, signal })
+  assert.equal(JSON.parse(signed.body).model, 'work-long'); assert.equal(signed.headers['x-kimi-context-length'], '300000')
+  await assert.rejects(host.signers['kimi-work-auth']({ url: BASE + '/chat/completions', method: 'POST', headers: {}, body: Buffer.from(JSON.stringify({ model: 'absent-xl', messages: [] })) }, { accountRef: ref, credential: state.credential, signal }), /XL_NOT_AVAILABLE/)
+})
+
+test('Kimi Work starts a Windows .cmd through cmd.exe and a plain executable directly', async () => {
+  const spec = kimiSpawnSpec('C:\\Users\\me\\Kimi\\Kimi.cmd', ['--user-data-dir=C:\\tmp\\a b'], 'win32', { ComSpec: 'C:\\Windows\\cmd.exe' })
+  assert.equal(spec.file, 'C:\\Windows\\cmd.exe'); assert.deepEqual(spec.args.slice(0, 4), ['/d', '/v:off', '/s', '/c'])
+  assert.match(spec.args[4], /Kimi\.cmd/); assert.equal(spec.options.windowsVerbatimArguments, true); assert.equal(spec.options.windowsHide, true)
+  assert.equal(kimiSpawnSpec('C:\\Users\\me\\Kimi\\Kimi.cmd', ['a&b'], 'win32', {}).file, 'cmd.exe')
+  assert.equal(kimiSpawnSpec('C:\\Users\\me\\Kimi\\Kimi.cmd', ['100%'], 'win32', {}).args[4].includes('100^%'), true)
+  assert.deepEqual(kimiSpawnSpec('C:\\Kimi\\Kimi.exe', ['--x'], 'win32', {}), { file: 'C:\\Kimi\\Kimi.exe', args: ['--x'], options: {} })
+  assert.deepEqual(kimiSpawnSpec('/opt/kimi', ['--x'], 'linux', {}), { file: '/opt/kimi', args: ['--x'], options: {} })
+  assert.throws(() => kimiSpawnSpec('C:\\Kimi\\Kimi.cmd', ['a\nb'], 'win32', {}), /SPAWN_ARGUMENT_INVALID/)
 })

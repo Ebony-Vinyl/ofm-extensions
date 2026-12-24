@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    "LICENSE",
+    "NOTICE",
+    "host-registration.json",
+    "host.mjs",
+    "main.mjs",
+    "official-assets.mjs",
+    "ofm-build.json",
+    "ofm-plugin.json",
+    "protocol.mjs",
+    "source.json",
+    "tests/c13-magpie-parity.test.mjs",
+    "tests/contract.test.mjs"
+  ],
+  "licenseFiles": [
+    "LICENSE"
+  ],
+  "noticeFiles": [
+    "NOTICE"
+  ]
+}

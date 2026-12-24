@@ -1,12 +1,12 @@
 export const ID = "tabbit"
 export const APP = "tabbit"
-export const VERSION = "0.1.0"
+export const VERSION = "0.1.9"
 export const PROVIDER_IDS = ["tabbit"]
 export const OPERATIONS = ["chat"]
 export const ORIGINS = {"tabbit": "https://web.tabbit.com"}
 export const BASE_PATH = ""
-export const EVIDENCE = {"version": "0.1.6", "source": "@magpie-community/opencode-tabbit-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}
-const DESCRIPTORS = [{"id": "tabbit", "name": "Tabbit", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "token", "label": "Paste token and select account site", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string"}, "site": {"enum": ["cn", "intl"]}}, "required": ["token", "site"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "desktop-session", "label": "Consent-based macOS Tabbit session import", "kind": "manual", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse"], "evidence": {"version": "0.1.6", "source": "@magpie-community/opencode-tabbit-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED", "maxConcurrency": 1, "textOnly": true, "execution": "services.execute mandatory room protocol"}}]
+export const EVIDENCE = {"version": "0.1.9", "source": "@magpie-community/opencode-tabbit-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}
+const DESCRIPTORS = [{"id": "tabbit", "name": "Tabbit", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "token", "label": "Paste token and select account site", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string"}, "site": {"enum": ["cn", "intl"]}}, "required": ["token", "site"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "desktop-session", "label": "Consent-based macOS Tabbit session import", "kind": "manual", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse"], "evidence": {"version": "0.1.9", "source": "@magpie-community/opencode-tabbit-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED", "maxConcurrency": 1, "textOnly": true, "execution": "services.execute mandatory room protocol"}}]
 export function descriptorOf(id){const d=DESCRIPTORS.find(d=>d.id===id);if(!d)fail('PROVIDER_SCOPE');return copy(d)}
 export const copy = value => structuredClone(value)
 export function fail(code) { throw Object.assign(new Error(APP.toUpperCase() + '_' + code), { code: APP.toUpperCase() + '_' + code }) }
@@ -74,6 +74,35 @@ export function prepareRequest(request,context={}) {
 }
 const capacity=n=>Number.isSafeInteger(n)&&n>0?n:null
 export const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0?v:typeof v==='string'&&/^\d+(?:\.\d+)?$/.test(v.trim())?Number(v.trim()):null
+const HTML_ENTITIES = {amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' ',plus:'+',sol:'/',equals:'=',bsol:'\\',percnt:'%',colon:':',semi:';',comma:',',period:'.',lowbar:'_',hyphen:'-',dash:'-',tilde:'~',quest:'?',num:'#'}
+function decodeHtmlOnce(text) {
+  return text.replace(/&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{2,8}));/gi,(full,dec,hex,named)=>{
+    if(dec!==undefined){const cp=Number(dec);return cp>=0x20&&cp<=0x10ffff?String.fromCodePoint(cp):full}
+    if(hex!==undefined){const cp=Number.parseInt(hex,16);return cp>=0x20&&cp<=0x10ffff?String.fromCodePoint(cp):full}
+    return HTML_ENTITIES[named.toLowerCase()]??full
+  })
+}
+function decodeHtmlEntities(text){const s=String(text??'');if(!s.includes('&'))return s;const once=decodeHtmlOnce(s);return once.includes('&')?decodeHtmlOnce(once):once}
+function secretForms(secrets){
+  const bases=new Set()
+  for(const raw of secrets){const s=typeof raw==='string'?raw.trim():'';if(s.length>=8)bases.add(s);if(/%[0-9a-f]{2}/i.test(s)){try{const dec=decodeURIComponent(s).trim();if(dec.length>=8)bases.add(dec)}catch{}}}
+  const forms=new Set()
+  for(const s of bases){const jsonEsc=JSON.stringify(s).slice(1,-1),uriComp=encodeURIComponent(s),uri=encodeURI(s);for(const f of [s,s.replaceAll('/','\\/'),jsonEsc,jsonEsc.replaceAll('/','\\/'),uriComp,uriComp.replace(/%[0-9A-F]{2}/g,m=>m.toLowerCase()),uriComp.replaceAll('%20','+'),uri,uri.replace(/%[0-9A-F]{2}/g,m=>m.toLowerCase())])if(f.length>=8)forms.add(f)}
+  return [...forms].sort((a,b)=>b.length-a.length)
+}
+// replySaid keeps only the reply's own words for an error message: HTML tags stripped, whitespace collapsed, and the account's cookies, JWTs and Bearer values masked (#2396).
+export function replySaid(text,creds,max=200){
+  const raw=typeof text==='string'?text.trim():'';if(!raw)return ''
+  const head=raw.slice(0,16384)
+  let said=/^\s*</.test(head)?head.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<[^>]*>/g,' '):head
+  said=decodeHtmlEntities(said).replace(/\s+/g,' ').trim()
+  const cookie=typeof creds?.cookie==='string'?creds.cookie:typeof creds?.header==='string'?creds.header:''
+  const secrets=[cookie,creds?.token]
+  for(const part of cookie.split(';')){const eq=part.indexOf('=');if(eq>=0)secrets.push(part.slice(eq+1).trim())}
+  for(const form of secretForms(secrets))said=said.replaceAll(form,'…')
+  said=said.replace(/eyJ[A-Za-z0-9_-]{6,}(?:\.|%2[eE])[A-Za-z0-9_-]{6,}(?:(?:\.|%2[eE])[A-Za-z0-9_-]*)?/g,'…').replace(/\b(bearer)(?:\s+|%20)+[^\s"'\\,<>;）)]+/gi,'$1 …')
+  return said.length>max?`${said.slice(0,max).trimEnd()}…`:said
+}
 export function parseModels(payload,accountRef,settings={}) {
   accountKey(accountRef);safe(payload);configuration(settings)
   let rows

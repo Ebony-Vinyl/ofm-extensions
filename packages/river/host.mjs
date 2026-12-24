@@ -18,7 +18,7 @@ export function createRiverHostServices({configuration={},authPorts={},sapPort,m
  profiles['river.chat'].headers={...profiles['river.chat'].headers,accept:{enum:['application/json','text/event-stream']}}
  delete profiles['river.responses'].staticHeaders.accept
  profiles['river.responses'].headers={...profiles['river.responses'].headers,accept:{enum:['application/json','text/event-stream']}}
- const cacheKey=context=>JSON.stringify([P.accountKey(context.accountRef),context.credentialRef?.id,context.credentialRef?.revision])
+ const cacheKey=context=>JSON.stringify([P.accountKey(context.accountRef)])
  const remember=(context,rows)=>{catalogs.set(cacheKey(context),P.clone(rows));while(catalogs.size>64)catalogs.delete(catalogs.keys().next().value);return rows}
  const privateCredential=async(context,signal)=>{if(typeof authPorts.withCredential!=='function')P.fail('PRIVATE_CREDENTIAL_PORT_REQUIRED');P.accountKey(context.accountRef);const result=await authPorts.withCredential(context.accountRef,({credential})=>P.clone(credential),{signal,expectedRevision:context.expectedRevision??context.credentialRef?.revision});rt.open(signal);if(!P.record(result?.secrets))P.fail('INVALID_CREDENTIAL');return result}
  const bootstrap=async(name,credential,signal,body,query)=>{rt.open(signal);if(typeof authPorts.bootstrapJson!=='function')P.fail('BOOTSTRAP_PORT_REQUIRED');const result=await authPorts.bootstrapJson({endpointId:ID+'.'+name,...(body===undefined?{}:{body:P.clone(body)}),...(query?{query:P.clone(query)}:{})},{signal,...(credential?{credential}:{}),timeoutMs:30000});rt.open(signal);return result}
@@ -54,7 +54,7 @@ async function readUsage(context,signal){P.listModels(await json('models',contex
   let job,response,sequence=0,releaseAccount
   try{
    P.scoped({accountRef:request?.accountRef},context);job=rt.acquire(context.signal);const signal=job.signal
-   
+
    const rows=catalogs.get(cacheKey(context))??await readModels(context,signal),prepared=P.prepareRequest({...request,extensions:{...(request.extensions??{}),ofmCredentialRef:P.credential(context.credentialRef)}},{...context,catalogModels:rows,signal})
    if(typeof context.transport?.requestStream!=='function')P.fail('STREAM_PORT_REQUIRED');response=await context.transport.requestStream(prepared,{signal,timeoutMs:request.timeoutMs??120000,retry:{maxAttempts:1}})
    const body=response?.body??response

@@ -51,7 +51,7 @@ export async function createPlugin(context) {
  * Trusted-host registration for OFM's candidate host. The artifact digest is
  * required so auth and request policy cannot be rebound to different bytes.
  */
-export function createV0ProviderRegistration({ artifactDigest } = {}) {
+export function createV0ProviderRegistration({ artifactDigest, ...ports } = {}) {
   if (typeof artifactDigest !== 'string' || !/^[a-f0-9]{64}$/.test(artifactDigest)) {
     fail('V0_ARTIFACT_BINDING_REQUIRED')
   }
@@ -59,6 +59,6 @@ export function createV0ProviderRegistration({ artifactDigest } = {}) {
     packageId: PACKAGE_ID,
     providerId: PACKAGE_ID,
     artifactDigest,
-    ...createV0HostServices(),
+    ...createV0HostServices(ports),
   })
 }

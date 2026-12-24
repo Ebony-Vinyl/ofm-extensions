@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "warp",
-  "version": "0.1.0",
+  "version": "0.1.5",
   "kind": "provider",
   "name": "Warp",
   "description": "Warp account models and request credits, Firebase sign-in and native HTTP2 protobuf inference with MCP-only tools.",
@@ -89,8 +89,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.0",
-          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/warp",
+          "version": "0.1.5",
+          "source": "MIT magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/warp",
           "verifiedAt": null
         }
       }

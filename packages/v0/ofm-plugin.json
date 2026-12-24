@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "v0",
-  "version": "0.1.0",
+  "version": "0.1.4",
   "name": "Vercel v0",
   "description": "Use a v0 Platform API key for the v0 text generation models.",
   "author": "OFM Extensions maintainers",
@@ -21,6 +21,7 @@
     "protocol.mjs",
     "source-review.json",
     "source.json",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs",
     "tests/host.test.mjs",
     "tests/protocol.test.mjs"
@@ -89,8 +90,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.0",
-              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "version": "0.1.4",
+              "source": "Static review of @magpie-community/opencode-v0-auth at 545c080afdd20d38bc42181e1708f13b64064b82; live entitlement unknown",
               "verifiedAt": null,
               "evidenceRef": "source-review.json"
             }
@@ -114,8 +115,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.0",
-              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "version": "0.1.4",
+              "source": "Static review of @magpie-community/opencode-v0-auth at 545c080afdd20d38bc42181e1708f13b64064b82; live entitlement unknown",
               "verifiedAt": null,
               "evidenceRef": "source-review.json"
             }
@@ -139,8 +140,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.0",
-              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "version": "0.1.4",
+              "source": "Static review of @magpie-community/opencode-v0-auth at 545c080afdd20d38bc42181e1708f13b64064b82; live entitlement unknown",
               "verifiedAt": null,
               "evidenceRef": "source-review.json"
             }
@@ -164,8 +165,8 @@
             ],
             "tools": false,
             "source": {
-              "version": "0.1.0",
-              "source": "Static review of @magpie-community/opencode-v0-auth at d065859462647722214164d5112279815d70d0c5; capacity and live entitlement unknown",
+              "version": "0.1.4",
+              "source": "Static review of @magpie-community/opencode-v0-auth at 545c080afdd20d38bc42181e1708f13b64064b82; live entitlement unknown",
               "verifiedAt": null,
               "evidenceRef": "source-review.json"
             }
@@ -173,10 +174,10 @@
         ],
         "requiredCapabilities": [],
         "evidence": {
-          "version": "0.1.0",
-          "source": "Static review of @magpie-community/opencode-v0-auth at magpie-community/plugins@d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN",
+          "version": "0.1.4",
+          "source": "Static review of @magpie-community/opencode-v0-auth at magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82; live behavior NOT_RUN",
           "verifiedAt": null,
-          "evidenceRef": "C001-source-review-20261128T052509859Z"
+          "evidenceRef": "source-review.json"
         },
         "extensions": {
           "hostIntegrationStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production registration NOT_RUN",
@@ -184,14 +185,14 @@
           "upstreamEndpoint": "https://api.v0.dev/v1/chats",
           "responseProtocol": "v0-private-chat/1",
           "clientStreaming": "synthetic-after-upstream-completion",
-          "usage": "unknown",
+          "usage": "GET /v1/user/billing monthly and Gift credits; live NOT_RUN",
           "dataMigration": "none; no previous OFM v0 package or v0-owned account schema exists in this candidate",
           "liveBehavior": "NOT_RUN"
         }
       }
     ]
   },
-  "summary": "Connect a v0 Platform API key to the four text-only v0 models. Usage, live streaming, client tools, images, and generated project resources are not claimed by this package.",
+  "summary": "Connect a v0 Platform API key to the four text-only v0 models. Usage reads monthly and Gift billing from GET /v1/user/billing; live streaming, client tools, images, and generated project resources are not claimed by this package.",
   "tags": [
     "vercel",
     "v0",
@@ -199,6 +200,7 @@
     "chat"
   ],
   "changelog": [
+    "0.1.4 Adds GET /v1/user/billing monthly and Gift credit snapshots with safe error states, and passes host ports through artifact-bound registration; live behavior remains unverified.",
     "0.1.0 Adds an OFM-native v0 provider API 3 candidate with artifact-bound host registration; live behavior remains unverified."
   ]
 }

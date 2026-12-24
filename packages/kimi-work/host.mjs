@@ -1,11 +1,30 @@
 import os from 'node:os'
-import { ID, BASE, MENU, USAGE, REFRESH, fail, record, scope, parseModels, parseUsage } from './protocol.mjs'
+import { ID, BASE, MENU, USAGE, REFRESH, XL_SUFFIX, fail, record, scope, parseModels, parseUsage } from './protocol.mjs'
 const safe = (value, required = true) => {
   if (!required && (value === undefined || value === '')) return null
   if (typeof value !== 'string' || !value || value.length > 65536 || /[\u0000-\u001f\u007f]/.test(value)) fail('KIMI_WORK_IMPORT_INVALID')
   return value
 }
 const ascii = value => String(value).replace(/[^\x20-\x7e]/g, '').slice(0, 256) || 'unknown'
+// A Windows .cmd or .bat is never spawned bare: Node and Bun refuse without a shell, and the
+// file may be one the user named. The escaping follows node-cross-spawn so cmd.exe sees the
+// arguments the caller wrote.
+const CMD_META = /([()\][%!^"\x60<>&|;, *?])/g
+export function cmdArgument(value, doubleEscape) {
+  let argument = String(value)
+  if (/[\0\r\n]/.test(argument)) fail('KIMI_WORK_SPAWN_ARGUMENT_INVALID')
+  argument = argument.replace(/(?=(\\+?)?)\1"/g, '$1$1\\"')
+  argument = argument.replace(/(?=(\\+?)?)\1$/, '$1$1')
+  argument = ('"' + argument + '"').replace(CMD_META, '^$1')
+  return doubleEscape ? argument.replace(CMD_META, '^$1') : argument
+}
+export function kimiSpawnSpec(file, args, platform = process.platform, env = process.env) {
+  if (platform !== 'win32' || !/\.(?:cmd|bat)$/i.test(file)) return { file, args, options: {} }
+  if (/[\0\r\n]/.test(file)) fail('KIMI_WORK_SPAWN_ARGUMENT_INVALID')
+  const doubleEscape = /node_modules[\\/]\.bin[\\/][^\\/]+\.cmd$/i.test(file)
+  const command = [file.replace(CMD_META, '^$1'), ...args.map(argument => cmdArgument(argument, doubleEscape))].join(' ')
+  return { file: env.ComSpec || env.COMSPEC || env.comspec || 'cmd.exe', args: ['/d', '/v:off', '/s', '/c', '"' + command + '"'], options: { windowsVerbatimArguments: true, windowsHide: true } }
+}
 const platformName = platform => platform === 'darwin' ? 'mac' : platform === 'win32' ? 'windows' : 'web'
 export function tokenClaims(value) { try { const claims = JSON.parse(Buffer.from(value.split('.')[1], 'base64url')); return record(claims) ? claims : {} } catch { return {} } }
 const expiry = token => { const value = Number(tokenClaims(token).exp) * 1000; return Number.isSafeInteger(value) && value > 0 ? value : null }
@@ -102,6 +121,12 @@ export function createKimiWorkHostServices({ authPorts = {}, clock = () => Date.
       const row = rows.find(row => row.upstreamId === body.model)
       if (row?.extensions.fastAvailable) { body.model = row.extensions.fastOf ?? row.upstreamId; delete body.service_tier; headers['x-kimi-model-speed'] = 'fast' }
       else if (body.model.endsWith('-fast')) fail('KIMI_WORK_FAST_NOT_AVAILABLE')
+    }
+    if (body.model?.endsWith(XL_SUFFIX)) {
+      const rows = modelsCache.get(JSON.stringify(accountRef)) ?? await readCatalog(credential, accountRef, signal)
+      const row = rows.find(item => item.upstreamId === body.model)
+      if (!row?.extensions.xlContext) fail('KIMI_WORK_XL_NOT_AVAILABLE')
+      body.model = row.extensions.xlOf; headers['x-kimi-context-length'] = String(row.extensions.xlContext)
     }
     return { ...draft, headers, body: Buffer.from(JSON.stringify(body)) }
   }

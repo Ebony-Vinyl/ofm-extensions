@@ -6,32 +6,32 @@
   "source": {
     "repository": "https://github.com/magpie-community/plugins",
     "directory": "packages/v0/",
-    "version": "0.1.0",
-    "commit": "d065859462647722214164d5112279815d70d0c5",
-    "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "version": "0.1.4",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "archiveSha256": null,
     "treeSha256": {
-      "sourcesLock": "dccb0c5e7c335a8c87cb6afce98147cf5ac41a2eb4980c5b805d662edaa0f560",
-      "sourceByteAudit": "dccb0c5e7c335a8c87cb6afce98147cf5ac41a2eb4980c5b805d662edaa0f560",
-      "communitySourceLock": "dccb0c5e7c335a8c87cb6afce98147cf5ac41a2eb4980c5b805d662edaa0f560",
-      "sourceRevisionReviewBaselineAndCurrent": "eed2954562cd837ca400717f68b68a2ad73ca12dde01ee4f58672ab30d65a402",
-      "status": "CONFLICT_UNRESOLVED"
+      "sourcesLock": null,
+      "sourceByteAudit": null,
+      "communitySourceLock": null,
+      "sourceRevisionReviewBaselineAndCurrent": null,
+      "status": "NOT_RECHECKED_AT_545C080"
     },
     "files": [
-      {"path": "chat.mjs", "sha256": "1b905e871cebf373a95cfb18a92a8a4af93da7684dc8d2789761a79145fed2e5", "rawCommitBytesVerified": true},
-      {"path": "index.test.mjs", "sha256": "ad9abe35e3ad4bca4dc6008485e3d968c6e6e02bf4021246fa58f0399e91b7bd", "rawCommitBytesVerified": true},
-      {"path": "opencode.mjs", "sha256": "f297e9e3bd763b1a8df06f65340c4c1a8b4ecfc3d426b660836f78a32eeede61", "rawCommitBytesVerified": true},
-      {"path": "opencode2.mjs", "sha256": "062365696c3d64a6526f6514093a315ecb4d14be738ab779ffaf2394c4ead900", "rawCommitBytesVerified": true},
-      {"path": "package.json", "sha256": "e3d5027dbb52c7dd9b499db564169fc56b894ac2d17469b004c3ab63ac9893f0", "rawCommitBytesVerified": true},
-      {"path": "README.md", "sha256": "2b593d60282b21b97d89d82ebf25819e754ea9bad2b4590137cb85ef1b3bc786", "rawCommitBytesVerified": true}
+      {"path": "chat.mjs", "sha256": "f3f497b235fbb9b295d864d09b90731f8cc318c299fde0434b86204860c7017b", "rawCommitBytesVerified": true},
+      {"path": "index.test.mjs", "sha256": "36ed30623f521126fb48be7e165811bc32814dde71c7905bee670911ef6d9efa", "rawCommitBytesVerified": true},
+      {"path": "opencode.mjs", "sha256": "f84242bdd207ef80496c9685784a73923e3cbf8991a75efb8cbfa5e475156c89", "rawCommitBytesVerified": true},
+      {"path": "opencode2.mjs", "sha256": "5bb700f5668aacf71d2959fdfaa7198604cf4e55385c5e4eeb305b6ad923f9fd", "rawCommitBytesVerified": true},
+      {"path": "package.json", "sha256": "826697d7583b9bd60324f2672c72e8da7543b091e5be778daafae9a117bd079c", "rawCommitBytesVerified": true},
+      {"path": "README.md", "sha256": "ef5910b3b59f5ee5101936b4214bc38090f701af7373395469c676af92009de4", "rawCommitBytesVerified": true}
     ],
     "rootLicense": {
       "spdxDeclaration": "MIT",
-      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb",
-      "status": "EXACT_ROOT_LICENSE_BYTES_VERIFIED"
+      "sha256": "bebc3d1ec74f197b010ed6f6b6743dbae73fe4865d71bd0670b0a4e203056679",
+      "status": "ROOT_LICENSE_BYTES_READ_FROM_LOCAL_GIT_CHECKOUT"
     },
     "npmMetadata": {
       "url": "https://registry.npmjs.org/%40magpie-community%2Fopencode-v0-auth/latest",
-      "status": "HTTP_404",
+      "status": "NOT_RECHECKED_AT_545C080",
       "integrity": null,
       "tarball": null
     },
@@ -40,7 +40,8 @@
       "previousAuditPathStatus": "MISSING_AT_RECHECK",
       "newLocalArchivePath": ".verify/ofm-market-01/C001-source-review-20261128T052509859Z/source-commit.tar.gz",
       "newLocalArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
-      "retainedFileHashReview": ".verify/ofm-market-01/C001-source-review-20261128T052509859Z/file-hash-review.json"
+      "retainedFileHashReview": ".verify/ofm-market-01/C001-source-review-20261128T052509859Z/file-hash-review.json",
+      "note": "C13 read files directly from the clean local git checkout at 545c080 and did not create a new archive."
     }
   },
   "dependencies": {
@@ -57,7 +58,7 @@
     "outputModalities": ["text"],
     "clientTools": false,
     "images": false,
-    "usage": "unknown",
+    "usage": "GET /v1/user/billing (monthly and Gift credits; live NOT_RUN)",
     "checkIn": false,
     "generatedProjectResources": false,
     "modelLimits": "unknown",
@@ -65,12 +66,12 @@
     "realBehavior": "NOT_RUN"
   },
   "hostIntegration": {
-    "requiredRequest": "POST https://api.v0.dev/v1/chats with {privacy:'private', modelConfiguration:{modelId}, message}",
+    "requiredRequest": "POST https://api.v0.dev/v1/chats with {privacy:'private', modelConfiguration:{modelId}, message}; GET https://api.v0.dev/v1/user/billing for usage.read",
     "requiredCredentialBinding": "OFM private vault secret apiKey -> Authorization: Bearer <secret>; raw key never enters package worker or log",
     "responseContract": "v0-private-chat/1 (supported by candidate host transport wire decoder)",
-    "responseMapping": ["validate chat.id", "select final assistant message", "emit canonical text event", "emit finish with verified stop/length reason", "usage remains unknown"],
+    "responseMapping": ["validate chat.id", "select final assistant message", "emit canonical text event", "emit finish with verified stop/length reason", "chat responses keep usage unknown; host usage.read reads GET /v1/user/billing into monthly and Gift windows"],
     "currentStatus": "CANDIDATE_REGISTRATION_AVAILABLE; production registration and real behavior NOT_RUN",
-    "nonBehaviorEvidence": "packages/v0/tests/protocol.test.mjs validates pure request preparation and response normalization; it does not send an upstream request"
+    "nonBehaviorEvidence": "packages/v0/tests/protocol.test.mjs, host.test.mjs, contract.test.mjs and c13-magpie-parity.test.mjs validate pure request preparation, response normalization and billing mapping with fixture transports; they do not send an upstream request"
   },
   "migration": "No prior OFM v0 package/account schema is present in this candidate; no package-owned migration is required. Existing accounts from other hosts remain out of scope until a specific migration source is registered."
 }

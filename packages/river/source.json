@@ -6,14 +6,14 @@
   "implementation": "independent-ofm-native-protocol",
   "upstream": {
     "package": "@magpie-community/opencode-river-auth",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "license": "MIT",
     "repository": {
       "type": "git",
       "url": "https://github.com/magpie-community/plugins",
       "directory": "packages/river"
     },
-    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
     "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials",
     "integrity": null,
     "shasum": null,
