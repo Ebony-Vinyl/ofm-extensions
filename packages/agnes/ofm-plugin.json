@@ -3,9 +3,9 @@
   "providerApi": 3,
   "apiVersion": "3.0.0",
   "id": "agnes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Agnes",
-  "description": "Agnes API and browser sign-in, account catalog, chat and profile-aware quota.",
+  "description": "Agnes API and browser sign-in, account catalog, chat and profile-aware quota; plus the Agnes China site (agnes-cn) with an API key and billing usage.",
   "author": "OFM Extensions maintainers",
   "license": "MIT",
   "kind": "provider",
@@ -26,7 +26,9 @@
     "network": [
       "https://apihub.agnes-ai.com",
       "https://platform-backend.agnes-ai.com",
-      "https://platform.agnes-ai.com"
+      "https://platform.agnes-ai.com",
+      "https://api.agnes-ai.cn",
+      "https://platform.agnes-ai.cn"
     ],
     "secrets": [
       "apiKey",
@@ -122,8 +124,8 @@
           "private-provider-services"
         ],
         "evidence": {
-          "version": "0.1.1",
-          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/agnes; static protocol review; live NOT_RUN",
+          "version": "0.1.9",
+          "source": "MIT magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/agnes; static protocol review; live NOT_RUN",
           "verifiedAt": null,
           "evidenceRef": "source-review.json"
         },
@@ -131,6 +133,54 @@
           "liveBehavior": "NOT_RUN",
           "models": "account GET /v1/models; no static fallback",
           "usage": "Token Plan, Agent Plan, personal/enterprise balance"
+        }
+      },
+      {
+        "id": "agnes-cn",
+        "name": "Agnes China site",
+        "regions": [
+          "cn"
+        ],
+        "operationKinds": [
+          "chat"
+        ],
+        "authMethods": [
+          {
+            "id": "api-key",
+            "label": "Agnes China site API key",
+            "kind": "api-key",
+            "inputSchema": {
+              "type": "object",
+              "properties": {
+                "apiKey": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 65536
+                }
+              },
+              "required": [
+                "apiKey"
+              ],
+              "additionalProperties": false
+            },
+            "resumable": false
+          }
+        ],
+        "actions": [],
+        "models": [],
+        "requiredCapabilities": [
+          "private-provider-services"
+        ],
+        "evidence": {
+          "version": "0.1.9",
+          "source": "MIT magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/agnes; static protocol review; live NOT_RUN",
+          "verifiedAt": null,
+          "evidenceRef": "source-review.json"
+        },
+        "extensions": {
+          "liveBehavior": "NOT_RUN",
+          "models": "account GET /v1/models; no static fallback",
+          "usage": "New API billing subscription/usage; balance only when both answer"
         }
       }
     ]

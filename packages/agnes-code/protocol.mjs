@@ -1,12 +1,12 @@
 export const ID = "agnes-code"
 export const APP = "agnes_code"
-export const VERSION = "0.1.0"
+export const VERSION = "0.1.1"
 export const PROVIDER_IDS = ["agnes-code", "agnes-code-cn"]
 export const OPERATIONS = ["chat"]
 export const ORIGINS = {"agnes-code": "https://api-agnes-code.agnes-ai.com", "agnes-code-cn": "https://api-agnes-code.agnes-ai.cn"}
 export const BASE_PATH = "/v1"
-export const EVIDENCE = {"version": "0.3.1", "source": "@magpie-community/opencode-agnes-code-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}
-const DESCRIPTORS = [{"id": "agnes-code", "name": "Agnes Code", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "browser", "label": "Isolated browser loopback login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "desktop-session", "label": "Consent-based Windows session import", "kind": "manual", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "access-token", "label": "Paste access token", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.3.1", "source": "@magpie-community/opencode-agnes-code-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}, {"id": "agnes-code-cn", "name": "Agnes Code · China", "regions": ["cn"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "browser", "label": "Isolated browser loopback login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "desktop-session", "label": "Consent-based Windows session import", "kind": "manual", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "access-token", "label": "Paste access token", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.3.1", "source": "@magpie-community/opencode-agnes-code-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}]
+export const EVIDENCE = {"version": "0.3.5", "source": "@magpie-community/opencode-agnes-code-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}
+const DESCRIPTORS = [{"id": "agnes-code", "name": "Agnes Code", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "browser", "label": "Isolated browser loopback login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "desktop-session", "label": "Consent-based Windows session import", "kind": "manual", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "access-token", "label": "Paste access token", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.3.5", "source": "@magpie-community/opencode-agnes-code-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}, {"id": "agnes-code-cn", "name": "Agnes Code · China", "regions": ["cn"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "browser", "label": "Isolated browser loopback login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "desktop-session", "label": "Consent-based Windows session import", "kind": "manual", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}, {"id": "access-token", "label": "Paste access token", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"accessToken": {"type": "string"}}, "required": ["accessToken"], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [{"id": "checkin", "label": "Daily check-in", "kind": "checkin", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "outputSchema": {"type": "object"}, "idempotent": true, "reentrant": false, "sideEffects": ["Account-scoped upstream daily reward or balance observation. Human verification is never solved automatically."], "requiredCapabilities": []}], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.3.5", "source": "@magpie-community/opencode-agnes-code-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}]
 export function descriptorOf(id){const d=DESCRIPTORS.find(d=>d.id===id);if(!d)fail('PROVIDER_SCOPE');return copy(d)}
 export const copy = value => structuredClone(value)
 export function fail(code) { throw Object.assign(new Error(APP.toUpperCase() + '_' + code), { code: APP.toUpperCase() + '_' + code }) }
@@ -132,12 +132,47 @@ export function errorOf(error) {
   const code=known?error.code:APP.toUpperCase()+'_UPSTREAM_FAILED'
   return {code,message:code,stage:'request',retryable:status===429||status>=500,details:{status,...(status===401?{signIn:'expired'}:{}),...(status===403?{signIn:'kept'}:{})}}
 }
+// A refused reply's own words: JSON error fields first, else the body head.
+// Tokens never survive: a JWT or a Bearer value becomes "…". Capped at 200
+// characters so a card or a log line stays readable.
+const SAID_MAX = 200
+function saidWords(value) {
+  if (!plain(value)) return ""
+  const words = []
+  const add = (label, v) => {
+    if (typeof v === "number" && Number.isFinite(v)) v = String(v)
+    if (typeof v !== "string" || (label === "code" && v.trim() === "0")) return
+    v = v.replace(/\s+/g, " ").trim()
+    if (v && !words.some(w => w.endsWith(v))) words.push(label ? label + " " + v : v)
+  }
+  const err = value.error, errObj = plain(err) ? err : null
+  add("error", typeof err === "string" ? err : errObj?.message ?? errObj?.msg)
+  if (errObj) add("code", errObj.code ?? errObj.type)
+  add("", value.message ?? value.msg ?? value.error_description ?? value.error_msg)
+  add("code", value.code ?? value.error_code ?? value.status_code)
+  const br = plain(value.base_resp) ? value.base_resp : null
+  if (br) { add("", br.status_msg); add("code", br.status_code) }
+  const si = plain(value.statusInfo) ? value.statusInfo : null
+  if (si) { add("", si.message ?? si.msg); add("code", si.code) }
+  return words.join("; ")
+}
+export function replySaid(response) {
+  const body = response?.body !== undefined ? response.body : response?.data
+  let text = typeof body === "string" ? body : plain(body) ? saidWords(body) : ""
+  if (!text) return ""
+  let out = String(text)
+  if (/^\s*</.test(out)) out = out.replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]*>/g, " ")
+  out = out.replace(/\s+/g, " ").trim()
+  out = out.replace(/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]*/g, "…").replace(/\b(bearer)\s+[^\s"',;]+/gi, "$1 …")
+  if (!out) return ""
+  return out.length > SAID_MAX ? out.slice(0, SAID_MAX).trimEnd() + "…" : out
+}
 export function httpBody(response) {
   safe(response);if(!plain(response)&&!Array.isArray(response))fail('RESPONSE_INVALID')
   const wrapped=plain(response)&&Number.isInteger(response.status)&&(Object.hasOwn(response,'data')||Object.hasOwn(response,'body'))
-  if(wrapped&&(response.status<200||response.status>=300)){throw Object.assign(Error('UPSTREAM_REJECTED'),{status:response.status,code:APP.toUpperCase()+(response.status===401?'_SIGNED_OUT':response.status===403?'_ACCESS_DENIED':'_HTTP_FAILED')})}
+  if(wrapped&&(response.status<200||response.status>=300)){throw Object.assign(Error('UPSTREAM_REJECTED'),{status:response.status,said:replySaid(response),code:APP.toUpperCase()+(response.status===401?'_SIGNED_OUT':response.status===403?'_ACCESS_DENIED':'_HTTP_FAILED')})}
   const data=wrapped?(Object.hasOwn(response,'body')?response.body:response.data):response
-  safe(data);if(data?.error||data?.success===false||ID==='mclaw'&&data?.code!==undefined&&!['0','0000','000000','200'].includes(String(data.code))){const code=String(data.error?.code??data.code??'');throw Object.assign(Error('UPSTREAM_REJECTED'),{status:code==='01000002'?401:502,code:APP.toUpperCase()+(code==='01000002'?'_SIGNED_OUT':'_UPSTREAM_FAILED')})}
+  safe(data);if(data?.error||data?.success===false||ID==='mclaw'&&data?.code!==undefined&&!['0','0000','000000','200'].includes(String(data.code))){const code=String(data.error?.code??data.code??'');throw Object.assign(Error('UPSTREAM_REJECTED'),{status:code==='01000002'?401:502,said:replySaid({data}),code:APP.toUpperCase()+(code==='01000002'?'_SIGNED_OUT':'_UPSTREAM_FAILED')})}
   return data
 }
 export async function* frames(source,signal) {

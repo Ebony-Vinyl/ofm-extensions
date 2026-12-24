@@ -2,18 +2,18 @@
   "schemaVersion": 1,
   "packageId": "loomy",
   "taskId": "C028",
-  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
   "reference": {
     "package": "@magpie-community/opencode-loomy-auth",
-    "version": "0.1.12",
+    "version": "0.1.25",
     "license": "MIT",
     "repository": "https://github.com/magpie-community/plugins",
-    "revision": "d065859462647722214164d5112279815d70d0c5",
+    "revision": "545c080afdd20d38bc42181e1708f13b64064b82",
     "directory": "packages/loomy",
     "files": {
-      "index.mjs": "8d712a79a1dcd6dd368dc6bf63247d045c7bae099dc342458f7a3eaef19cffb4",
-      "package.json": "d8f9da83b3d91d5d6c5d7c28fcb877963c94e55e5caf6b9fc81494bffc4419b6",
-      "README.md": "a0e9be171e93739b8f6a23a042869f78450395314149efaa2a8a182679fcc59b"
+      "index.mjs": "c2dc5bcf6548d848bad9ee452824f76f184be49476c3314309ad82dcbca02be2",
+      "package.json": "c20ffda40808c64d4b14660a16566bfca34d8cdc38355f0b93774c73ee1d4428",
+      "README.md": "2b938439872acaf7232872b77ef941c36c191564c11dc441c61d1f1b288985d4"
     },
     "npmStatus": "404 on 2026-11-28; frozen repository source used"
   },

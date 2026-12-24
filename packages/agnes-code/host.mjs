@@ -1,9 +1,10 @@
 import {ID,APP,VERSION,PROVIDER_IDS,BASE_PATH,descriptorOf,endpoint,bearer,configuration,copy,exact,safe,plain,fail,aborted,wait,accountKey,scoped,credentialRefOf,prepareRequest,parseModels,parseUsage,httpBody,responseEvents,errorOf,uuid,boundedPrompt,tabbitRunBody,checkinResult,walletFromHtml,number} from './protocol.mjs'
-export function createAgnesCodeHostServices({providerId=ID,configuration:settings={},authPorts={},clock=Date.now,randomId=uuid}={}) {
+export function createAgnesCodeHostServices({providerId=ID,configuration:settings={},authPorts={},clock=Date.now,randomId=uuid,sleep=null}={}) {
   if(!PROVIDER_IDS.includes(providerId))fail('PROVIDER_SCOPE');settings=configuration(settings)
   let closed=false;const active=new Set(),rooms=new Map(),busy=new Set()
   function open(signal){if(closed)fail('CLOSED');aborted(signal)}
   async function pause(ms,signal){let timer;try{await wait(new Promise(resolve=>{timer=setTimeout(resolve,ms)}),signal)}finally{clearTimeout(timer)}}
+  const nap=(ms,signal)=>typeof sleep==='function'?wait(Promise.resolve(sleep(ms)),signal):pause(ms,signal)
   async function job(signal,operation){open(signal);const ac=new AbortController(),relay=()=>ac.abort();active.add(ac);signal?.addEventListener('abort',relay,{once:true});if(signal?.aborted)relay();try{return await operation(ac.signal)}finally{active.delete(ac);signal?.removeEventListener('abort',relay)}}
   function hostScope(input,context){open(context?.signal);scoped(input,context);if(context.packageId!==ID||context.providerId!==providerId||input.accountRef.providerId!==providerId||!/^[a-f0-9]{64}$/.test(context.artifactDigest??'')||!Number.isSafeInteger(context.expectedRevision)||context.expectedRevision<1||context.credentialRef?.revision!==context.expectedRevision)fail('HOST_SCOPE');credentialRefOf(input,context)}
   const binding=secret=>secret==='cookie'?[{target:'header',name:'cookie',secret:'cookie',prefix:''}]:secret==='basicTicket'?[{target:'header',name:'authorization',secret:'basicTicket',prefix:''}]:bearer(secret)
@@ -21,6 +22,37 @@ export function createAgnesCodeHostServices({providerId=ID,configuration:setting
   async function privateRead(context,operation){if(typeof authPorts.withCredential!=='function')fail('PRIVATE_CREDENTIAL_PORT_REQUIRED');return wait(authPorts.withCredential(context.accountRef,async value=>{open(context.signal);return operation(value.credential?.secrets??{})},{signal:context.signal,expectedRevision:context.expectedRevision,credentialRef:copy(context.credentialRef)}),context.signal)}
   async function browser(context,spec){if(typeof authPorts.authorizeBrowser!=='function')fail('BROWSER_PORT_REQUIRED');const value=await wait(authPorts.authorizeBrowser({packageId:ID,providerId,transactionId:context.transactionId,nonce:context.nonce,isolatedProfile:true,...spec,signal:context.signal}),context.signal);open(context.signal);safe(value);return value}
   function token(v){if(typeof v!=='string'||!v.trim()||v.length>65536||/[\u0000-\u001f\u007f]/.test(v))fail('AUTH_INPUT_INVALID');return v.trim()}
+  // Agnes Code desktop import can hold more than one record: 1.x sessions and
+  // 2.x account files (several accounts per machine). One bad record (expired,
+  // another site, an untrusted origin) must not hide a live account of this
+  // site; only when none survives does the reason get reported, untrusted
+  // first, then the other site, then expired.
+  const SITES={intl:"https://api-agnes-code.agnes-ai.com",cn:"https://api-agnes-code.agnes-ai.cn"}
+  const B64="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+  function decodeB64Url(text){const clean=String(text??"").replace(/=+$/,"");let bits=0,acc=0,out="";for(const ch of clean){const i=B64.indexOf(ch);if(i<0)return "";acc=(acc<<6)|i;bits+=6;if(bits>=8){bits-=8;out+=String.fromCharCode((acc>>bits)&0xff)}}return out}
+  function knownSite(value){if(typeof value!=="string"||!value)return null;try{const base=new URL(value).origin;if(base===SITES.intl||base===SITES.cn)return base}catch{}return null}
+  function jwtExpired(text,now){const parts=String(text??"").split(".");if(parts.length!==3)return false;const payload=decodeB64Url(parts[1]);if(!payload)return false;let value;try{value=JSON.parse(payload)}catch{return false}return typeof value?.exp==="number"&&Number.isFinite(value.exp)&&value.exp*1000<=now}
+  function desktopToken(result,expected){
+    const rows=Array.isArray(result)?result:Array.isArray(result?.accounts)?result.accounts:[result]
+    if(!rows.length)fail("AUTH_BROWSER_RESULT")
+    let sawUntrusted=false,sawOther=false,sawExpired=false
+    const now=clock()
+    for(const row of rows){
+      if(!plain(row))continue
+      const rawBase=typeof row.bffPublicBaseUrl==="string"?row.bffPublicBaseUrl:""
+      const site=rawBase?knownSite(rawBase):SITES.intl
+      if(rawBase&&!site){sawUntrusted=true;continue}
+      if(site!==expected){sawOther=true;continue}
+      const value=typeof row.accessToken==="string"?row.accessToken:typeof row.token==="string"?row.token:""
+      if(!value.trim())continue
+      if(row.expired===true||jwtExpired(value,now)){sawExpired=true;continue}
+      return token(value)
+    }
+    if(sawUntrusted)fail("AUTH_SESSION_UNTRUSTED")
+    if(sawOther)fail("AUTH_SITE_MISMATCH")
+    if(sawExpired)fail("AUTH_SESSION_EXPIRED")
+    fail("AUTH_BROWSER_RESULT")
+  }
   const adapter={
     async begin(raw){return job(raw?.signal,async signal=>{
       const context={...raw,signal};if(!localAuth(context))fail('AUTH_CONTEXT');const input=context.input??{};safe(input);let secrets
@@ -32,7 +64,7 @@ export function createAgnesCodeHostServices({providerId=ID,configuration:setting
           let data;for(const client of ['agnes-cli','agnes-code']){const body=await bootstrap(origin+'/api/v1/code/auth/exchange-code','POST',{code:token(r.code),redirect_uri:r.redirectUri,state:r.state,client_id:client},{secrets:{}},[],signal,{origin:base,'x-platform':'1'});if(['000000','0'].includes(String(body.code))&&body.data?.access_token){data=body.data;break}}
           if(!data)fail('AUTH_EXCHANGE_FAILED');secrets={accessToken:token(data.access_token)}
         }else if(context.method.id==='desktop-session'){
-          exact(input,[]);if(typeof authPorts.importDesktopSession!=='function')fail('DESKTOP_PORT_REQUIRED');const r=await wait(authPorts.importDesktopSession({packageId:ID,providerId,consentRequired:true,expectedOrigin:origin,signal}),signal);safe(r);if(r.bffPublicBaseUrl!==origin)fail('AUTH_SITE_MISMATCH');secrets={accessToken:token(r.accessToken)}
+          exact(input,[]);if(typeof authPorts.importDesktopSession!=='function')fail('DESKTOP_PORT_REQUIRED');const r=await wait(authPorts.importDesktopSession({packageId:ID,providerId,consentRequired:true,expectedOrigin:origin,signal}),signal);safe(r);secrets={accessToken:desktopToken(r,origin)}
         }else fail('AUTH_METHOD')
         await bootstrap(origin+'/v1/models','GET',undefined,{secrets},binding('accessToken'),signal)
       }else if(ID==='tabbit'){
@@ -76,8 +108,28 @@ export function createAgnesCodeHostServices({providerId=ID,configuration:setting
     })},
   }
   async function portal(context){if(typeof context.transport?.requestStream!=='function')fail('TRANSPORT_PORT_REQUIRED');const result=await wait(context.transport.requestStream({requestId:'portal',transport:'http',url:origin+'/auth/',method:'GET',headers:{accept:'text/html','user-agent':'ofm-bailucode/0.1.0'},credentialRef:copy(context.credentialRef)},{signal:context.signal,timeoutMs:20000,maxBytes:2097152}),context.signal);if(result.status!==200)throw Object.assign(Error('PORTAL_UNAVAILABLE'),{status:result.status});let text='';const decoder=new TextDecoder('utf-8',{fatal:true}),iterator=result.body?.[Symbol.asyncIterator]?.()??result.body?.[Symbol.iterator]?.();if(!iterator)fail('PORTAL_INVALID');try{for(;;){const step=await wait(iterator.next(),context.signal);if(step.done)break;const chunk=step.value;text+=typeof chunk==='string'?chunk:decoder.decode(chunk,{stream:true});if(text.length>2097152)fail('PORTAL_INVALID')}text+=decoder.decode();return walletFromHtml(text)}finally{try{Promise.resolve(iterator.return?.()).catch(()=>{})}catch{}}}
+  // The daily grant is credited server-side; poll the balance a bounded number
+  // of times and stop as soon as it moves (three tries, 800ms apart at most).
+  // A read that fails keeps its status and words; only a 401 is a dead sign-in.
+  async function agnesCheckin(c,signal){
+    const balance=()=>methods["usage.read"]({accountRef:c.accountRef},c)
+    const remaining=usage=>usage.windows.find(w=>w.id==="credits")?.remaining
+    const failed=error=>{if(error?.status===401)throw error;const said=typeof error?.said==="string"?error.said:"";return {outcome:"failed",message:`积分余额读取失败（HTTP ${error?.status??"未知"}${said?`：${said}`:""}）`}}
+    let before
+    try{before=await balance()}catch(error){return failed(error)}
+    try{await methods["models.list"]({accountRef:c.accountRef},c)}catch(error){if(error?.status===401)throw error}
+    let after=before
+    for(let attempt=0;attempt<3;attempt+=1){
+      await nap(800,signal)
+      try{after=await balance()}catch(error){return failed(error)}
+      const moved=remaining(after),start=remaining(before)
+      if(moved!==undefined&&start!==undefined&&moved>start)break
+    }
+    const a=remaining(after),b=remaining(before)
+    return a!==undefined&&b!==undefined&&a>b?{outcome:"claimed",credit:a-b}:{outcome:"inactive"}
+  }
   async function checkin(input,context){exact(input,['requestId','accountRef','actionId','input','idempotencyKey'],['requestId','accountRef','actionId','input','idempotencyKey']);exact(input.input,[]);hostScope(input,context);if(input.actionId!=='checkin'||!localIdValue(input.requestId)||!localIdValue(input.idempotencyKey)||ID==='mclaw')fail('ACTION_INVALID');return job(context.signal,async signal=>{const c={...context,signal};let result
-    if(ID==='agnes-code'){const before=await methods['usage.read']({accountRef:c.accountRef},c);await methods['models.list']({accountRef:c.accountRef},c);await pause(2500,signal);const after=await methods['usage.read']({accountRef:c.accountRef},c);const a=after.windows.find(w=>w.id==='credits')?.remaining,b=before.windows.find(w=>w.id==='credits')?.remaining;result=a!==undefined&&b!==undefined&&a>b?{outcome:'claimed',credit:a-b}:{outcome:'inactive'}}
+    if(ID==='agnes-code')result=await agnesCheckin(c,signal)
     else if(ID==='tabbit')result=await privateRead(c,async s=>{const status=await tabbitCall(c,s,'/api/commerce/activity/v1/sign-in/status?scene_codes=desktop_pet');const pre=checkinResult(status);if(pre.outcome!=='failed')return pre;return checkinResult(status,await tabbitCall(c,s,'/api/commerce/activity/v1/sign-in','POST',{request_no:input.idempotencyKey,scene_codes:['desktop_pet']}))})
     else result=await privateRead(c,async s=>{if(!s.portalCookie)return {outcome:'ineligible'};const wallet=await portal(c);if(!Array.isArray(wallet.claims)||!wallet.claims.length)return {outcome:'failed'};const pending=wallet.claims.filter(v=>!v.claimed&&['checkin','anthropic','openclaw'].includes(v.id));if(!pending.length)return {outcome:'done'};if(typeof authPorts.captchaTicket!=='function')return {outcome:'captcha'};const ticket=await wait(authPorts.captchaTicket({accountRef:copy(c.accountRef),signal}),signal);if(!ticket)return {outcome:'captcha'};const outcomes=[];for(const claim of pending){const action={checkin:'claim_daily_checkin',anthropic:'claim_anthropic_promo',openclaw:'claim_openclaw_promo'}[claim.id];const r=await request(c,origin+(claim.id==='checkin'?'/api/auth':'/api/api_keys'),'POST',{action,captcha_ticket:token(ticket)},'portalCookie');if(!r.success&&!r.already_claimed)return {outcome:'failed',completed:outcomes};outcomes.push(claim.id)}return {outcome:'claimed',completed:outcomes}})
     return {requestId:input.requestId,accountRef:copy(input.accountRef),actionId:'checkin',input:{},idempotencyKey:input.idempotencyKey,state:result.outcome==='failed'?'failed':'succeeded',result,...(result.outcome==='failed'?{error:{code:APP.toUpperCase()+'_CHECKIN_FAILED',message:'CHECKIN_FAILED',stage:'checkin',retryable:true}}:{})}

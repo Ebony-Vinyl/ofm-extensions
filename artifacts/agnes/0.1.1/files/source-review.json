@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C003",
+  "packageId": "agnes",
+  "sourcePackage": "@magpie-community/opencode-agnes-auth",
+  "source": {
+    "type": "git-directory",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "d065859462647722214164d5112279815d70d0c5",
+    "directory": "packages/agnes/",
+    "version": "0.1.1",
+    "sourceTreeSha256": "5ed68ded94da4fe077d3f3116ebfdf6b51a69a414e5bbad2a890255a478697c4",
+    "archiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3"
+  },
+  "reviewedFiles": [
+    {
+      "path": "index.mjs",
+      "size": 27259,
+      "sha256": "ebfb4a28863143497d0ec4812cc32026a5292dbb0f80c3e11d521715c55d4b22",
+      "gitBlobSha1": "87a55ef85958000f8b356ed87b33bb1a815538c6"
+    },
+    {
+      "path": "index.test.mjs",
+      "size": 25319,
+      "sha256": "83cceb8b54f0cdcaf070bc1c30db57918261049f2724d924f2df7f7e0bb79792",
+      "gitBlobSha1": "e4ff7feb70a696dc0f57335d95ad8f62d4d511c7"
+    },
+    {
+      "path": "LICENSE",
+      "size": 1086,
+      "sha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb",
+      "gitBlobSha1": "e6bc674fe754064cf69682d9960d7e98d0354038"
+    },
+    {
+      "path": "opencode.mjs",
+      "size": 293,
+      "sha256": "b22a18d68175915de43380fe49b28e91b34398cd7b84705cd13bc2cff649d697",
+      "gitBlobSha1": "5ec056e007ad600972043e863ae7e69c29fd9f91"
+    },
+    {
+      "path": "opencode2.mjs",
+      "size": 25482,
+      "sha256": "062365696c3d64a6526f6514093a315ecb4d14be738ab779ffaf2394c4ead900",
+      "gitBlobSha1": "b9393085ebfbd12b8da9c9422ca196308f7c56e5"
+    },
+    {
+      "path": "package.json",
+      "size": 808,
+      "sha256": "aaab565e693b09f967ab0a19837cd0dd274098ddb8718b74f4303a649e8fce71",
+      "gitBlobSha1": "d96d6e2ea65b8c92cfb510cdd3dbb8a0d5f1d9c9"
+    },
+    {
+      "path": "README.md",
+      "size": 5527,
+      "sha256": "e7a2dca499c40c4763158b442dc96fa03c4081dbbb909992649b89b4a1ca51b8",
+      "gitBlobSha1": "2191e8a895eac28138414834be24e46723aed062"
+    }
+  ],
+  "relationship": "Independent OFM adapter from pinned MIT protocol reference; no Magpie internal runtime or old bridge",
+  "liveBehavior": "NOT_RUN",
+  "missingIntegration": [
+    "production factory table",
+    "private bootstrapJson port",
+    "isolated authorizeBrowser port",
+    "withCredential delegation; services must wrap host object"
+  ]
+}

@@ -1,0 +1,7 @@
+Agnes OFM provider
+Protocol reference: @magpie-community/opencode-agnes-auth 0.1.1, MIT.
+Repository: https://github.com/magpie-community/plugins
+Commit: d065859462647722214164d5112279815d70d0c5, packages/agnes/.
+Original MIT notice is retained in LICENSE. OFM implementation is independent.
+No dependency on Magpie internal business code, account database or loopback bridge.
+Tests use synthetic responses only; no real-account validation has been performed.

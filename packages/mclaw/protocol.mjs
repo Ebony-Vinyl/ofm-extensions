@@ -1,12 +1,19 @@
 export const ID = "mclaw"
 export const APP = "mclaw"
-export const VERSION = "0.1.0"
+export const VERSION = "0.1.1"
 export const PROVIDER_IDS = ["mclaw"]
 export const OPERATIONS = ["chat"]
 export const ORIGINS = {"mclaw": "https://ai.yun.139.com"}
 export const BASE_PATH = "/api/llm/102001/v1"
-export const EVIDENCE = {"version": "0.5.5", "source": "@magpie-community/opencode-mclaw-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}
-const DESCRIPTORS = [{"id": "mclaw", "name": "MClaw", "regions": ["cn"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "browser", "label": "Isolated Mobile Cloud browser login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.5.5", "source": "@magpie-community/opencode-mclaw-auth at d065859462647722214164d5112279815d70d0c5; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}]
+export const EVIDENCE = {"version": "0.5.20", "source": "@magpie-community/opencode-mclaw-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}
+// Per-model context windows published for MClaw's own catalogue (mclaw 0.5.7).
+// A model the table does not name keeps null; an explicit upstream value wins.
+const MCLAW_LIMITS = {"blian_qwen38_flash":[983616,32000],"blian_qwen38_max":[983616,32000],"huoshan_glm_5_3":[1000000,32000],"moma_glm_5_2":[1000000,32000],"blian_qwen37_plus":[983616,32000],"blian_qwen36_plus":[983616,32000],"blian_qwen35_plus":[983616,32000],"blian_deepseek_v4_pro":[1000000,32000],"vlm_huoshan_2_0_lite_thinking_vision":[262144,32000],"vlm_huoshan_2_0_mini_thinking_vision":[262144,32000],"huoshan_deepseek_v4_1_flash":[1048568,32000]}
+// MClaw can answer an exhausted account with HTTP 200 SSE carrying tokenStatus
+// "over" and an ordinary choices chunk; that is a quota refusal, not an answer.
+const TOKEN_STATUS_EXHAUSTED = /^(?:over|exhausted|exhaust|used_?up|insufficient|no_?quota)$/i
+const QUOTA_EXHAUSTED = /quota[_\s.-]*(?:exceed|exhaust|insufficient|used\s*up)|insufficient[_\s.-]*(?:quota|balance|credit|token)|(?:credit|balance|token)[_\s.已-]*(?:exhaust|insufficient|used\s*up|耗尽|用尽|用完|不足)|额度(?:已)?(?:用尽|耗尽|用完|不足)|积分(?:已)?(?:用尽|耗尽|用完|不足)/i
+const DESCRIPTORS = [{"id": "mclaw", "name": "MClaw", "regions": ["cn"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "browser", "label": "Isolated Mobile Cloud browser login", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false}, "resumable": false, "expiresInMs": 300000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": ["sse", "tools"], "evidence": {"version": "0.5.20", "source": "@magpie-community/opencode-mclaw-auth at 545c080afdd20d38bc42181e1708f13b64064b82; offline static review only", "verifiedAt": null}, "extensions": {"realUpstream": "NOT_RUN", "production": "NOT_CONNECTED"}}]
 export function descriptorOf(id){const d=DESCRIPTORS.find(d=>d.id===id);if(!d)fail('PROVIDER_SCOPE');return copy(d)}
 export const copy = value => structuredClone(value)
 export function fail(code) { throw Object.assign(new Error(APP.toUpperCase() + '_' + code), { code: APP.toUpperCase() + '_' + code }) }
@@ -79,14 +86,15 @@ export function parseModels(payload,accountRef,settings={}) {
   let rows
   if(ID==='tabbit')rows=payload.models
   else if(ID==='mclaw'){
-    const agents=payload.agents?.data?.agentList??[];const agent=agents.find(a=>a.agentType==='mclaw');const rates=payload.rates?.data?.modelList??[]
+    const agents=payload.agents?.data?.agentList??[];const agent=agents.find(a=>a.agentType==='mclaw')??agents.find(a=>/claw/i.test(`${a?.agentType??''}${a?.applicationName??''}`))??agents.find(a=>a?.agentId&&a.agentType==='lingxi')??agents.find(a=>a?.agentId&&/灵犀|快速对话/.test(a.applicationName??''));const rates=payload.rates?.data?.modelList??[]
     const source=agent?.modelList?.length?agent.modelList:rates
     rows=source.map(m=>({...m,...rates.find(r=>r.modelCode===m.modelCode),id:m.modelCode}))
   }else rows=Array.isArray(payload)?payload:payload.data??payload.models
   if(!Array.isArray(rows))fail('CATALOG_INVALID')
   const seen=new Set(),out=[]
   for(const row of rows){const m=typeof row==='string'?{id:row}:row;const id=ID==='tabbit'?m.display_name:m.id;if(typeof id!=='string'||!id.trim()||id.length>256||['__proto__','prototype','constructor'].includes(id))fail('CATALOG_INVALID');if(seen.has(id)||m.hidden||ID==='tabbit'&&settings.freeOnly&&!['free_unlimited','free_metered'].includes(m.model_access_type))continue;seen.add(id)
-    out.push({id,name:typeof m.name==='string'?m.name.slice(0,200):m.modelName??id,providerId:accountRef.providerId,accountRef:copy(accountRef),upstreamId:id,wire:ID==='tabbit'?'tabbit-room/1':'openai-chat',operationKinds:copy(OPERATIONS),contextWindow:capacity(m.max_input_tokens??m.context_window??m.context_length??m.context),maxOutput:capacity(m.max_output_tokens??m.max_completion_tokens??m.max_tokens),inputModalities:ID==='tabbit'?['text']:m.vision===true?['text','image']:['text'],outputModalities:['text'],tools:ID!=='tabbit',pricing:null,source:copy(EVIDENCE),extensions:{reasoning:m.thinking_toggle===true||m.support_thinking===true,creditMultiplier:number(m.tokenRatio??m.display_multiplier),...(ID==='tabbit'?{access:m.model_access_type??null,serverTools:m.supports_tools===true}:{}),limits:'unknown-unless-explicit-upstream-fields'}})
+    const known=ID==='mclaw'?MCLAW_LIMITS[id]:null
+    out.push({id,name:typeof m.name==='string'?m.name.slice(0,200):m.modelName??id,providerId:accountRef.providerId,accountRef:copy(accountRef),upstreamId:id,wire:ID==='tabbit'?'tabbit-room/1':'openai-chat',operationKinds:copy(OPERATIONS),contextWindow:capacity(m.max_input_tokens??m.context_window??m.context_length??m.context)??(known?known[0]:null),maxOutput:capacity(m.max_output_tokens??m.max_completion_tokens??m.max_tokens)??(known?known[1]:null),inputModalities:ID==='tabbit'?['text']:m.vision===true?['text','image']:['text'],outputModalities:['text'],tools:ID!=='tabbit',pricing:null,source:copy(EVIDENCE),extensions:{reasoning:m.thinking_toggle===true||m.support_thinking===true,creditMultiplier:number(m.tokenRatio??m.display_multiplier),...(ID==='tabbit'?{access:m.model_access_type??null,serverTools:m.supports_tools===true}:{}),limits:'unknown-unless-explicit-upstream-fields'}})
   }
   if(!out.length&&!settings.freeOnly)fail('CATALOG_EMPTY');return out
 }
@@ -137,7 +145,7 @@ export function httpBody(response) {
   const wrapped=plain(response)&&Number.isInteger(response.status)&&(Object.hasOwn(response,'data')||Object.hasOwn(response,'body'))
   if(wrapped&&(response.status<200||response.status>=300)){throw Object.assign(Error('UPSTREAM_REJECTED'),{status:response.status,code:APP.toUpperCase()+(response.status===401?'_SIGNED_OUT':response.status===403?'_ACCESS_DENIED':'_HTTP_FAILED')})}
   const data=wrapped?(Object.hasOwn(response,'body')?response.body:response.data):response
-  safe(data);if(data?.error||data?.success===false||ID==='mclaw'&&data?.code!==undefined&&!['0','0000','000000','200'].includes(String(data.code))){const code=String(data.error?.code??data.code??'');throw Object.assign(Error('UPSTREAM_REJECTED'),{status:code==='01000002'?401:502,code:APP.toUpperCase()+(code==='01000002'?'_SIGNED_OUT':'_UPSTREAM_FAILED')})}
+  safe(data);if(data?.error||data?.success===false||ID==='mclaw'&&data?.code!==undefined&&!['0','0000','000000','200'].includes(String(data.code))){const code=String(data.error?.code??data.code??'');const quota=ID==='mclaw'&&QUOTA_EXHAUSTED.test(String(data.error?.message??data.message??data.msg??''));throw Object.assign(Error('UPSTREAM_REJECTED'),{status:code==='01000002'?401:502,code:APP.toUpperCase()+(quota?'_QUOTA_EXHAUSTED':code==='01000002'?'_SIGNED_OUT':'_UPSTREAM_FAILED')})}
   return data
 }
 export async function* frames(source,signal) {
@@ -165,6 +173,7 @@ export async function* responseEvents(source,{requestId,accountRef,kind='chat',s
     const v=frame.data,e=frame.event
     if(e==='done'){if(done)fail('DUPLICATE_FINISH');done=true;if(!terminal)terminal='stop';continue}
     if(done)fail('AFTER_FINISH');safe(v)
+    if(ID==='mclaw'&&v&&typeof v==='object'){const tokenStatus=v.tokenStatus??v.token_status;if(typeof tokenStatus==='string'&&TOKEN_STATUS_EXHAUSTED.test(tokenStatus.trim()))throw Object.assign(Error('QUOTA_EXHAUSTED'),{status:502,code:APP.toUpperCase()+'_QUOTA_EXHAUSTED'})}
     if(v?.error||v?.type==='error'||e==='run_failed'||v?.type==='response.failed'||v?.type==='response.incomplete')throw Object.assign(Error('UPSTREAM_FAILED'),{status:String(v?.error?.code)==='01000002'?401:502,code:APP.toUpperCase()+'_UPSTREAM_FAILED'})
     const emit=(type,payload)=>({requestId,sequence:sequence++,type,payload})
     if(ID==='tabbit'){

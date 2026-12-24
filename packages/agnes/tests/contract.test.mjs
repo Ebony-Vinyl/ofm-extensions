@@ -9,7 +9,7 @@ import { PACKAGE_ID, VERSION, prepareChat } from '../protocol.mjs'
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'agnes', providerId: 'agnes', accountId: 'fixture' }
 const credentialRef = { id: 'fixture-credential', revision: 1 }
-const identity = { contract: 'ofm-native-mechanism/1', packageId: 'agnes', version: '0.1.0' }
+const identity = { contract: 'ofm-native-mechanism/1', packageId: 'agnes', version: '0.1.1' }
 const context = () => ({ packageId: 'agnes', artifactDigest: 'a'.repeat(64), accountRef, credentialRef, expectedRevision: 1, signal: new AbortController().signal })
 const request = (input = {}) => ({ requestId: 'fixture-chat', kind: 'chat', modelId: 'agnes/live-model', accountRef, input: { messages: [{ role: 'user', content: 'hello' }], ...input }, extensions: { ofmCredentialRef: credentialRef } })
 const auth = id => ({ method: { id }, transactionId: 'fixture-auth', nonce: 'fixture-nonce-123456', input: id === 'api-key' ? { apiKey: 'fixture-key' } : {}, signal: new AbortController().signal })
@@ -17,7 +17,7 @@ const binding = [{ target: 'header', name: 'authorization', secret: 'apiKey', pr
 
 test('Agnes manifest satisfies ManifestV3 and the fixed package identity', () => {
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['agnes', '0.1.0', 'provider'])
+  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['agnes', '0.1.1', 'provider'])
   assert.deepEqual([PACKAGE_ID, VERSION], [manifest.id, manifest.version])
 })
 
@@ -34,10 +34,14 @@ test('Agnes describe and host descriptor match the manifest including the dynami
   const result = plugin.providers.agnes.describe()
   assert.doesNotThrow(() => assertContract('DescribeResult', result))
   assert.deepEqual([result.packageId, result.version], [manifest.id, manifest.version])
-  assert.deepEqual(result.providers, manifest.contributes.providers)
-  assert.deepEqual(result.contributes.providers, manifest.contributes.providers)
+  assert.deepEqual(result.providers, [manifest.contributes.providers[0]])
+  assert.deepEqual(result.contributes.providers, [manifest.contributes.providers[0]])
   assert.deepEqual(host.providerDescriptor, manifest.contributes.providers[0])
   assert.deepEqual(result.providers[0].models, [])
+  const cn = plugin.providers['agnes-cn'].describe()
+  assert.doesNotThrow(() => assertContract('DescribeResult', cn))
+  assert.deepEqual(cn.providers, [manifest.contributes.providers[1]])
+  assert.equal(cn.providers[0].id, 'agnes-cn')
 })
 
 for (const stream of [false, true]) {

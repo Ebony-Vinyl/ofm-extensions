@@ -1,10 +1,10 @@
 // Independently authored OFM protocol primitives; all I/O belongs to host ports.
 export const PACKAGE_ID = 'catpaw'
 export const PROVIDER_ID = 'catpaw'
-export const VERSION = '0.1.0'
-export const SOURCE_VERSION = '0.2.6'
+export const VERSION = '0.1.1'
+export const SOURCE_VERSION = '0.2.15'
 export const FLAVOR = 'catpaw'
-export const descriptor = {"id": "catpaw", "name": "妙手 CatPaw", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "token", "label": "token sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}, {"id": "web", "label": "web sign-in", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}, {"id": "desktop", "label": "desktop sign-in", "kind": "manual", "inputSchema": {"type": "object", "properties": {"selection": {"type": "string"}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.2.6", "source": "@magpie-community/opencode-catpaw-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-catpaw-host/1", "realUpstream": "NOT_RUN"}}
+export const descriptor = {"id": "catpaw", "name": "妙手 CatPaw", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "token", "label": "token sign-in", "kind": "api-key", "inputSchema": {"type": "object", "properties": {"token": {"type": "string", "minLength": 1}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}, {"id": "web", "label": "web sign-in", "kind": "browser", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}, {"id": "desktop", "label": "desktop sign-in", "kind": "manual", "inputSchema": {"type": "object", "properties": {"selection": {"type": "string"}}, "additionalProperties": false}, "resumable": false, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.2.15", "source": "@magpie-community/opencode-catpaw-auth local source review at 545c080afdd20d38bc42181e1708f13b64064b82", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-catpaw-host/1", "realUpstream": "NOT_RUN"}}
 
 export function fail(code, details) {
   const error = new Error(`${PACKAGE_ID.toUpperCase().replace(/-/g, '_')}_${code}`)
@@ -284,7 +284,8 @@ export function conversationPlans(request, context = {}) {
 export function prepareRequest(request,context={}) { return conversationPlans(request,context).round }
 export function decodePayload(frame,state,request) {
  const parts=[],message=frame.message
- if (!message || !Array.isArray(message.content)) return {parts}
+ const usage=usageFromFrame(frame,request.accountRef)
+ if (!message || !Array.isArray(message.content)) { if(usage)parts.push({type:'usage',usage}); return {parts} }
  for (const part of message.content) {
   if (part.type==='tool_use') { state.toolUses.set(String(part.toolCallId ?? part.toolName),{id:String(part.toolCallId ?? 'call-'+state.toolUses.size),name:part.toolName,arguments:part.toolParams}); continue }
   if (part.type!=='text') continue
@@ -302,7 +303,25 @@ export function decodePayload(frame,state,request) {
   if (reasoning.length>state.reasoning.length) parts.push({type:'reasoning',payload:{text:reasoning.slice(state.reasoning.length)}})
   state.text=current;state.reasoning=reasoning
  }
+ if (usage) parts.push({type:'usage',usage})
  return {parts}
+}
+
+// A turn's last frame (message.finished) carries contextInfo.usage: prompt,
+// completion, cache reads and writes (snake_case or camelCase). Upstream's
+// prompt_tokens excludes the cache counts while OpenAI's includes them, so
+// both are folded back into input. No usage upstream means no usage block.
+function usageFromFrame(frame,accountRef){
+ const u=frame?.contextInfo?.usage ?? frame?.contextInfo
+ if(!record(u))return null
+ const pick=(...keys)=>{const values=keys.map(k=>u[k]).filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>=0).map(v=>Math.floor(v));return values.find(v=>v>0)??0}
+ const prompt=pick('prompt_tokens','promptTokens'),completion=pick('completion_tokens','completionTokens'),cached=pick('cache_read_tokens','cacheReadTokens'),wrote=pick('cache_write_tokens','cacheWriteTokens'),total=pick('total_tokens','totalTokens')
+ if(!prompt&&!completion&&!cached&&!wrote&&!total)return null
+ const input=prompt+cached+wrote
+ const usage=unknownUsage(accountRef)
+ usage.state='known'
+ usage.extensions={tokenCounts:{input,output:completion,total:total||input+completion,cached,cacheWrite:wrote}}
+ return usage
 }
 
 function looseJson(value){
@@ -316,31 +335,97 @@ function looseJson(value){
  }
  try{return JSON.parse(out)}catch{return null}
 }
+// A call's arguments as an object. A plain string goes into the tool's one
+// property when it has just one (Codex's apply_patch takes {input: string}),
+// else {value}. A call naming its tool exactly goes to the agent even
+// missing a required argument; a name that only drifted by prefix must carry
+// them, and a call found among prose must too.
+function buildCall(item,declarations,choice,strict){
+ const raw=String(item.name ?? item.tool ?? item.function?.name ?? '').toLowerCase()
+ let candidates=declarations.filter(tool=>tool.name.toLowerCase()===raw)
+ const exact=candidates.length>0
+ if(!candidates.length)candidates=declarations.filter(tool=>raw && (tool.name.toLowerCase().startsWith(raw)||raw.startsWith(tool.name.toLowerCase()))).sort((a,b)=>b.name.length-a.name.length)
+ if(!candidates.length || candidates.length>1 && candidates[0].name.length===candidates[1].name.length)return null
+ const declared=candidates[0]
+ if(choice.mode==='named' && declared.name!==choice.name)return null
+ let args=item.arguments ?? item.input ?? item.parameters ?? item.function?.arguments ?? {}
+ if(typeof args==='string'){
+  const parsedArgs=looseJson(args)
+  if(record(parsedArgs))args=parsedArgs
+  else{const schema=declared.schema??{},props=record(schema.properties)?Object.keys(schema.properties):[],required=Array.isArray(schema.required)?schema.required:[];const only=required.length===1?required[0]:props.length===1?props[0]:null;args=only?{[only]:args}:{value:args}}
+ }
+ if(!record(args))return null
+ safe(args)
+ if((strict||!exact)&&(declared.schema.required ?? []).some(key=>args[key]===undefined))return null
+ return {type:'tool-call',payload:{id:typeof item.id==='string'&&item.id?item.id:'call-'+Math.random().toString(36).slice(2,10),type:'function',function:{name:declared.name,arguments:JSON.stringify(args)}}}
+}
+function callsOfPayload(parsed,declarations,choice,strict){
+ if(!parsed||typeof parsed!=='object')return []
+ let items=Array.isArray(parsed)?parsed:parsed.tool_calls ?? parsed.tool_uses ?? []
+ if(!items.length && !Array.isArray(parsed)){
+  const bare=parsed.function?.name?{name:parsed.function.name,arguments:parsed.function.arguments}:parsed
+  if((bare.name||bare.tool) && (bare.arguments!==undefined || bare.function?.arguments!==undefined))items=[bare]
+ }
+ const out=[]
+ for(const item of items){if(!record(item))continue;const call=buildCall(item,declarations,choice,strict);if(call)out.push(call)}
+ return out
+}
+function objectEnd(text,from){
+ let depth=0,inString=false
+ for(let i=from;i<text.length;i++){const ch=text[i]
+  if(inString){if(ch==='\\')i++;else if(ch==='"')inString=false;continue}
+  if(ch==='"')inString=true
+  else if(ch==='{'||ch==='[')depth++
+  else if(ch==='}'||ch===']'){depth--;if(depth===0)return i}
+ }
+ return -1
+}
+function payloadAt(text,ls){
+ let j=ls;while(text[j]===' '||text[j]==='\t')j++
+ const nl=text.indexOf('\n',j),lineEnd=nl===-1?text.length:nl,line=text.slice(j,lineEnd)
+ if(line.startsWith('```')){
+  if(nl===-1)return {start:ls,open:true}
+  if(!/^(json)?\s*$/i.test(line.slice(3)))return null
+  const close=text.indexOf('```',lineEnd+1);if(close===-1)return {start:ls,open:true}
+  const after=text.indexOf('\n',close+3),end=after===-1?text.length:after
+  if(text.slice(close+3,end).trim()!=='')return null
+  return {start:ls,end,body:text.slice(lineEnd+1,close)}
+ }
+ if(line.startsWith('{')){
+  const close=objectEnd(text,j);if(close===-1)return {start:ls,open:true}
+  const after=text.indexOf('\n',close+1),end=after===-1?text.length:after
+  if(text.slice(close+1,end).trim()!=='')return null
+  return {start:ls,end,body:text.slice(j,close+1)}
+ }
+ return null
+}
+// A call that stands on lines of its own after or among prose is a call:
+// models asked for JSON alone still say what they are about to do first.
+function callsAmongProse(raw,declarations,choice){
+ const src=raw+'\n',found=[],kept=[];let at=0,ls=0
+ while(ls<=src.length){const nl=src.indexOf('\n',ls),next=nl===-1?-1:nl+1
+  if(ls>=at && ls<raw.length){const seg=payloadAt(src,ls)
+   if(seg&&!seg.open){const got=callsOfPayload(looseJson(seg.body.trim()),declarations,choice,true)
+    if(got.length){found.push(...got);kept.push(raw.slice(at,seg.start));at=seg.end}}}
+  if(next===-1)break;ls=next}
+ if(!found.length)return {calls:[],prose:raw}
+ kept.push(raw.slice(at))
+ return {calls:found,prose:kept.join('').replace(/\n{3,}/g,'\n\n').trim()}
+}
 export function finalizePayload(state,request){
  const tools=request.input.tools ?? [],choice=toolMode(request.input.tool_choice)
  if(!tools.length || choice.mode==='none')return state.heldCredit && state.text?[{type:'text',payload:{text:state.text}}]:[]
  const declarations=tools.map(tool=>({name:tool.function?.name ?? tool.name,schema:tool.function?.parameters ?? tool.input_schema ?? tool.parameters ?? {}})).filter(tool=>typeof tool.name==='string')
- let items=[...state.toolUses.values()]
- if(!items.length){
-  const raw=state.text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i,'$1'),parsed=looseJson(raw)
-  if(parsed){items=Array.isArray(parsed)?parsed:parsed.tool_calls ?? parsed.tool_uses ?? ((parsed.name || parsed.tool || parsed.function?.name) && (parsed.arguments!==undefined || parsed.function?.arguments!==undefined)?[parsed]:[])}
+ const native=[...state.toolUses.values()]
+ let out=[]
+ for(const item of native){const call=buildCall(item,declarations,choice,false);if(call)out.push(call)}
+ let prose=''
+ if(!out.length){
+  const raw=state.text,whole=raw.trim(),fenced=whole.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)
+  out=callsOfPayload(looseJson(fenced?fenced[1].trim():whole),declarations,choice,false)
+  if(!out.length){const found=callsAmongProse(raw,declarations,choice);out=found.calls;prose=found.prose}
  }
- const out=[]
- for(const item of items){
-  const raw=String(item.name ?? item.tool ?? item.function?.name ?? '').toLowerCase()
-  let candidates=declarations.filter(tool=>tool.name.toLowerCase()===raw)
-  if(!candidates.length)candidates=declarations.filter(tool=>raw && (tool.name.toLowerCase().startsWith(raw)||raw.startsWith(tool.name.toLowerCase()))).sort((a,b)=>b.name.length-a.name.length)
-  if(!candidates.length || candidates.length>1 && candidates[0].name.length===candidates[1].name.length)continue
-  const declared=candidates[0]
-  if(choice.mode==='named' && declared.name!==choice.name)continue
-  let args=item.arguments ?? item.input ?? item.parameters ?? item.function?.arguments ?? {}
-  if(typeof args==='string')args=looseJson(args)
-  if(!record(args))continue
-  safe(args)
-  if((declared.schema.required ?? []).some(key=>args[key]===undefined))continue
-  out.push({type:'tool-call',payload:{id:typeof item.id==='string'&&item.id?item.id:'call-'+out.length,type:'function',function:{name:declared.name,arguments:JSON.stringify(args)}}})
- }
- if(out.length){state.finishReason='tool_calls';return out}
+ if(out.length){state.finishReason='tool_calls';return [...(prose?[{type:'text',payload:{text:prose}}]:[]),...out]}
  if(['required','named'].includes(choice.mode))fail('TOOL_CHOICE_REQUIRED')
  return state.text?[{type:'text',payload:{text:state.text}}]:[]
 }
