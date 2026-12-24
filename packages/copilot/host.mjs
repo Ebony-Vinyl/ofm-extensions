@@ -1,8 +1,10 @@
 import { PACKAGE_ID, PROVIDER_ID, VERSION, CLIENT_ID, HEADERS, authMethods, providerDescriptor, endpoints, normalizeDomain, parseModels, parseUsage, scope, fail, clone, record } from './protocol.mjs'
+import { prepareDecision, normalizeDecisionReply } from './decision.mjs'
 const inferenceBinding = [{ target: 'header', name: 'authorization', secret: 'copilotToken', prefix: 'Bearer ' }]
 const exchangeBinding = [{ target: 'header', name: 'authorization', secret: 'githubToken', prefix: 'Bearer ' }]
 const usageBinding = [{ target: 'header', name: 'authorization', secret: 'githubToken', prefix: 'token ' }]
 const jsonHeaders = { ...HEADERS, accept: 'application/json' }
+const decisionHeaders = { ...HEADERS, 'content-type': 'application/json', accept: 'application/json' }
 function token(value) { if (typeof value !== 'string' || !value || value.length > 65536 || /[\u0000-\u0020\u007f]/.test(value)) fail('COPILOT_TOKEN_INVALID'); return value }
 function payload(response) {
   if (!record(response)) fail('COPILOT_RESPONSE_INVALID')
@@ -15,6 +17,7 @@ function readScope(input, context) {
 }
 export function createCopilotHostServices({ configuration = {}, authPorts = {}, clock = () => Date.now() } = {}) {
   const urls = endpoints(configuration.githubDomain ?? 'github.com')
+  const modelCache = new Map()
   let closed = false
   const check = signal => { if (closed) fail('COPILOT_HOST_CLOSED'); if (signal?.aborted) fail('COPILOT_CANCELLED') }
   const time = () => { const value = clock(); if (!Number.isSafeInteger(value) || value < 0) fail('COPILOT_CLOCK_INVALID'); return value }
@@ -24,6 +27,8 @@ export function createCopilotHostServices({ configuration = {}, authPorts = {}, 
     exchange: { origin: new URL(urls.exchange).origin, path: new URL(urls.exchange).pathname, method: 'GET', staticHeaders: jsonHeaders, credentialBindings: exchangeBinding },
     models: { origin: urls.inference, path: '/models', method: 'GET', staticHeaders: jsonHeaders, credentialBindings: inferenceBinding },
     usage: { origin: new URL(urls.usage).origin, path: new URL(urls.usage).pathname, method: 'GET', staticHeaders: jsonHeaders, credentialBindings: usageBinding },
+    systemone: { providerId: PROVIDER_ID, origin: urls.inference, path: '/v1/systemone', method: 'POST', staticHeaders: decisionHeaders, credentialBindings: inferenceBinding },
+    decisions: { providerId: PROVIDER_ID, origin: urls.inference, path: '/v1/decisions', method: 'POST', staticHeaders: decisionHeaders, credentialBindings: inferenceBinding },
     ...Object.fromEntries([['chat', '/chat/completions'], ['responses', '/responses']].map(([id, path]) => [id, { origin: urls.inference, path, method: 'POST', staticHeaders: { ...HEADERS, 'content-type': 'application/json', 'openai-intent': 'conversation-edits' }, headers: { accept: { enum: ['application/json', 'text/event-stream'] }, 'x-initiator': { enum: ['agent', 'user'] }, 'copilot-vision-request': { enum: ['true'] } }, credentialBindings: inferenceBinding }])),
   }
   async function bootstrap(url, method, body, credential, credentialBindings, signal) {
@@ -81,14 +86,27 @@ export function createCopilotHostServices({ configuration = {}, authPorts = {}, 
       return exchange(old.githubToken, context.signal)
     },
   }
-  const methods = {
-    async 'models.list'(input, context) {
-      check(context?.signal); const ref = readScope(input, context)
-      if (typeof context.transport?.requestJson !== 'function') fail('COPILOT_TRANSPORT_REQUIRED')
+  const modelKey = context => scope(context.accountRef) + ':' + context.credentialRef.id + ':' + context.credentialRef.revision
+  async function models(input, context) {
+    check(context?.signal); const ref = readScope(input, context)
+    if (typeof context.transport?.requestJson !== 'function') fail('COPILOT_TRANSPORT_REQUIRED')
+    const key = modelKey(context), cached = modelCache.get(key)
+    try {
       const response = await context.transport.requestJson({ requestId: context.requestId ?? 'copilot-models', transport: 'http', url: `${urls.inference}/models`, method: 'GET', headers: jsonHeaders, credentialRef: clone(context.credentialRef) }, { signal: context.signal, timeoutMs: 15000, maxJsonBytes: 2097152, retry: { maxAttempts: 1 } })
-      check(context.signal); return parseModels(payload(response), ref, urls.domain)
-    },
-    async 'models.refresh'(input, context) { return methods['models.list'](input, context) },
+      check(context.signal)
+      const list = parseModels(payload(response), ref, urls.domain)
+      modelCache.set(key, { at: time(), models: clone(list) })
+      while (modelCache.size > 64) modelCache.delete(modelCache.keys().next().value)
+      return clone(list)
+    } catch (error) {
+      if (context.signal?.aborted) fail('COPILOT_CANCELLED')
+      if (cached && !(error?.status === 401 || error?.code === 'COPILOT_GITHUB_OAUTH_EXPIRED' || error?.code === 'COPILOT_CANCELLED' || error?.code === 'COPILOT_HOST_CLOSED')) return clone(cached.models)
+      throw error
+    }
+  }
+  const methods = {
+    async 'models.list'(input, context) { return models(input, context) },
+    async 'models.refresh'(input, context) { return models(input, context) },
     async 'usage.read'(input, context) {
       check(context?.signal); const ref = readScope(input, context)
       if (typeof context.transport?.requestJson !== 'function') fail('COPILOT_TRANSPORT_REQUIRED')
@@ -115,5 +133,92 @@ export function createCopilotHostServices({ configuration = {}, authPorts = {}, 
     if (!refresh) return null
     return authPorts.refreshAccount(ref, { signal: context.signal, expectedRevision: context.expectedRevision })
   }
-  return Object.freeze({ contract: 'ofm-copilot-host/1', packageId: PACKAGE_ID, version: VERSION, providerDescriptor: clone(providerDescriptor), authMethods: clone(authMethods), adapter, requestProfiles, credentialBindings: clone(inferenceBinding), requiredNetworkOrigins: [...new Set([`https://${urls.domain}`, new URL(urls.exchange).origin, urls.inference])], services: { read: { methods }, beforeRequest }, async close() { closed = true } })
+  function decisionError(error) {
+    if (error?.code === 'COPILOT_CANCELLED' || error?.code === 'COPILOT_GITHUB_OAUTH_EXPIRED' || error?.code === 'COPILOT_REFRESH_PORT_REQUIRED') throw error
+    if (error?.status === 401) fail('COPILOT_DECISION_UNAUTHORIZED', 401)
+    if (error?.status === 429) fail('COPILOT_DECISION_RATE_LIMITED', 429)
+    if (Number.isInteger(error?.status) && error.status >= 400) fail('COPILOT_DECISION_REFUSED', error.status)
+    if (typeof error?.code === 'string' && error.code.startsWith('COPILOT_')) throw error
+    fail('COPILOT_DECISION_TRANSPORT_FAILED')
+  }
+  function decisionReply(response) {
+    if (record(response) && Number.isInteger(response.status)) {
+      if (response.status >= 400) decisionError({ status: response.status })
+      if (Object.prototype.hasOwnProperty.call(response, 'data')) return response.data
+    }
+    return response
+  }
+  function decisionPlan(request, prepared, context) {
+    return { requestId: request.requestId, transport: 'http', url: urls.inference + prepared.route.path, method: 'POST', headers: clone(decisionHeaders), body: clone(prepared.payload), credentialRef: clone(context.credentialRef) }
+  }
+  async function decisionCredential(context, strict = true) {
+    if (typeof authPorts.withCredential !== 'function') fail('COPILOT_PRIVATE_CREDENTIAL_PORT_REQUIRED')
+    const options = { signal: context.signal, ...(strict && context.expectedRevision ? { expectedRevision: context.expectedRevision } : {}), ...(strict && context.credentialRef ? { credentialRef: clone(context.credentialRef) } : {}) }
+    const read = async readOptions => {
+      const credential = await authPorts.withCredential(context.accountRef, ({ credential }) => clone(credential), readOptions)
+      check(context.signal)
+      if (!record(credential?.secrets)) fail('COPILOT_CREDENTIAL_INVALID')
+      return credential
+    }
+    try { return await read(options) }
+    catch (error) {
+      if (error?.code !== 'AUTH_ACCOUNT_UNAVAILABLE') throw error
+      if (typeof authPorts.refreshAccount !== 'function') fail('COPILOT_REFRESH_PORT_REQUIRED')
+      await authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision })
+      return read({ signal: context.signal })
+    }
+  }
+  async function askDecision(request, prepared, context, credential) {
+    check(context?.signal)
+    const plan = decisionPlan(request, prepared, context)
+    if (typeof authPorts.bootstrapJson === 'function' && typeof authPorts.withCredential === 'function') {
+      const endpointId = prepared.route.wire === 'openai' ? 'decisions' : 'systemone'
+      try {
+        const reply = await authPorts.bootstrapJson({ endpointId, ...plan }, { credential, credentialBindings: clone(inferenceBinding), signal: context.signal, timeoutMs: 15000 })
+        check(context.signal); return decisionReply(reply)
+      } catch (error) { check(context.signal); decisionError(error) }
+    }
+    if (typeof context.requestJson !== 'function' && typeof context.transport?.requestJson !== 'function') fail('COPILOT_DECISION_PORT_REQUIRED')
+    try {
+      const reply = typeof context.requestJson === 'function'
+        ? await context.requestJson(plan)
+        : await context.transport.requestJson(plan, { signal: context.signal, timeoutMs: 15000, maxJsonBytes: 1048576, retry: { maxAttempts: 1 } })
+      check(context.signal); return decisionReply(reply)
+    } catch (error) { check(context.signal); decisionError(error) }
+  }
+  async function decisionCreate(request, context) {
+    check(context?.signal)
+    if (!record(request) || request.kind !== 'decision') fail('COPILOT_OPERATION_UNAVAILABLE')
+    const ref = readScope({ accountRef: request.accountRef }, context)
+    if (typeof request.requestId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(request.requestId)) fail('COPILOT_DECISION_REQUEST_INVALID')
+    const prepared = prepareDecision(request.modelId ?? (record(request.input) ? request.input.model : undefined), request.input)
+    const viaBootstrap = typeof authPorts.bootstrapJson === 'function' && typeof authPorts.withCredential === 'function'
+    let credential = viaBootstrap ? await decisionCredential(context) : null, reply
+    try { reply = await askDecision(request, prepared, context, credential) }
+    catch (error) {
+      if (error?.code !== 'COPILOT_DECISION_UNAUTHORIZED') throw error
+      if (typeof authPorts.refreshAccount !== 'function') fail('COPILOT_REFRESH_PORT_REQUIRED')
+      const summary = await authPorts.refreshAccount(ref, { signal: context.signal, expectedRevision: context.expectedRevision })
+      check(context.signal)
+      if (viaBootstrap) {
+        credential = await decisionCredential(context, false)
+        try { reply = await askDecision(request, prepared, context, credential) }
+        catch (retryError) { if (retryError?.code === 'COPILOT_DECISION_UNAUTHORIZED') fail('COPILOT_DECISION_UNAUTHORIZED', 401); throw retryError }
+      } else {
+        const nextRef = summary?.credential ?? summary?.credentialRef ?? context.credentialRef
+        const plan = { ...decisionPlan(request, prepared, context), credentialRef: clone(nextRef) }
+        if (typeof context.requestJson !== 'function' && typeof context.transport?.requestJson !== 'function') fail('COPILOT_DECISION_PORT_REQUIRED')
+        try {
+          const retryReply = typeof context.requestJson === 'function'
+            ? await context.requestJson(plan)
+            : await context.transport.requestJson(plan, { signal: context.signal, timeoutMs: 15000, maxJsonBytes: 1048576, retry: { maxAttempts: 1 } })
+          check(context.signal); reply = decisionReply(retryReply)
+        } catch (retryError) { check(context.signal); decisionError(retryError) }
+      }
+    }
+    check(context.signal)
+    return { state: 'succeeded', output: normalizeDecisionReply(reply, prepared) }
+  }
+  const operations = { kinds: ['decision'], adapter: { create: decisionCreate } }
+  return Object.freeze({ contract: 'ofm-copilot-host/1', packageId: PACKAGE_ID, version: VERSION, providerDescriptor: clone(providerDescriptor), authMethods: clone(authMethods), adapter, requestProfiles, credentialBindings: clone(inferenceBinding), requiredNetworkOrigins: [...new Set([`https://${urls.domain}`, new URL(urls.exchange).origin, urls.inference])], operations, services: { read: { methods }, beforeRequest }, async close() { closed = true; modelCache.clear() } })
 }

@@ -1,10 +1,10 @@
 // Independently authored OFM protocol primitives; all I/O belongs to host ports.
 export const PACKAGE_ID = 'nous'
 export const PROVIDER_ID = 'nous-portal'
-export const VERSION = '0.1.0'
-export const SOURCE_VERSION = '0.1.4'
+export const VERSION = '0.1.1'
+export const SOURCE_VERSION = '0.1.7'
 export const FLAVOR = 'nous'
-export const descriptor = {"id": "nous-portal", "name": "Nous Portal", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "device-code", "label": "device-code sign-in", "kind": "device-code", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.4", "source": "@magpie-community/opencode-nous-auth local source review at d065859462647722214164d5112279815d70d0c5", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-nous-host/1", "realUpstream": "NOT_RUN"}}
+export const descriptor = {"id": "nous-portal", "name": "Nous Portal", "regions": ["global"], "plans": [], "operationKinds": ["chat"], "authMethods": [{"id": "device-code", "label": "device-code sign-in", "kind": "device-code", "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false}, "resumable": true, "expiresInMs": 1800000}], "actions": [], "models": [], "requiredCapabilities": [], "optionalCapabilities": [], "evidence": {"version": "0.1.7", "source": "@magpie-community/opencode-nous-auth local source review at 545c080afdd20d38bc42181e1708f13b64064b82", "verifiedAt": null, "evidenceRef": "source.json"}, "extensions": {"hostContract": "ofm-nous-host/1", "realUpstream": "NOT_RUN"}}
 
 export function fail(code, details) {
   const error = new Error(`${PACKAGE_ID.toUpperCase().replace(/-/g, '_')}_${code}`)

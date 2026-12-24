@@ -37,19 +37,19 @@ const decisionReply = { model: 'gpt-6-luna', answers: [{ name: 'q', type: 'predi
 test('implementation exists before exercising the contract', () => assert.ok(present, 'provider implementation is not present'))
 test('manifest and build describe exactly nine real files', async () => {
   const manifest = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root)))
-  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.0'); assert.equal(manifest.kind, 'provider')
+  assertContract('ManifestV3', manifest); assert.equal(manifest.id, id); assert.equal(manifest.version, '0.1.1'); assert.equal(manifest.kind, 'provider')
   const build = JSON.parse(fs.readFileSync(new URL('ofm-build.json', root)))
   assert.equal(build.files.length, 9); assert.deepEqual([...build.files].sort(), [...manifest.files].sort())
   for (const file of build.files) assert.ok(fs.statSync(new URL(file, root)).isFile(), file)
   assert.deepEqual(build.licenseFiles, ['LICENSE']); assert.deepEqual(build.noticeFiles, ['NOTICE.md'])
   const source = JSON.parse(fs.readFileSync(new URL('source.json', root)))
-  assert.equal(source.upstream.repository.directory, `packages/${id}`); assert.equal(source.upstream.commit, 'd065859462647722214164d5112279815d70d0c5')
+  assert.equal(source.upstream.repository.directory, `packages/${id}`); assert.equal(source.upstream.commit, '545c080afdd20d38bc42181e1708f13b64064b82'); assert.equal(source.upstream.version, '0.1.7')
   assert.equal(source.verification.npmRegistry, 'HTTP_404_NOT_PUBLISHED'); assert.equal(source.acceptance.realUpstream, 'NOT_RUN')
 })
 test('factory validates package, version and both supported contracts', async () => {
   const [main] = await api()
-  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.0', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
-  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.0', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
+  for (const contract of ['ofm-provider-api/3', 'ofm-native-mechanism/1']) { const plugin = await main.createPlugin({ packageId: id, version: '0.1.1', contract }); assert.equal(typeof plugin.providers[providerId]['request.prepare'], 'function') }
+  for (const wrong of [{ packageId: 'other' }, { version: '9.0.0' }, { contract: 'wrong' }]) await assert.rejects(main.createPlugin({ packageId: id, version: '0.1.1', contract: 'ofm-provider-api/3', ...wrong }), /FACTORY/)
 })
 test('unknown configuration and host ports fail closed', async () => {
   const [,, host] = await api(); assert.throws(() => factory(host)({ configuration: { endpoint: 'https://evil.invalid' } }), /CONFIGURATION/)
@@ -147,7 +147,7 @@ test('factory, preparation, response decoding and cancellation run inside restri
     const modules = new Map(), context = createContext({ setTimeout, clearTimeout, TextEncoder, TextDecoder, AbortController, URL, URLSearchParams, structuredClone, console: Object.freeze({log(){},warn(){},error(){}}) }, { codeGeneration: { strings: false, wasm: false } })
     const moduleFor = url => { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href, importModuleDynamically(){throw Error('DYNAMIC_IMPORT_DENIED')} }); modules.set(url.href, module); return module }
     const entry = moduleFor(new URL('main.mjs', root)); await entry.link((specifier, ref) => { if (!specifier.startsWith('./') && !specifier.startsWith('../')) throw Error('HOST_IMPORT_DENIED'); return moduleFor(new URL(specifier, ref.identifier)) }); await entry.evaluate()
-    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.0' })})
+    const plugin = await entry.namespace.createPlugin(${JSON.stringify({ contract: 'ofm-native-mechanism/1', packageId: id, version: '0.1.1' })})
     const request = ${JSON.stringify(request())}, call = ${JSON.stringify(context)}
     const plan = plugin.providers[${JSON.stringify(providerId)}]['request.prepare'](request, call); assert.equal(plan.url, ${JSON.stringify(expectedUrl)})
     const protocol = moduleFor(new URL('protocol.mjs', root)).namespace
@@ -232,6 +232,38 @@ test('Nous refresh is single-flight and never redeems an already rotated revisio
  const host=factory(module)({clock:()=>1700000000000,authPorts:{async requestJson(plan,options){calls++;assert.equal(plan.credentialBindings[0].name,'x-nous-refresh-token');assert.equal(options.credential.secrets.refreshToken,'old-refresh');return {access_token:jwt({scope:'inference:invoke',exp:1800000000}),refresh_token:'new-refresh',expires_in:3600}}}})
  const raw={accountRef,expectedRevision:1,credential:{secrets:{accessToken:'old',refreshToken:'old-refresh',scope:'inference:invoke'}}}
  const [a,b]=await Promise.all([host.adapter.refresh(raw),host.adapter.refresh(raw)]);assert.deepEqual(a,b);assert.equal(calls,1);assert.equal((await host.adapter.refresh(raw)).secrets.refreshToken,'new-refresh');assert.equal(calls,1);await host.close()
+})
+test('Nous renewal lock shares one failed attempt with its waiter and never re-spends the refresh token',async()=>{
+ const [,,module]=await api();let calls=0
+ const host=factory(module)({clock:()=>1700000000000,authPorts:{async requestJson(){calls++;return {status:400,body:{error:'refresh_token_reused'}}}}})
+ const raw={accountRef,expectedRevision:1,credential:{secrets:{accessToken:'old',refreshToken:'old-refresh',scope:'inference:invoke'}}}
+ const [a,b]=await Promise.allSettled([host.adapter.refresh(raw),host.adapter.refresh(raw)])
+ assert.equal(calls,1);assert.equal(a.status,'rejected');assert.equal(b.status,'rejected');assert.match(a.reason.code,/NOUS_REFRESH_TOKEN_REUSED/);assert.equal(b.reason.code,a.reason.code);assert.equal(a.reason.signIn,'expired');await host.close()
+})
+test('Nous renewal lock makes a newer revision wait, renew with its own token, and adopts the newer result for a stale revision',async()=>{
+ const [,,module]=await api();let release,gate=new Promise(ok=>{release=ok});const spent=[],replies={}
+ const host=factory(module)({clock:()=>1700000000000,authPorts:{async requestJson(plan,options){const token=options.credential.secrets.refreshToken;spent.push(token);if(token==='r1')await gate;return replies[token]}}})
+ replies.r1={access_token:jwt({scope:'inference:invoke',exp:1800000000}),refresh_token:'r2',expires_in:3600}
+ replies.r2={access_token:jwt({scope:'inference:invoke',exp:1800000001}),refresh_token:'r3',expires_in:3600}
+ replies.o1={access_token:jwt({scope:'inference:invoke',exp:1800000002}),refresh_token:'o2',expires_in:3600}
+ const one={accountRef,expectedRevision:1,credential:{secrets:{accessToken:'old',refreshToken:'r1',scope:'inference:invoke'}}}
+ const two={accountRef,expectedRevision:2,credential:{secrets:{accessToken:'a2',refreshToken:'r2',scope:'inference:invoke'}}}
+ const first=host.adapter.refresh(one),second=host.adapter.refresh(two)
+ release();const [a,b]=await Promise.all([first,second])
+ assert.deepEqual(spent,['r1','r2']);assert.equal(a.secrets.refreshToken,'r2');assert.equal(b.secrets.refreshToken,'r3')
+ const stale=await host.adapter.refresh(one)
+ assert.equal(stale.secrets.refreshToken,'r3');assert.deepEqual(spent,['r1','r2'])
+ const other={accountRef:{...accountRef,accountId:'second-account'},expectedRevision:1,credential:{secrets:{accessToken:'o',refreshToken:'o1',scope:'inference:invoke'}}}
+ assert.equal((await host.adapter.refresh(other)).secrets.refreshToken,'o2');assert.deepEqual(spent,['r1','r2','o1']);await host.close()
+})
+test('Nous closed or aborted renewal spends no refresh token',async()=>{
+ const [,,module]=await api();let calls=0
+ const host=factory(module)({clock:()=>1700000000000,authPorts:{async requestJson(){calls++;return {access_token:jwt({scope:'inference:invoke',exp:1800000000}),refresh_token:'new',expires_in:3600}}}})
+ const raw={accountRef,expectedRevision:1,credential:{secrets:{accessToken:'old',refreshToken:'old-refresh',scope:'inference:invoke'}}}
+ const controller=new AbortController();controller.abort()
+ await assert.rejects(host.adapter.refresh({...raw,signal:controller.signal}),/CANCELLED/)
+ await host.close();await assert.rejects(host.adapter.refresh(raw),/CLOSED/)
+ assert.equal(calls,0)
 })
 test('Nous explicit dead grants differ from proxy or temporary failures',async()=>{const [,p]=await api();assert.equal(p.oauthError({error:'invalid_grant'},400).signIn,'expired');assert.equal(p.oauthError({},401).signIn,'kept');assert.equal(p.oauthError({error:'proxy private body'},503).signIn,'kept');assert.ok(!p.oauthError({error:'private-secret'},500).message.includes('private-secret'))})
 test('Nous empty live catalog replaces seed rather than fabricating entitlement',async()=>{const [,p]=await api();assert.deepEqual(p.modelsFromResponse({data:[]},accountRef),[])})

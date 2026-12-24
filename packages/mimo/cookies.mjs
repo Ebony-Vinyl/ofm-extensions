@@ -49,4 +49,3 @@ export class Jar {
     return this.for(url).map((c) => `${c.name}=${c.value}`).join("; ")
   }
 }
-

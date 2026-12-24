@@ -2,14 +2,23 @@
   "schemaVersion": 1,
   "packageId": "mimo",
   "taskId": "C018",
-  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
   "reference": {
     "package": "@magpie-community/opencode-mimo-auth",
-    "version": "0.1.10",
+    "version": "0.1.14",
     "license": "MIT",
-    "npmArchiveSha256": "e17141579a4edb25148beb560b7dfbf6f8dfe37cbd754eb7cac8e97f20d9bf1c",
-    "integrity": "sha512-Wo5aYky8NJsNdkqscT4W1H0mfXqwWCRXFcvgvAi+c/IEDLnm6fVyc7BF9OxOCsoVeVvmYhlQXT5j83iNd9MUNg==",
-    "communityArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
+    "npmArchiveSha256": null,
+    "integrity": null,
+    "communityArchiveSha256": null,
+    "localFilesSha256": {
+      "index.mjs": "cefe3ea9dfc82b3f8778782c8a5c3bd44f5976f19bd5214dbc33c2e5f15a8294",
+      "opencode2.mjs": "5bb700f5668aacf71d2959fdfaa7198604cf4e55385c5e4eeb305b6ad923f9fd",
+      "package.json": "197eca00d4dda9974481905567bfec12d4965488b23c40e645eae0d99da93d3d",
+      "README.md": "192dae170e722a630d95588d35f63da3197163e9d1df361fd96492b40ae14c89",
+      "refresh.test.mjs": "49d8a06cf876163fbcec4f2701cae89236e23bf32ec94a77820963c46c8dca83",
+      "unknown.test.mjs": "331f2a286f3aeac9853aadb8f727c9bb2d95b2cd47f03ed88edd0f3f8e4f4cd8",
+      "usage.test.mjs": "5c9550a35efc2ee2d15f072bfb3e20fac2d2b35c54d783fe542a9c9eeca71082"
+    },
     "rootLicenseSha256": "5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb"
   },
   "implementation": "Independent OFM worker and trusted host; cookie Jar adapted from the frozen MIT reference; no external runtime or personal account-file dependency",
@@ -18,6 +27,7 @@
     "reason": "No authorized Xiaomi/MiMo account supplied"
   },
   "gaps": [
+    "Evidence synced to upstream 0.1.14 at sparse checkout 545c080a; npm archive and community archive digests for 0.1.14 were not fetched offline and are left null. Only localFilesSha256 of the reviewed upstream files are recorded.",
     "Token Plan endpoint origins must be exact already-reviewed origins; default source example token-plan-cn is declared, no arbitrary xiaomimimo.com wildcard is granted",
     "The native auth/transport boundary still needs integration acceptance for private manual redirects, Location and Set-Cookie; local fake-port results do not imply live browser acceptance",
     "Static app models match the frozen source; no unsupported live-model discovery endpoint is invented"

@@ -3,9 +3,9 @@
   "providerApi": 3,
   "apiVersion": "3.0.0",
   "id": "copilot",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "GitHub Copilot extension",
-  "description": "GitHub device OAuth, short-lived Copilot tokens, account models, chat/Responses and exact quota windows.",
+  "description": "GitHub device OAuth, short-lived Copilot tokens, account models, chat/Responses, decision models and exact quota windows.",
   "author": "OFM Extensions maintainers",
   "license": "MIT",
   "kind": "provider",
@@ -15,6 +15,7 @@
     "NOTICE.txt",
     "host.mjs",
     "main.mjs",
+    "decision.mjs",
     "ofm-build.json",
     "ofm-plugin.json",
     "protocol.mjs",
@@ -45,7 +46,8 @@
         "name": "GitHub Copilot extension",
         "operationKinds": [
           "chat",
-          "responses"
+          "responses",
+          "decision"
         ],
         "authMethods": [
           {
@@ -75,17 +77,22 @@
           "private-provider-services"
         ],
         "evidence": {
-          "version": "0.1.2",
-          "source": "MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/copilot; live NOT_RUN",
+          "version": "0.2.0",
+          "source": "MIT magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/copilot; live NOT_RUN",
           "verifiedAt": null,
           "evidenceRef": "source-review.json"
         },
         "extensions": {
           "identity": "C005 extension github-copilot; separate from N05 native copilot",
           "liveBehavior": "NOT_RUN",
-          "enterprise": "host-configured deployment and explicit HTTPS origin grant required"
+          "enterprise": "host-configured deployment and explicit HTTPS origin grant required",
+          "decisionModels": "github-copilot/microsoft-decision-1-1 and github-copilot/gpt-6-luna-decisions; decides:true; System One schema"
         }
       }
     ]
-  }
+  },
+  "changelog": [
+    "0.1.1: GitHub Copilot decision models (System One/OpenAI Decisions translation and one 401 token renewal), account-scoped model list fallback; evidence synced to upstream 0.2.0.",
+    "0.1.0: independent host-port implementation and offline contracts."
+  ]
 }

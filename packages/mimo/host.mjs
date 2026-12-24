@@ -38,11 +38,17 @@ export function createMimoHostServices({ authPorts = {}, approvedOrigins = [], c
     for (let hop = 0; hop <= 10; hop++) { const response = await text(url.href, jar, signal), location = response.headers.location; if (response.status < 300 || response.status >= 400 || !location) return { response, url: url.href }; if (typeof location !== 'string') fail('MIMO_REDIRECT_INVALID'); url = exactTarget(location, url.href, upgradeHost) }
     fail('MIMO_TOO_MANY_REDIRECTS')
   }
+  // Only a clear refusal is a sign-in gone (plugins#2071): a 5xx page, a cut-off body or a dropped reply is unknown, and the saved sign-in is kept.
+  const onAccount = value => { try { return new URL(value).host.toLowerCase() === new URL(ACCOUNT).host } catch { return false } }
   async function session(creds, signal) {
-    creds = credentialsOf(creds); const jar = seed(creds), base = new URL(creds.base), { response } = await walk(creds.base + '/user/xiaomi/me', jar, signal, base.host); let answer
-    try { answer = JSON.parse(response.text) } catch { fail('MIMO_SIGN_IN_EXPIRED', 401) }
+    creds = credentialsOf(creds); const jar = seed(creds), base = new URL(creds.base), { response, url: final } = await walk(creds.base + '/user/xiaomi/me', jar, signal, base.host); let answer
+    try { answer = JSON.parse(response.text) } catch {}
+    // Xiaomi kept the browser on its sign-in page rather than sending it back to the server: the passToken no longer signs the account on
+    if (onAccount(final)) { if (response.status < 300 || response.status === 401 || response.status === 403) fail('MIMO_SIGN_IN_EXPIRED', 401); fail('MIMO_SIGN_IN_UNKNOWN', 502) }
     if (response.status === 403 || [403, 46109].includes(answer?.code)) fail('MIMO_ACCOUNT_REGION_UNSERVED', 403)
-    if (response.status !== 200 || answer?.code !== 0 || !String(answer.data?.userId ?? '')) fail('MIMO_SIGN_IN_EXPIRED', 401)
+    // the server, back from /sts, says the account isn't signed in
+    if (response.status === 401 || answer?.code === 401) fail('MIMO_SIGN_IN_EXPIRED', 401)
+    if (response.status !== 200 || answer?.code !== 0 || !String(answer?.data?.userId ?? '')) fail('MIMO_SIGN_IN_UNKNOWN', 502)
     const cookies = Object.fromEntries(jar.for(base.href).map(row => [row.name, row.value])); if (!Object.keys(cookies).length) fail('MIMO_SESSION_COOKIES_MISSING'); cookieHeader(cookies); return { cookies, me: answer.data }
   }
   const makeCredential = (creds, cookies) => ({ secrets: { xiaomi: JSON.stringify(credentialsOf(creds)), cookies: JSON.stringify(cookies) }, expiresAt: clock() + 86400000 })
@@ -69,8 +75,31 @@ export function createMimoHostServices({ authPorts = {}, approvedOrigins = [], c
     async cancel({ transactionId }) { const value = logins.get(transactionId); if (value) clearTimeout(value.timer); logins.delete(transactionId) },
     async refresh(context) { open(context.signal); const original = context.credential, latest = activeCredential(original); if (latest !== original) return clone(latest); const key = identity(original); if (renewals.has(key)) return clone(await renewals.get(key)); const task = (async () => { const { creds } = snapshot(original), result = await session(creds, context.signal), credential = makeCredential(creds, result.cookies); renewed.set(key, clone(credential)); while (renewed.size > 128) renewed.delete(renewed.keys().next().value); return credential })(); renewals.set(key, task); try { return clone(await task) } finally { renewals.delete(key) } },
   }
-  async function load(context) { scope(context.accountRef); open(context.signal); if (typeof authPorts.withCredential !== 'function') fail('MIMO_PRIVATE_CREDENTIAL_PORT_REQUIRED'); return authPorts.withCredential(context.accountRef, ({ credential }) => clone(activeCredential(credential)), { signal: context.signal }) }
-  async function ensure(context, force = false) { let current; try { current = await load(context) } catch (error) { if (error.code !== 'AUTH_ACCOUNT_UNAVAILABLE') throw error }; if (current && !force && current.expiresAt - clock() >= 600000) return current; if (typeof authPorts.refreshAccount !== 'function') fail('MIMO_REFRESH_PORT_REQUIRED'); try { await authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision }); return await load(context) } catch (error) { open(context.signal); if (current && !force && current.expiresAt > clock()) return current; throw error } }
+  async function storedCredential(context) { scope(context.accountRef); open(context.signal); if (typeof authPorts.withCredential !== 'function') fail('MIMO_PRIVATE_CREDENTIAL_PORT_REQUIRED'); return authPorts.withCredential(context.accountRef, ({ credential }) => clone(credential), { signal: context.signal }) }
+  async function load(context) { return clone(activeCredential(await storedCredential(context))) }
+  // A renewed session whose save failed is used while live, and saved again at its next use (plugins#1909): saving is the host's refresh account, tried three times.
+  async function resave(context) {
+    if (typeof authPorts.refreshAccount !== 'function') fail('MIMO_REFRESH_PORT_REQUIRED')
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await new Promise(resolve => setTimeout(resolve, 100 * attempt))
+      try { await authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision }); open(context.signal); return await load(context) } catch (error) { open(context.signal) }
+    }
+    return null
+  }
+  async function ensure(context, force = false) {
+    let stored; try { stored = await storedCredential(context) } catch (error) { if (error.code !== 'AUTH_ACCOUNT_UNAVAILABLE') throw error }
+    const fresh = stored ? activeCredential(stored) : undefined, unsaved = !!fresh && fresh !== stored
+    if (fresh && !force && fresh.expiresAt - clock() >= 600000) { if (unsaved) { const saved = await resave(context); if (saved) return saved }; return clone(fresh) }
+    if (typeof authPorts.refreshAccount !== 'function') fail('MIMO_REFRESH_PORT_REQUIRED')
+    try { await authPorts.refreshAccount(context.accountRef, { signal: context.signal, expectedRevision: context.expectedRevision }); return await load(context) } catch (error) {
+      open(context.signal)
+      // the renewal itself may have worked while its save failed: the renewed session is used while live
+      let after; try { after = await load(context) } catch (failure) { open(context.signal) }
+      if (after && after.expiresAt > clock() && !force) return after
+      if (fresh && fresh.expiresAt > clock() && !force) return clone(fresh)
+      throw error
+    }
+  }
   async function beforeRequest(_input, context) { await ensure(context) }
   async function platformPage(credential, path, signal) {
     const { creds } = snapshot(credential), key = identity(credential), url = PLATFORM + '/api/v1' + path; let cookies = platform.get(key), jar = new Jar(clock)
@@ -81,10 +110,26 @@ export function createMimoHostServices({ authPorts = {}, approvedOrigins = [], c
     if (new URL(final).origin !== PLATFORM || response.status !== 200 || result?.code !== 0) fail('MIMO_PLATFORM_SIGN_IN_FAILED')
     cookies = Object.fromEntries(jar.for(PLATFORM + '/').map(row => [row.name, row.value])); platform.set(key, cookies); while (platform.size > 128) platform.delete(platform.keys().next().value); return result.data ?? null
   }
+  // page follows the MiMo server's redirects as a browser would, but never onto account.xiaomi.com: a page that sends the session there is turned away (toSignIn) (plugins#2071).
+  async function page(urlValue, jar, signal) {
+    const home = new URL(urlValue).host.toLowerCase()
+    for (let hop = 0; hop <= 10; hop++) {
+      const response = await text(urlValue, jar, signal, 20000), location = response.headers.location
+      if (response.status < 300 || response.status >= 400 || !location) return { response, toSignIn: false }
+      if (typeof location !== 'string') fail('MIMO_REDIRECT_INVALID')
+      const next = exactTarget(location, urlValue); if (onAccount(next.href)) return { response, toSignIn: true }
+      if (next.host.toLowerCase() !== home) fail('MIMO_AUTH_ORIGIN_DENIED')
+      urlValue = next.href
+    }
+    fail('MIMO_TOO_MANY_REDIRECTS')
+  }
   async function appPage(path, context, force = false) {
     const credential = await ensure(context, force), { creds, cookies } = snapshot(credential), jar = new Jar(clock); for (const [name, value] of Object.entries(cookies)) jar.seed(creds.base, name, value)
-    const response = await text(creds.base + path, jar, context.signal, 20000), value = accountJson(response.text), bad = !record(value) || value.code !== undefined && !Number.isInteger(value.code) || value.msg !== undefined && typeof value.msg !== 'string'
-    if (response.status === 401 || response.status === 200 && bad) { if (!force) return appPage(path, context, true); fail('MIMO_SIGN_IN_EXPIRED', 401) }; if (response.status !== 200 || bad || value.code !== undefined && value.code !== 0) fail('MIMO_ACCOUNT_PAGE_REJECTED', response.status); return value.data
+    const { response, toSignIn } = await page(creds.base + path, jar, context.signal), value = accountJson(response.text), bad = !record(value) || value.code !== undefined && !Number.isInteger(value.code) || value.msg !== undefined && typeof value.msg !== 'string'
+    // a session gone stale, or a redirect to Xiaomi's sign-in; a page that can't be read (a 5xx, a cut-off body) is an error, the sign-in kept
+    if (response.status === 401 || toSignIn) { if (!force) return appPage(path, context, true); fail('MIMO_SIGN_IN_EXPIRED', 401) }
+    if (response.status !== 200 || bad || value.code !== undefined && value.code !== 0) fail('MIMO_ACCOUNT_PAGE_REJECTED', response.status)
+    return value.data
   }
   async function tokenPlan(credential, signal) {
     try { const detail = await platformPage(credential, '/tokenPlan/detail', signal); if (typeof detail?.planName !== 'string' || !detail.planName.trim() || detail.expired !== false) return null; const result = { plan: 'Token Plan ' + detail.planName.trim(), until: serverTime(detail.currentPeriodEnd, true), renew: !!(detail.enableAutoRenew || detail.hasAutoRenewSubscribed) }; try { const usage = await platformPage(credential, '/tokenPlan/usage', signal), items = [...(usage?.monthUsage?.items ?? []), ...(usage?.usage?.items ?? [])], row = items.find(row => row?.name === 'month_total_token') ?? items.find(row => row?.name === 'plan_total_token'); if (Number.isFinite(row?.used) && Number(row.limit) > 0) result.window = { id: 'token-plan', state: 'known', unit: 'credits', used: Math.max(0, row.used), limit: Number(row.limit), remaining: Math.max(0, Number(row.limit) - row.used), resetsAt: result.until } } catch { open(signal) }; return result } catch { open(signal); return null }

@@ -1,0 +1,32 @@
+OFM Xiaomi MiMo provider
+
+Source reference: @magpie-community/opencode-mimo-auth 0.1.10, MIT,
+magpie-community/plugins packages/mimo. Pinned npm SHA-256:
+e17141579a4edb25148beb560b7dfbf6f8dfe37cbd754eb7cac8e97f20d9bf1c.
+The npm SHA-512 was verified against the existing source lock. The community
+archive SHA-256 d4c17af... in that lock denotes the whole pinned Git archive,
+not the npm package. Exact identities are recorded in SOURCE.json.
+
+cookies.mjs adapts the reference index.mjs Jar class. LICENSE preserves
+the original repository-root MIT notice, Copyright (c) 2026 magpie-community
+contributors; that pinned license was verified against the existing audit
+SHA-256 5e8730b694ba31696dd68d693f8bf5e2c75f7e40fd5f6fbc3f067cf9490b24fb.
+LICENSE.OFM covers the OFM implementation. No reference plugin runtime,
+Magpie account store, local bridge or desktop application is read/imported.
+
+Xiaomi's browser ticket and passToken/STS redirects are followed privately
+with per-host cookies and exact temporary profiles. Account credentials
+remain in OFM's private authority. App chat strips Authorization and uses
+only its app-session cookies. membership_required may read the same
+account's Token Plan and switch to its tp- key for one hour, with no app
+cookies or Xiaomi passToken sent to that endpoint. A normal app 401 is
+passed through; only account usage/session maintenance renews it.
+
+SGP, RU and IN app regions are retained. App quota dates use UTC+08:00;
+the platform's Token Plan period end is UTC. Model limits are the frozen
+app declarations, not a fabricated dynamic catalog.
+
+Actual Xiaomi/MiMo browser sign-in, STS, regions, Token Plan, billing and
+upstream generation are NOT_RUN. Source gaps and approved-origin limits
+remain explicit in SOURCE.json. Xiaomi and MiMo names belong to their
+owners; no affiliation is claimed.

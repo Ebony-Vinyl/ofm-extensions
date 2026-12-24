@@ -1,0 +1,15 @@
+{
+  "sourcePackage": "@magpie-community/opencode-zed-auth",
+  "type": "git-directory",
+  "repository": "https://github.com/magpie-community/plugins",
+  "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
+  "directory": "packages/zed/",
+  "version": "0.1.22",
+  "sourceTreeSha256": null,
+  "archiveSha256": null,
+  "evidenceNote": "Synced to upstream 0.1.22 at sparse checkout 545c080a; the archive and source-tree digests were not recomputed offline and are left null rather than carrying stale hashes. ref-loops.mjs is adapted from upstream packages/zed/ref-loops.mjs.",
+  "relationship": "studied-source API3 adaptation; pure providerRequest/system-turn/Gemini normalizers retained in normalize.mjs",
+  "acceptance": {
+    "realUpstream": "NOT_RUN"
+  }
+}

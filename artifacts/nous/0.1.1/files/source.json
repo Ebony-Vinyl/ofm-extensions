@@ -1,0 +1,49 @@
+{
+  "upstream": {
+    "package": "@magpie-community/opencode-nous-auth",
+    "version": "0.1.7",
+    "license": "MIT",
+    "tarball": null,
+    "integrity": null,
+    "shasum": null,
+    "repository": {
+      "type": "git",
+      "url": "https://github.com/magpie-community/plugins",
+      "directory": "packages/nous"
+    },
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "retrievalPath": "anonymous git sparse-checkout, no GitHub API, no credentials"
+  },
+  "taskId": "C030",
+  "registryTaskId": "C029",
+  "verification": {
+    "npmRegistry": "HTTP_404_NOT_PUBLISHED",
+    "npmRegistryEvidence": "Task-supplied fact; no network request in this task.",
+    "localFilesSha256": {
+      "index.mjs": "cfc24e08ffc6dcfce3ea1df85c36a2e682b57ac475085c5a39d2c4e5bcb66fa9",
+      "index.test.mjs": "fdc6a02f61fb125a66ac107a236a4dfd368bc8510a718d2dbabe5ef3ae3b7d3d",
+      "oauth.mjs": "40cf0b967fbe6eee80975b9d6ef85f04f3ac44c3ed0d2bc8647b8eb2de3552eb",
+      "opencode.mjs": "ba3cc7f65e5f91ffe900f0c8cf346a111ea3f30554bd2d50ce82badc1831380b",
+      "opencode2.mjs": "5bb700f5668aacf71d2959fdfaa7198604cf4e55385c5e4eeb305b6ad923f9fd"
+    },
+    "archiveIntegrity": "NOT_AVAILABLE_LOCAL_SPARSE_SOURCE"
+  },
+  "implementation": {
+    "independent": true,
+    "importsUpstream": false,
+    "network": "host ports only",
+    "credentials": "host-owned scoped references and private auth adapter"
+  },
+  "acceptance": {
+    "realUpstream": "NOT_RUN",
+    "productionWiring": "NOT_CONNECTED"
+  },
+  "gaps": [
+    "Registry targetPackageId=nous still maps C029; this assignment explicitly overrides it with C030; registry was not modified.",
+    "oauth.mjs:140-249 rotation requires revision-guarded host persistence; adapter caches each pending/successful revision without writing credentials.",
+    "oauth.mjs:49-55 JWT decode is not signature verification; TLS exchange and inference server remain authoritative.",
+    "index.mjs:27-28 unknown model limits/prices are null rather than zero.",
+    "index.mjs:61-65 one 401 replay requires refreshAccount host authority.",
+    "No real credentials or live calls. Fixtures/build/VM do not establish upstream or production availability."
+  ]
+}

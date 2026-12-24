@@ -7,5 +7,5 @@ export async function createPlugin(context = {}) {
 export function createCopilotProviderRegistration({ artifactDigest, ...ports } = {}) {
   if (!/^[a-f0-9]{64}$/.test(artifactDigest ?? '')) fail('COPILOT_ARTIFACT_BINDING_REQUIRED')
   const host = createCopilotHostServices(ports)
-  return { packageId: PACKAGE_ID, providerId: PROVIDER_ID, artifactDigest, adapter: host.adapter, credentialBindings: host.credentialBindings, requestProfiles: host.requestProfiles, services: host, close: host.close }
+  return { packageId: PACKAGE_ID, providerId: PROVIDER_ID, artifactDigest, adapter: host.adapter, credentialBindings: host.credentialBindings, requestProfiles: host.requestProfiles, operations: host.operations, services: host, close: host.close }
 }

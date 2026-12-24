@@ -1,4 +1,5 @@
 // Retained pure Zed request normalizers from the frozen MIT source; see NOTICE.md.
+import { breakToolRefLoops } from './ref-loops.mjs'
 function systemBlocks(content) {
   if (typeof content === "string") return content ? [{ type: "text", text: content }] : []
   if (!Array.isArray(content)) return []
@@ -139,7 +140,10 @@ function providerRequest(wire, req, model) {
       delete req.sessionId
       req.model = "models/" + model
       geminiEnums(req)
-      return { req }
+      // a tool schema whose $refs loop through required fields (Codex's request_environment_input) is answered 400
+      // "ref loops are only supported if they include optional or nullable property values" by Google for the whole
+      // request: such loops are broken (ref-loops.mjs, plugins#2183); a schema without one goes as it came
+      return { req: breakToolRefLoops(req).body }
     }
   }
 }

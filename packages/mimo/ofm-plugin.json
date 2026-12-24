@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "mimo",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Xiaomi MiMo",
   "description": "Native Xiaomi account sign-in, regional MiMo app sessions, chat, usage and same-account Token Plan fallback.",
   "author": "OFM contributors",
@@ -100,8 +100,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.10",
-          "source": "npm:@magpie-community/opencode-mimo-auth@0.1.10",
+          "version": "0.1.14",
+          "source": "MIT magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/mimo; live NOT_RUN",
           "verifiedAt": null
         },
         "extensions": {
@@ -112,5 +112,9 @@
         }
       }
     ]
-  }
+  },
+  "changelog": [
+    "0.1.1: a 5xx page or cut-off body keeps the sign-in; a renewed session whose save failed is saved again at its next use. Evidence synced to upstream 0.1.14.",
+    "0.1.0: independent host-port implementation and offline contracts."
+  ]
 }

@@ -1,10 +1,12 @@
+import { DECISION_MODELS } from './decision.mjs'
+export { DECISION_MODEL_IDS, DECISION_MODELS, decisionRoute, toOpenAIRequest, fromOpenAIResponse, fromSystemOneResponse, decisionOutput, prepareDecision, normalizeDecisionReply } from './decision.mjs'
 export const PACKAGE_ID = 'copilot'
 export const PROVIDER_ID = 'github-copilot'
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const CLIENT_ID = 'Iv1.b507a08c87ecfe98'
-export const SOURCE = { version: '0.1.2', source: 'MIT magpie-community/plugins@d065859462647722214164d5112279815d70d0c5/packages/copilot; live NOT_RUN', verifiedAt: null, evidenceRef: 'source-review.json' }
+export const SOURCE = { version: '0.2.0', source: 'MIT magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82/packages/copilot; live NOT_RUN', verifiedAt: null, evidenceRef: 'source-review.json' }
 export const HEADERS = { 'user-agent': 'GitHubCopilotChat/0.68.0', 'editor-version': 'vscode/1.140.0', 'editor-plugin-version': 'copilot-chat/0.68.0', 'copilot-integration-id': 'vscode-chat' }
-export const fail = code => { throw Object.assign(new Error(code), { code }) }
+export const fail = (code, status) => { throw Object.assign(new Error(code), { code, ...(status ? { status } : {}) }) }
 // SDK values are JSON; the native VM deliberately has no structuredClone global.
 export const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value))
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -23,7 +25,7 @@ export function scope(ref) {
   return JSON.stringify([ref.packageId, ref.providerId, ref.accountId])
 }
 export const authMethods = [{ id: 'device-code', label: 'GitHub Copilot device sign-in', kind: 'device-code', inputSchema: { type: 'object', properties: { enterpriseUrl: { type: 'string', maxLength: 253 } }, additionalProperties: false }, resumable: true, expiresInMs: 900000, scopes: ['read:user'] }]
-export const providerDescriptor = { id: PROVIDER_ID, name: 'GitHub Copilot extension', operationKinds: ['chat', 'responses'], authMethods, actions: [], models: [], requiredCapabilities: ['private-provider-services'], evidence: SOURCE, extensions: { identity: 'C005 extension github-copilot; separate from N05 native copilot', liveBehavior: 'NOT_RUN', enterprise: 'host-configured deployment and explicit HTTPS origin grant required' } }
+export const providerDescriptor = { id: PROVIDER_ID, name: 'GitHub Copilot extension', operationKinds: ['chat', 'responses', 'decision'], authMethods, actions: [], models: [], requiredCapabilities: ['private-provider-services'], evidence: SOURCE, extensions: { identity: 'C005 extension github-copilot; separate from N05 native copilot', liveBehavior: 'NOT_RUN', enterprise: 'host-configured deployment and explicit HTTPS origin grant required', decisionModels: 'github-copilot/microsoft-decision-1-1 and github-copilot/gpt-6-luna-decisions; decides:true; System One schema' } }
 const capacity = n => Number.isSafeInteger(n) && n > 0 ? n : null
 export function parseModels(payload, accountRef, domain = 'github.com') {
   scope(accountRef); domain = normalizeDomain(domain)
@@ -40,6 +42,11 @@ export function parseModels(payload, accountRef, domain = 'github.com') {
     if (!operationKinds.length) continue
     seen.add(row.id)
     rows.push({ id: `${PROVIDER_ID}/${row.id}`, upstreamId: row.id, name: typeof row.name === 'string' ? row.name.slice(0, 200) : row.id, providerId: PROVIDER_ID, accountRef: clone(accountRef), operationKinds, contextWindow: capacity(caps.limits?.max_context_window_tokens), maxOutput: capacity(caps.limits?.max_output_tokens), inputModalities: supports.vision === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: typeof supports.tool_calls === 'boolean' ? supports.tool_calls : null, source: clone(SOURCE), extensions: { copilotDomain: domain, ...(typeof row.policy?.state === 'string' ? { policyState: row.policy.state } : {}) } })
+  }
+  for (const model of DECISION_MODELS) {
+    if (seen.has(model.upstreamId)) continue
+    seen.add(model.upstreamId)
+    rows.push({ id: `${PROVIDER_ID}/${model.upstreamId}`, upstreamId: model.upstreamId, name: model.name, providerId: PROVIDER_ID, accountRef: clone(accountRef), wire: 'copilot-decision', operationKinds: ['decision'], contextWindow: null, maxOutput: null, inputModalities: ['text'], outputModalities: ['json'], tools: false, pricing: null, source: clone(SOURCE), extensions: { decides: true, copilotDomain: domain, copilotDecisionWire: model.wire } })
   }
   return rows
 }

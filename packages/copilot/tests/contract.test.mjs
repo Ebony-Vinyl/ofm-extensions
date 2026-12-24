@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { assertContract } from '../../../../dsh-our-free-model/packages/plugin-sdk/src/index.mjs'
+import { validateOutput } from '../../../../dsh-our-free-model/src/plugin-platform/operations/validation.mjs'
 import { createPlugin } from '../main.mjs'
 import { createCopilotHostServices } from '../host.mjs'
 import { PACKAGE_ID, PROVIDER_ID, VERSION, HEADERS, prepareRequest } from '../protocol.mjs'
@@ -9,15 +10,53 @@ import { PACKAGE_ID, PROVIDER_ID, VERSION, HEADERS, prepareRequest } from '../pr
 const manifest = JSON.parse(readFileSync(new URL('../ofm-plugin.json', import.meta.url), 'utf8'))
 const accountRef = { packageId: 'copilot', providerId: 'github-copilot', accountId: 'fixture' }
 const credentialRef = { id: 'fixture-credential', revision: 1 }
-const identity = { contract: 'ofm-native-mechanism/1', packageId: 'copilot', version: '0.1.0' }
+const identity = { contract: 'ofm-native-mechanism/1', packageId: 'copilot', version: '0.1.1' }
 const context = () => ({ packageId: 'copilot', artifactDigest: 'b'.repeat(64), accountRef, credentialRef, expectedRevision: 1, signal: new AbortController().signal })
 const request = (kind = 'chat', input = {}) => ({ requestId: 'fixture-request', kind, modelId: 'github-copilot/live-model', accountRef, input: { ...(kind === 'responses' ? { input: 'hello' } : { messages: [{ role: 'user', content: 'hello' }] }), ...input }, extensions: { ofmCredentialRef: credentialRef } })
 const binding = [{ target: 'header', name: 'authorization', secret: 'copilotToken', prefix: 'Bearer ' }]
+const decisionBody = (model = 'microsoft-decision-1-1') => ({
+  model,
+  state: 'Customer support ticket: my card was charged twice.',
+  questions: {
+    department: { type: 'choice', instructions: 'Which department?', criteria: { billing: 'Payments', technical: 'Bugs' } },
+    urgent: { type: 'noul', instructions: 'Is this blocking the customer right now?' },
+    severity: { type: 'score', instructions: 'How severe?', criteria: ['Cosmetic', 'Workaround exists', 'Fully blocked'] },
+  },
+})
+const decisionRequest = (model = 'microsoft-decision-1-1', input = decisionBody(model)) => ({ requestId: 'fixture-decision', kind: 'decision', modelId: `github-copilot/${model}`, accountRef, input, extensions: { ofmCredentialRef: credentialRef } })
+const LUNA = {
+  model: 'gpt-6-luna',
+  answers: [
+    { type: 'choice', name: 'department', choice: 'billing', probabilities: [{ value: 'billing', probability: 0.99 }, { value: 'technical', probability: 0.01 }], confidence: 0.98 },
+    { type: 'predicate', name: 'urgent', probability: 0.52 },
+    { type: 'score', name: 'severity', score: 1.92, probabilities: [{ value: 0, label: '0', probability: 0.01 }, { value: 1, label: '1', probability: 0.06 }, { value: 2, label: '2', probability: 0.93 }], confidence: 0.88 },
+  ],
+  usage: { input_tokens: 404, output_tokens: 0, total_tokens: 404 },
+}
+function decisionPorts({ onDecision, onRefresh } = {}) {
+  const calls = { bootstrap: [], refresh: 0, withCredential: 0 }
+  let current = { secrets: { githubToken: 'mock-github-oauth', copilotToken: 'mock-copilot-token', githubDomain: 'github.com' } }
+  return {
+    calls,
+    authPorts: {
+      async withCredential(_ref, callback) { calls.withCredential++; return callback({ credential: current }) },
+      async refreshAccount() {
+        calls.refresh++
+        if (onRefresh) return onRefresh()
+        current = { secrets: { ...current.secrets, copilotToken: 'mock-new-token' } }
+        return { revision: 2, credential: { id: credentialRef.id, revision: 2 } }
+      },
+      async bootstrapJson(raw, options) { calls.bootstrap.push({ raw, options }); return onDecision(raw, options, calls.bootstrap.length) },
+    },
+  }
+}
 
 test('Copilot manifest satisfies ManifestV3 with its distinct extension provider identity', () => {
   assert.doesNotThrow(() => assertContract('ManifestV3', manifest))
-  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['copilot', '0.1.0', 'provider'])
+  assert.deepEqual([manifest.id, manifest.version, manifest.kind], ['copilot', '0.1.1', 'provider'])
   assert.deepEqual([PACKAGE_ID, PROVIDER_ID, VERSION], [manifest.id, manifest.contributes.providers[0].id, manifest.version])
+  assert.deepEqual(manifest.contributes.providers[0].operationKinds, ['chat', 'responses', 'decision'])
+  assert.equal(manifest.contributes.providers[0].evidence.version, '0.2.0')
 })
 
 for (const [field, value] of [['packageId', 'other-package'], ['version', '0.0.0'], ['contract', 'invalid-contract']]) {
@@ -36,6 +75,7 @@ test('Copilot describe and host descriptor match manifest providers and dynamic 
   assert.deepEqual(result.contributes.providers, manifest.contributes.providers)
   assert.deepEqual(host.providerDescriptor, manifest.contributes.providers[0])
   assert.deepEqual(result.providers[0].models, [])
+  assert.deepEqual(host.operations.kinds, ['decision'])
 })
 
 for (const kind of ['chat', 'responses']) {
@@ -82,12 +122,17 @@ test('Copilot models.list exposes service-supplied models compatible with manife
   assert.deepEqual([calls[0].plan.url, calls[0].plan.method], ['https://api.githubcopilot.com/models', 'GET'])
   assert.deepEqual(calls[0].plan.credentialRef, credentialRef)
   assert.equal(calls[0].options.signal, ctx.signal)
-  assert.deepEqual(rows.map(row => row.id), ['github-copilot/live-model'])
+  assert.deepEqual(rows.map(row => row.id), ['github-copilot/live-model', 'github-copilot/microsoft-decision-1-1', 'github-copilot/gpt-6-luna-decisions'])
   assert.doesNotThrow(() => assertContract('ModelDescriptor', rows[0]))
+  for (const row of rows) assert.doesNotThrow(() => assertContract('ModelDescriptor', row))
   assert.equal(rows[0].providerId, manifest.contributes.providers[0].id)
-  assert.deepEqual(rows[0].operationKinds, manifest.contributes.providers[0].operationKinds)
+  assert.deepEqual(rows[0].operationKinds, ['chat', 'responses'])
+  assert.deepEqual(manifest.contributes.providers[0].operationKinds, ['chat', 'responses', 'decision'])
   assert.deepEqual(rows[0].accountRef, accountRef)
   assert.deepEqual([rows[0].contextWindow, rows[0].maxOutput], [32000, 4000])
+  assert.deepEqual(rows.slice(1).map(row => row.operationKinds), [['decision'], ['decision']])
+  assert.deepEqual(rows.slice(1).map(row => row.extensions.decides), [true, true])
+  assert.deepEqual(rows.slice(1).map(row => row.extensions.copilotDecisionWire), ['systemone', 'openai'])
 })
 
 test('Copilot usage.read retains fractional credit quotas and uses the GitHub OAuth binding', async t => {
@@ -136,4 +181,125 @@ test('Copilot AbortSignal cancels prepare and usage reads before transport', asy
   assert.throws(() => prepareRequest(request(), ctx), { code: 'COPILOT_CANCELLED' })
   await assert.rejects(host.services.read.methods['usage.read']({ accountRef }, ctx), { code: 'COPILOT_CANCELLED' })
   assert.equal(calls, 0)
+})
+
+test('Copilot model list keeps the account last read on failure, never borrows another account, and still surfaces 401 (#1642)', async t => {
+  const host = createCopilotHostServices(), ctx = context(), otherAccount = { ...accountRef, accountId: 'other' }, otherCtx = { ...context(), accountRef: otherAccount }
+  t.after(() => host.close())
+  let failStatus = 0, requests = 0
+  const transport = { async requestJson() { requests++; if (failStatus) throw { status: failStatus }; return { data: [{ id: 'live-model', supported_endpoints: ['/chat/completions'] }] } } }
+  ctx.transport = transport
+  const first = await host.services.read.methods['models.list']({ accountRef }, ctx)
+  failStatus = 503
+  const stale = await host.services.read.methods['models.list']({ accountRef }, ctx)
+  assert.deepEqual(stale, first)
+  assert.equal(requests, 2)
+  otherCtx.transport = transport
+  await assert.rejects(host.services.read.methods['models.list']({ accountRef: otherAccount }, otherCtx), error => error.status === 503)
+  failStatus = 401
+  await assert.rejects(host.services.read.methods['models.list']({ accountRef }, ctx), error => error.status === 401)
+})
+
+test('Copilot microsoft-decision-1-1 passes System One through with client headers only and maps to OFM typed answers', async t => {
+  const port = decisionPorts({ onDecision: async () => ({ model: 'microsoft-decision-1.1', answers: { urgent: { type: 'noul', noul: 0.93 } }, usage: { input_tokens: 100, output_tokens: 3 } }) })
+  const host = createCopilotHostServices({ authPorts: port.authPorts })
+  t.after(() => host.close())
+  const input = decisionBody('microsoft-decision-1-1'), result = await host.operations.adapter.create(decisionRequest('microsoft-decision-1-1', input), context())
+  assert.equal(result.state, 'succeeded')
+  assert.equal(port.calls.bootstrap.length, 1)
+  const call = port.calls.bootstrap[0]
+  assert.equal(call.raw.url, 'https://api.githubcopilot.com/v1/systemone')
+  assert.equal(call.raw.endpointId, 'systemone')
+  assert.equal(call.raw.method, 'POST')
+  assert.deepEqual(call.raw.headers, { ...HEADERS, 'content-type': 'application/json', accept: 'application/json' })
+  assert.equal(call.raw.headers['x-initiator'], undefined)
+  assert.equal(call.raw.headers['openai-intent'], undefined)
+  assert.equal(call.raw.body.model, 'microsoft-decision-1-1')
+  assert.deepEqual(call.raw.body.questions, input.questions)
+  assert.equal(call.options.credential.secrets.copilotToken, 'mock-copilot-token')
+  assert.deepEqual(call.options.credentialBindings, binding)
+  assert.doesNotThrow(() => validateOutput('decision', result.output, input))
+  assert.deepEqual(result.output.answers, [
+    { id: 'department', type: 'choice', refusal: 'refused' },
+    { id: 'urgent', type: 'boolean', value: true, probability: 0.93 },
+    { id: 'severity', type: 'score', refusal: 'refused' },
+  ])
+})
+
+test('Copilot gpt-6-luna-decisions translates System One to OpenAI Decisions and back into OFM typed answers', async t => {
+  const port = decisionPorts({ onDecision: async () => LUNA })
+  const host = createCopilotHostServices({ authPorts: port.authPorts })
+  t.after(() => host.close())
+  const input = decisionBody('gpt-6-luna-decisions'), result = await host.operations.adapter.create(decisionRequest('gpt-6-luna-decisions', input), context())
+  const call = port.calls.bootstrap[0]
+  assert.equal(call.raw.url, 'https://api.githubcopilot.com/v1/decisions')
+  assert.equal(call.raw.endpointId, 'decisions')
+  assert.equal(call.raw.body.model, 'gpt-6-luna-decisions')
+  assert.equal(call.raw.body.input, input.state)
+  assert.deepEqual(call.raw.body.questions.map(question => question.type), ['choice', 'predicate', 'score'])
+  assert.equal(result.state, 'succeeded')
+  assert.doesNotThrow(() => validateOutput('decision', result.output, input))
+  assert.deepEqual(result.output.answers, [
+    { id: 'department', type: 'choice', value: 'billing', probability: 0.98, probabilities: { billing: 0.99, technical: 0.01 } },
+    { id: 'urgent', type: 'boolean', value: true, probability: 0.52 },
+    { id: 'severity', type: 'score', value: 1.92, probability: 0.88, probabilities: { '0': 0.01, '1': 0.06, '2': 0.93 } },
+  ])
+  assert.deepEqual(result.output.usage, LUNA.usage)
+})
+
+test('Copilot decision 401 renews the short-lived token once and retries; a second 401 is not a sign-out', async t => {
+  const port = decisionPorts({ onDecision: async (raw, options, attempt) => {
+    assert.equal(options.credential.secrets.copilotToken, attempt === 1 ? 'mock-copilot-token' : 'mock-new-token')
+    if (attempt === 1) throw { status: 401 }
+    return { model: 'microsoft-decision-1.1', answers: { urgent: { type: 'noul', noul: 0.93 } } }
+  } })
+  const host = createCopilotHostServices({ authPorts: port.authPorts })
+  t.after(() => host.close())
+  const result = await host.operations.adapter.create(decisionRequest(), context())
+  assert.equal(result.state, 'succeeded')
+  assert.equal(port.calls.bootstrap.length, 2)
+  assert.equal(port.calls.refresh, 1)
+
+  const alwaysRefused = decisionPorts({ onDecision: async () => { throw { status: 401 } } })
+  const host2 = createCopilotHostServices({ authPorts: alwaysRefused.authPorts })
+  t.after(() => host2.close())
+  await assert.rejects(host2.operations.adapter.create(decisionRequest(), context()), error => error.code === 'COPILOT_DECISION_UNAUTHORIZED' && error.status === 401 && error.code !== 'COPILOT_GITHUB_OAUTH_EXPIRED')
+  assert.equal(alwaysRefused.calls.bootstrap.length, 2)
+  assert.equal(alwaysRefused.calls.refresh, 1)
+})
+
+test('Copilot decision renewal failure from the token exchange keeps the sign-in expiry code', async t => {
+  const port = decisionPorts({ onDecision: async () => { throw { status: 401 } }, onRefresh: async () => { throw { code: 'COPILOT_GITHUB_OAUTH_EXPIRED', status: 401 } } })
+  const host = createCopilotHostServices({ authPorts: port.authPorts })
+  t.after(() => host.close())
+  await assert.rejects(host.operations.adapter.create(decisionRequest(), context()), { code: 'COPILOT_GITHUB_OAUTH_EXPIRED' })
+  assert.equal(port.calls.bootstrap.length, 1)
+  assert.equal(port.calls.refresh, 1)
+})
+
+test('Copilot decision rejects unknown models and malformed questions before asking GitHub', async t => {
+  const port = decisionPorts({ onDecision: async () => { throw new Error('must not be called') } })
+  const host = createCopilotHostServices({ authPorts: port.authPorts })
+  t.after(() => host.close())
+  await assert.rejects(host.operations.adapter.create({ ...decisionRequest(), modelId: 'github-copilot/gpt-5', input: { ...decisionBody(), model: 'gpt-5' } }, context()), { code: 'COPILOT_DECISION_MODEL_UNKNOWN' })
+  await assert.rejects(host.operations.adapter.create({ ...decisionRequest(), input: { ...decisionBody(), questions: { q: { type: 'box' } } } }, context()), { code: 'COPILOT_DECISION_BODY_INVALID' })
+  assert.equal(port.calls.bootstrap.length, 0)
+})
+
+test('Copilot decision can use the scoped requestJson port and renews with the returned credential revision', async t => {
+  let refreshes = 0
+  const host = createCopilotHostServices({ authPorts: { refreshAccount: async () => { refreshes++; return { revision: 2, credential: { id: credentialRef.id, revision: 2 } } } } })
+  t.after(() => host.close())
+  const plans = []
+  const ctx = { ...context(), requestJson: async plan => {
+    plans.push(plan)
+    if (plans.length === 1) throw { status: 401 }
+    return { model: 'microsoft-decision-1.1', answers: { urgent: { type: 'noul', noul: 0.93 } } }
+  } }
+  const result = await host.operations.adapter.create(decisionRequest(), ctx)
+  assert.equal(result.state, 'succeeded')
+  assert.equal(refreshes, 1)
+  assert.equal(plans.length, 2)
+  assert.deepEqual(plans[0].credentialRef, credentialRef)
+  assert.deepEqual(plans[1].credentialRef, { id: credentialRef.id, revision: 2 })
 })

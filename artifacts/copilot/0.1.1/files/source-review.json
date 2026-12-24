@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "taskId": "C005",
+  "packageId": "copilot",
+  "providerId": "github-copilot",
+  "sourcePackage": "@magpie-community/opencode-copilot-auth",
+  "source": {
+    "type": "git-directory",
+    "repository": "https://github.com/magpie-community/plugins",
+    "commit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "directory": "packages/copilot/",
+    "version": "0.2.0",
+    "sourceTreeSha256": null,
+    "archiveSha256": null
+  },
+  "reviewedFiles": [
+    {
+      "path": "LICENSE",
+      "size": 1081,
+      "sha256": "817c4a9835462815b48432b2b9cf130bc7cbaeb27ff5e80695d735ece3b0f62d",
+      "gitBlobSha1": "30658531b818d94a661f229cb45c503f328f4f60"
+    },
+    {
+      "path": "README.md",
+      "size": 11286,
+      "sha256": "1e271db786bdd01fd2dcef90d0344dba8be18fe2da769d4e6de260ceb81c5f65",
+      "gitBlobSha1": "44087687ec19ca08b0402281230fca6165d5d0e2"
+    },
+    {
+      "path": "decision.mjs",
+      "size": 14459,
+      "sha256": "4ddc5b853a7f40aa5b4be888ebac686f02afe1fdd020f9d0d3771629a7ca42e1",
+      "gitBlobSha1": "01cd180d1c7152080b1b070cf74b395933a95466"
+    },
+    {
+      "path": "decision.test.mjs",
+      "size": 14734,
+      "sha256": "a8060054339248fdde12d8c56235c8bb3f3e792db429ab208de1c9f1a9fd10fd",
+      "gitBlobSha1": "670e7d086279487726dd0c49e351e35ec7640368"
+    },
+    {
+      "path": "endpoints.mjs",
+      "size": 1181,
+      "sha256": "46d3db2c74b4cf265a7fb3bb7bffa64db19fef8e7e5f9eef8573548c7e562c61",
+      "gitBlobSha1": "c726313ff0d6a4161581af247a54629c4ad9b16a"
+    },
+    {
+      "path": "index.mjs",
+      "size": 11949,
+      "sha256": "b8fbb4e311aecae0084ac04a442d72259bf5b630c9ce54efaf06b3e0727caca4",
+      "gitBlobSha1": "2872afc431af26f347055eaba84d564ae28af886"
+    },
+    {
+      "path": "index.test.mjs",
+      "size": 15226,
+      "sha256": "1d7b74a8788f334e84361ddbc8da260a5a4760f2b5127d46b06b4106d60bc8c5",
+      "gitBlobSha1": "38d79489862ec486a2934c00b21148962e9b1c9d"
+    },
+    {
+      "path": "opencode.mjs",
+      "size": 304,
+      "sha256": "30a810bb9ec309489ac504aa7f48e147b96c01205ee28716a0c97fc0e4f32804",
+      "gitBlobSha1": "ec5029ec89e654097e9aa3d731d3295deb998e37"
+    },
+    {
+      "path": "opencode2.mjs",
+      "size": 26903,
+      "sha256": "5bb700f5668aacf71d2959fdfaa7198604cf4e55385c5e4eeb305b6ad923f9fd",
+      "gitBlobSha1": "37c5bedb1849a57dae5d826687407c89c2be9213"
+    },
+    {
+      "path": "package.json",
+      "size": 811,
+      "sha256": "9ad0841b5a482763d34ce0f0e7302af9a1f80cef036b7b9fcac617ef9c34e6b1",
+      "gitBlobSha1": "1262a4dd74262a30a4f2b22fffc25490c8e6bda4"
+    },
+    {
+      "path": "usage.mjs",
+      "size": 7304,
+      "sha256": "261c8a53b0944b7ac4417d1eba85cea8d87ce0597ffb6db7732c17f05c0e2578",
+      "gitBlobSha1": "b05bd6f98a283c3a48efbc31f18d9cca4fb41e2b"
+    },
+    {
+      "path": "usage.test.mjs",
+      "size": 17706,
+      "sha256": "0316d56b0a2e737baea39d4ae24dd823f30780c57327ffd845777a84ce3230c0",
+      "gitBlobSha1": "7e9d79b5fef4e36c6305648c0ca15281bf1a28f9"
+    }
+  ],
+  "relationship": "Independent OFM adapter; upstream endpoint/header/OAuth/usage and decision-model behavior reviewed statically; no Magpie internal business code or bridge",
+  "dynamicCatalog": {
+    "endpoint": "/models",
+    "metadata": "only service-returned capabilities, limits and supported_endpoints; two static decision models are added with decides:true and operationKinds:[decision]",
+    "liveSchema": "NOT_RUN; GET /models and POST /v1/systemone or /v1/decisions acceptance required"
+  },
+  "identity": "C005 extension github-copilot is not N05 native copilot",
+  "liveBehavior": "NOT_RUN",
+  "integration": {
+    "factory": "createCopilotHostServices",
+    "configuration": "githubDomain defaults github.com; one trusted deployment per host registration",
+    "services": "registration.services = host (candidate presently expects host.services)",
+    "missing": [
+      "public bootstrapJson binding with device/oauth/exchange profiles",
+      "auth presentation callback and auth.step polling UI",
+      "beforeRequest invocation before account readiness checks; refreshAccount must delegate authority.refresh and reload the summary/credentialRef",
+      "Responses must dispatch request.prepare/execute with openai-responses, not unavailable operation backend",
+      "enterprise requires explicit user-approved origins returned by requiredNetworkOrigins and host-provided copilotDomain request extension; never wildcard arbitrary domains"
+    ]
+  }
+}
