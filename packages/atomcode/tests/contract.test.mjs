@@ -3,7 +3,7 @@ import test from 'node:test'
 import { createAtomCodeProviderRegistration, createPlugin } from '../main.mjs'
 
 test('plugin factory exposes AtomCode through the Provider API 3 contract', async () => {
-  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'atomcode', version: '0.1.0' })
+  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'atomcode', version: '0.1.1' })
   const description = plugin.providers.atomcode.describe()
   assert.equal(description.packageId, 'atomcode')
   assert.equal(description.providers[0].id, 'atomcode')
@@ -17,13 +17,13 @@ test('plugin factory exposes AtomCode through the Provider API 3 contract', asyn
 })
 
 test('provider factory retains the current loader envelope as compatibility input', async () => {
-  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'atomcode', version: '0.1.0' })
+  const plugin = await createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'atomcode', version: '0.1.1' })
   assert.equal(plugin.providers.atomcode.describe().providers[0].id, 'atomcode')
 })
 
 test('provider factory rejects mismatched contract and package identities', async () => {
-  await assert.rejects(createPlugin({ contract: 'wrong', packageId: 'atomcode', version: '0.1.0' }), /ATOMCODE_FACTORY_IDENTITY/)
-  await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'other', version: '0.1.0' }), /ATOMCODE_FACTORY_IDENTITY/)
+  await assert.rejects(createPlugin({ contract: 'wrong', packageId: 'atomcode', version: '0.1.1' }), /ATOMCODE_FACTORY_IDENTITY/)
+  await assert.rejects(createPlugin({ contract: 'ofm-provider-api/3', packageId: 'other', version: '0.1.1' }), /ATOMCODE_FACTORY_IDENTITY/)
 })
 
 test('host registration builder connects all package-owned services with artifact identity', async () => {

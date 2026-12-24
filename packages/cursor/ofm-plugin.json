@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "cursor",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Cursor",
   "description": "Native Cursor subscription authentication, live model variants, plan quotas and account-bound Connect streaming with client tools.",
   "author": "OFM contributors",
@@ -20,6 +20,7 @@
     "ofm-plugin.json",
     "protocol.mjs",
     "wire.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs"
   ],
   "permissions": {

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "packageId": "cursor",
   "taskId": "C019",
-  "registrySourceRevision": "d065859462647722214164d5112279815d70d0c5",
+  "registrySourceRevision": "545c080afdd20d38bc42181e1708f13b64064b82",
   "reference": {
     "package": "@magpie-community/opencode-cursor-auth",
-    "version": "0.2.51",
+    "version": "0.2.89",
     "license": "MIT",
     "archiveSha256": "368b26de737ef2076a2dfdf49c677d103500c9666bf0dee382781492fd354237",
     "integrity": "sha512-5ih0bhCz+pQZfPf0T3kBmupe3Blg1Dz1a6Ig2P0evntvhYTUwOFJR2qJ5CAF9oHRRk+bjX90D8ARaPT7DbwvDw=="

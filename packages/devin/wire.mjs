@@ -22,4 +22,3 @@ export function encodeChat(body, token, os = 'unknown') {
   const head = new Uint8Array(5); head[0] = zipped ? 1 : 0; new DataView(head.buffer).setUint32(1, data.length)
   return { bodyBytes: concatenate([head, data]), headers: zipped ? { 'connect-content-encoding': 'gzip' } : {} }
 }
-

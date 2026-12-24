@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "zcode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "ZCode",
   "description": "ZCode Start Plan and Coding Plan provider with browser or explicit session-token authentication, dynamic model and token allowance observations, chat, and daily grant actions.",
   "author": "OFM Extensions maintainers",
@@ -23,6 +23,7 @@
     "protocol.mjs",
     "source-review.json",
     "source.json",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs",
     "tests/host.test.mjs",
     "tests/legacy-import.test.mjs",
@@ -149,10 +150,10 @@
   "extensions": {
     "distribution": "bundled-and-market",
     "sourcePackage": "@magpie-community/opencode-zcode-auth",
-    "sourceVersion": "0.1.73",
+    "sourceVersion": "0.1.89",
     "sourceRepository": "https://github.com/magpie-community/plugins",
-    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
-    "sourceIntegrity": "sha512-KDP5huhzGc/Er6EhHlRi4MzXh8T6nUZCCM61f/s7T0Cz6tD3cWw+cYnMlvVnjm/smor7Dpo55tNf2rtenD3Piw==",
+    "sourceCommit": "545c080afdd20d38bc42181e1708f13b64064b82",
+    "sourceIntegrity": null,
     "liveBehavior": "NOT_RUN"
   },
   "summary": "Connect a ZCode session to its live model catalogue and token allowance. Coding Plan and Start Plan requests use their respective Anthropic Messages endpoints; daily claims remain explicit and report captcha requirements instead of pretending success.",
@@ -164,6 +165,6 @@
   ],
   "publishedAt": "2026-11-28T00:00:00.000Z",
   "changelog": [
-    "0.1.0 Adds an OFM-native ZCode provider with artifact-bound host services and dynamic account observations."
+    "0.1.1 Port magpie zcode 0.1.86-0.1.89: inputFormat video/audio/pdf capabilities, neutral Start Plan opener, 24h suspended Start Plan hold."
   ]
 }

@@ -4,10 +4,10 @@ import { spawnSync } from 'node:child_process'
 import { createPlugin, createZcodeProviderRegistration } from '../main.mjs'
 
 test('factory exposes the provider and request preparation', async () => {
-  const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'zcode', version: '0.1.0' })
+const plugin = await createPlugin({ contract: 'ofm-provider-api/3', packageId: 'zcode', version: '0.1.1' })
   assert.equal(typeof plugin.providers.zcode.describe, 'function')
   assert.equal(typeof plugin.providers.zcode['request.prepare'], 'function')
-  await assert.rejects(createPlugin({ contract: 'bad', packageId: 'zcode', version: '0.1.0' }), /ZCODE_FACTORY_IDENTITY/)
+await assert.rejects(createPlugin({ contract: 'bad', packageId: 'zcode', version: '0.1.1' }), /ZCODE_FACTORY_IDENTITY/)
 })
 
 test('entry graph loads and migration hashes work in a relative-import-only VM without Node globals', () => {

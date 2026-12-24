@@ -43,6 +43,13 @@ export function unwrap(payload) {
   if (Object.hasOwn(payload, 'code') && payload.code !== 0) {
     if ([200001, 200003].includes(payload.code)) throw new RaccoonError('RACCOON_AUTH_EXPIRED', { status: 401 })
     if (payload.code === 200035) fail('RACCOON_CODE_EXPIRED')
+    // Raccoon refuses the model service itself with 200114 (HTTP 403): it is not the 429
+    // family, so no account is rested for it, and the vendor's own words are kept
+    // (magpie raccoon 0.1.44). The message says which side refused.
+    if (payload.code === 200114) {
+      const said = typeof payload.msg === 'string' && payload.msg.trim() ? payload.msg.trim().slice(0, 300) : typeof payload.message === 'string' && payload.message.trim() ? payload.message.trim().slice(0, 300) : '当前请求无权访问模型服务'
+      throw new RaccoonError('RACCOON_MODEL_SERVICE_REFUSED', { status: 403, message: `上游拒绝模型服务（200114）：${said}` })
+    }
     fail('RACCOON_UPSTREAM_REJECTED')
   }
   const data = Object.hasOwn(payload, 'data') ? payload.data : payload
@@ -209,5 +216,15 @@ export function prepareChat(input, call, settings = configuration()) {
   const turn = input.turnId ?? `${session}-turn-${input.input.messages.filter(message => message?.role === 'user').length}`
   if (!turn || turn.length > 256 || /[\r\n]/.test(turn)) fail('RACCOON_INVALID_REQUEST')
   aborted(call.signal)
-  return { requestId: input.requestId, transport: input.input.stream === false ? 'http' : 'sse', url: `${settings.llmBase}/chat/completions`, method: 'POST', headers: { 'content-type': 'application/json', accept: input.input.stream === false ? 'application/json' : 'text/event-stream', 'x-raccoon-call-kind': 'session_turn' }, body: { ...copy(input.input), model, stream: input.input.stream !== false }, credentialRef: copy(credentialRef), responseProtocol: 'openai-chat', extensions: { ofmNative: { endpointId: 'raccoon.chat' } } }
+  const body = { ...copy(input.input), model, stream: input.input.stream !== false }
+  // An argument-less tool sent as `"parameters": {}` is refused by SenseTime with 400
+  // "tools.N.function.parameters must be a JSON Schema of type object", so a function tool
+  // whose root schema names no type goes out as an object with an empty properties map.
+  // A schema that names a type, and anything below the root, goes as given (magpie raccoon 0.1.37).
+  if (Array.isArray(body.tools)) for (const tool of body.tools) {
+    const fn = record(tool) ? tool.function : null, p = record(fn) ? fn.parameters : undefined
+    if (!record(p) || 'type' in p) continue
+    fn.parameters = { type: 'object', ...p, ...(p.properties ? {} : { properties: {} }) }
+  }
+  return { requestId: input.requestId, transport: input.input.stream === false ? 'http' : 'sse', url: `${settings.llmBase}/chat/completions`, method: 'POST', headers: { 'content-type': 'application/json', accept: input.input.stream === false ? 'application/json' : 'text/event-stream', 'x-raccoon-call-kind': 'session_turn' }, body, credentialRef: copy(credentialRef), responseProtocol: 'openai-chat', extensions: { ofmNative: { endpointId: 'raccoon.chat' } } }
 }

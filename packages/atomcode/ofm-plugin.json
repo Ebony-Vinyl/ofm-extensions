@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "atomcode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "AtomCode",
   "description": "AtomGit CodingPlan provider with browser OAuth or selected CLI import, dynamic models, usage observations and idempotent plan claims.",
   "author": "OFM Extensions maintainers",
@@ -24,6 +24,7 @@
     "protocol.mjs",
     "source-review.json",
     "source.json",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs",
     "tests/host.test.mjs",
     "tests/protocol.test.mjs"
@@ -164,8 +165,8 @@
           "reasoning"
         ],
         "evidence": {
-          "version": "0.3.1",
-          "source": "Static protocol review of @magpie-community/opencode-atomcode-auth@0.3.1 at magpie-community/plugins@d065859462647722214164d5112279815d70d0c5; live behavior NOT_RUN",
+          "version": "0.3.7",
+          "source": "Static protocol review of @magpie-community/opencode-atomcode-auth@0.3.7 at magpie-community/plugins@545c080afdd20d38bc42181e1708f13b64064b82; live behavior NOT_RUN",
           "verifiedAt": null,
           "evidenceRef": "source-review.json"
         },
@@ -181,9 +182,9 @@
   "extensions": {
     "distribution": "market",
     "sourcePackage": "@magpie-community/opencode-atomcode-auth",
-    "sourceVersion": "0.3.1",
+    "sourceVersion": "0.3.7",
     "sourceRepository": "https://github.com/magpie-community/plugins",
-    "sourceCommit": "d065859462647722214164d5112279815d70d0c5",
+    "sourceCommit": "545c080afdd20d38bc42181e1708f13b64064b82",
     "sourceTreeSha256": "a2e78200241a645e1d57ea0feba312ca98cec649a8ebf57b130d94ebffb6b9de",
     "sourceArchiveSha256": "d4c17afc6a56c52eea4a2049d7f26b88559f46fb4656ed1e0f6533ba973f26d3",
     "packageLicenseSha256": "09b08a5561b78adb2914357398814e7faead4a21150f33b675bbf5fc014c67d2",

@@ -21,8 +21,8 @@ test('five provider factories validate against the single API3 SDK in each mecha
   normalizeManifestV3(JSON.parse(fs.readFileSync(new URL('../ofm-plugin.json', import.meta.url))))
   const { createPlugin } = await import('../main.mjs')
   for (const contract of ['ofm-native-mechanism/1', 'ofm-provider-api/3']) {
-    const plugin = await createPlugin({ contract, packageId: 'qoder', version: '0.1.0' })
-    assert.equal(Object.keys(plugin.providers).length, 5)
+    const plugin = await createPlugin({ contract, packageId: 'qoder', version: '0.1.1' })
+    assert.equal(Object.keys(plugin.providers).length, 6)
     for (const provider of Object.values(plugin.providers)) assertContract('DescribeResult', provider.describe())
   }
 })
@@ -158,7 +158,7 @@ test('worker entry is pure and all local imports load inside the actual native V
     const manifest = JSON.parse(fs.readFileSync(new URL('ofm-plugin.json', root)))
     const modules = new Map(), context = createContext({ structuredClone, URL, TextEncoder })
     async function load(url) { if (modules.has(url.href)) return modules.get(url.href); const module = new SourceTextModule(fs.readFileSync(url, 'utf8'), { context, identifier: url.href }); modules.set(url.href, module); await module.link(specifier => { assert.ok(specifier.startsWith('./')); return load(new URL(specifier, url)) }); return module }
-    const entry = await load(new URL(manifest.main, root)); await entry.evaluate(); const plugin = await entry.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'qoder', version: '0.1.0' }); assert.equal(Object.keys(plugin.providers).length, 5)
+    const entry = await load(new URL(manifest.main, root)); await entry.evaluate(); const plugin = await entry.namespace.createPlugin({ contract: 'ofm-native-mechanism/1', packageId: 'qoder', version: '0.1.1' }); assert.equal(Object.keys(plugin.providers).length, 6)
   `
   const result = spawnSync(process.execPath, ['--experimental-vm-modules', '--input-type=module', '-e', script], { encoding: 'utf8', timeout: 15000, windowsHide: true })
   assert.equal(result.status, 0, result.stderr || result.stdout)

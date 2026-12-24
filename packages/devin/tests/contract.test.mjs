@@ -180,7 +180,7 @@ test('fragmented and gzip Connect replies preserve unicode, reasoning, usage and
 })
 
 test('Connect tool fragments preserve upstream call identity and finish as tool_calls', async () => {
-  const bytes = message(frame(blob(6, message(blob(1, 'Bash:0#opaque'), blob(2, 'lookup'), blob(3, '{"q":')))), frame(blob(6, blob(3, '1}'))), end())
+  const bytes = message(frame(blob(6, message(blob(1, 'Bash:0#opaque'), blob(2, 'lookup'), blob(3, '{"q":')))), frame(message(blob(6, blob(3, '1}')), blob(7, message(vint(2, 11), vint(3, 5))))), end())
   const events = await collect(responseEvents(chunks(bytes)))
   assert.equal(events[0].payload.id, 'Bash:0#opaque'); assert.equal(events[0].payload.name, 'lookup')
   assert.equal(events.filter(row => row.type === 'tool-call').map(row => row.payload.fragment).join(''), '{"q":1}')

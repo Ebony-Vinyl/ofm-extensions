@@ -1,6 +1,6 @@
 import snapshot from './models.mjs'
 
-export const ID = 'devin', VERSION = '0.1.0'
+export const ID = 'devin', VERSION = '0.1.1'
 export const SERVER = 'https://server.codeium.com'
 export const CHAT_PATH = '/exa.api_server_pb.ApiServerService/GetChatMessage'
 export const MODELS_PATH = '/exa.api_server_pb.ApiServerService/GetCliModelConfigs'
@@ -9,7 +9,7 @@ export const EXCHANGE_PATH = '/exa.seat_management_pb.SeatManagementService/Exch
 export const WIRE = 'devin-connect-chat/1', CLI_VERSION = '3000.11.3'
 export const clone = value => structuredClone(value)
 export const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
-export const evidence = { version: '0.1.46', source: 'npm:@magpie-community/opencode-devin-auth@0.1.46; static protocol review, real upstream NOT_RUN', verifiedAt: null, evidenceRef: 'source.json' }
+export const evidence = { version: '0.1.57', source: 'npm:@magpie-community/opencode-devin-auth@0.1.57; static protocol review, real upstream NOT_RUN', verifiedAt: null, evidenceRef: 'source.json' }
 export function fail(code, status) { throw Object.assign(new Error(code), { code, ...(status ? { status } : {}) }) }
 const localId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)
 const modelId = value => typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,219}$/.test(value)
@@ -84,9 +84,10 @@ export function metadata(token, os) {
 }
 export function encodeModels(token, os = 'unknown') { return new Message().bytes(1, metadata(token, os)).done() }
 export function parseModels(bytes, accountRef, at) {
-  scope(accountRef); const rows = [], seen = new Set()
+  scope(accountRef); const rows = [], seen = new Set(); let sawConfig = false
   for (const root of fields(bytes)) {
     if (root.number !== 1 || root.wire !== 2) continue
+    sawConfig = true
     const row = { context: null, output: null, images: false }; let explicitContext
     for (const field of fields(root.data)) {
       if (field.number === 22 && field.wire === 2) row.id = decodeText(field.data)
@@ -94,6 +95,11 @@ export function parseModels(bytes, accountRef, at) {
       else if (field.number === 18 && field.wire === 0) explicitContext = positive(field.value)
       else if (field.number === 5 && field.wire === 0) row.images = !!field.value
       else if (field.number === 24 && field.wire === 0) row.free = field.value === 4
+      // Devin's GetCliModelConfigs names every model and marks those the account's plan does
+      // not serve as disabled (field 4, with disabled_reason 33: "Upgrade to Pro to access this
+      // model"). Offering them made a request fail as "no longer available" (magpie devin 0.1.57).
+      else if (field.number === 4 && field.wire === 0) row.disabled = field.value === 1
+      else if (field.number === 33 && field.wire === 2) row.disabledReason = decodeText(field.data)
       else if (field.number === 23 && field.wire === 2) {
         for (const nested of fields(field.data)) {
           if (nested.number === 4 && nested.wire === 0) row.context = positive(nested.value)
@@ -102,10 +108,11 @@ export function parseModels(bytes, accountRef, at) {
         }
       }
     }
-    if (!modelId(row.id) || seen.has(row.id) || /^(adaptive|fusion)$/i.test(row.family ?? row.id)) continue
+    if (row.disabled || !modelId(row.id) || seen.has(row.id) || /^(adaptive|fusion)$/i.test(row.family ?? row.id)) continue
     row.context = explicitContext ?? row.context; seen.add(row.id); rows.push(model(row, at, accountRef))
   }
-  if (!rows.length) fail('DEVIN_EMPTY_MODEL_CATALOG')
+  // A reply whose every config is disabled is a list of none, not an unread reply.
+  if (!rows.length && !sawConfig) fail('DEVIN_EMPTY_MODEL_CATALOG')
   return rows
 }
 
@@ -244,6 +251,9 @@ export async function* responseEvents(source, signal, inflate) {
     if (signal?.aborted) fail('DEVIN_CANCELLED')
     if (pending.length || !end) fail('DEVIN_STREAM_TRUNCATED')
     if (!content) fail('DEVIN_RESPONSE_EMPTY', 502)
+    // A whole reply's last frame counts its tokens (field 7). A clean Connect end with no count
+    // after text, reasoning or a call is a reply broken off, not a finished one (magpie devin 0.1.55).
+    if (!hasUsage) fail('DEVIN_STREAM_TRUNCATED', 502)
     if (hasUsage) yield { type: 'tokens', tokens }
     yield { type: 'finish', reason: toolIndex >= 0 || stop === 10 ? 'tool_calls' : stop === 3 ? 'length' : 'stop' }
   } finally {

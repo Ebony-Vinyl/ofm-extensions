@@ -117,6 +117,7 @@ const SCHEMA_ONE = ["items", "additionalProperties", "contains", "propertyNames"
 const SCHEMA_LISTS = ["anyOf", "oneOf", "allOf", "prefixItems"]
 
 const isGoogle = (model) => /^google\/|(?:^|\/)gemini/i.test(String(model ?? ""))
+const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v)
 
 function pointerTarget(root, ref) {
   if (ref !== "#" && !ref.startsWith("#/")) return undefined
@@ -155,7 +156,103 @@ function googleSchema(schema) {
     for (const k of SCHEMA_LISTS) if (Array.isArray(out[k])) out[k] = out[k].map((v) => walk(v, open, depth))
     return out
   }
-  return walk(schema, [], 0)
+  return breakRefLoops(walk(schema, [], 0)).schema
+}
+
+// Tool schemas whose $refs loop in the shape Vertex AI takes them (magpie commandcode 0.1.30,
+// plugins#2183): a loop through required fields (Codex's request_environment_input) is
+// answered 400 "ref loops are only supported if they include optional or nullable property
+// values". breakRefLoops breaks one step of each such loop, the least it can, and returns
+// { schema, changed }; the input is never changed.
+const REF_UNIONS = ["anyOf", "oneOf", "allOf"]
+const REF_PASS_ONE = ["not", "if", "then", "else", "contains", "propertyNames", "unevaluatedProperties", "unevaluatedItems", "additionalItems", "contentSchema"]
+const REF_PASS_MAP = ["dependentSchemas"]
+const REF_DEFS = ["$defs", "definitions"]
+const REF_RANK = { required: 0, minItems: 1, additional: 2, ref: 3 }
+const refNullType = s => isObj(s) && (s.type === "null" || (Array.isArray(s.type) && s.type.includes("null")))
+const refNullable = s => isObj(s) && (s.nullable === true || refNullType(s) || REF_UNIONS.slice(0, 2).some(k => Array.isArray(s[k]) && s[k].some(refNullType)))
+function refPointer(root, ref) {
+  if (ref === "#") return root
+  if (!ref.startsWith("#/")) return undefined
+  let cur = root
+  for (let tok of ref.slice(2).split("/")) {
+    try { tok = decodeURIComponent(tok) } catch {}
+    tok = tok.replaceAll("~1", "/").replaceAll("~0", "~")
+    if (!isObj(cur) && !Array.isArray(cur)) return undefined
+    if (!Object.hasOwn(cur, tok)) return undefined
+    cur = cur[tok]
+  }
+  return cur
+}
+function refSteps(root, s) {
+  const out = []
+  const add = (to, kind, fix) => { if (isObj(to)) out.push({ to, kind, fix }) }
+  if (typeof s.$ref === "string") add(refPointer(root, s.$ref), "ref", () => { delete s.$ref })
+  if (isObj(s.properties)) {
+    const req = Array.isArray(s.required) ? s.required : []
+    for (const [k, v] of Object.entries(s.properties)) {
+      if (!req.includes(k) || refNullable(v)) continue
+      add(v, "required", () => { const rest = s.required.filter(r => r !== k); if (rest.length) s.required = rest; else delete s.required })
+    }
+  }
+  if (typeof s.minItems === "number" && s.minItems > 0) {
+    const drop = () => { delete s.minItems }
+    if (isObj(s.items)) add(s.items, "minItems", drop)
+    for (const key of ["items", "prefixItems"]) if (Array.isArray(s[key])) s[key].forEach((v, i) => { if (i < s.minItems) add(v, "minItems", drop) })
+  }
+  if (isObj(s.additionalProperties)) add(s.additionalProperties, "additional", () => { delete s.additionalProperties })
+  if (isObj(s.patternProperties)) for (const [p, v] of Object.entries(s.patternProperties)) add(v, "additional", () => { delete s.patternProperties[p]; if (Object.keys(s.patternProperties).length === 0) delete s.patternProperties })
+  for (const k of REF_UNIONS) if (Array.isArray(s[k])) for (const v of s[k]) add(v, null)
+  for (const k of REF_PASS_ONE) add(s[k], null)
+  for (const k of REF_PASS_MAP) if (isObj(s[k])) for (const v of Object.values(s[k])) add(v, null)
+  return out
+}
+function refSchemas(root) {
+  const all = [], seen = new Set()
+  const walk = s => {
+    if (!isObj(s) || seen.has(s)) return
+    seen.add(s); all.push(s)
+    for (const k of ["properties", "patternProperties", ...REF_PASS_MAP, ...REF_DEFS]) if (isObj(s[k])) for (const v of Object.values(s[k])) walk(v)
+    for (const k of ["items", "additionalProperties", ...REF_PASS_ONE]) walk(s[k])
+    for (const k of ["items", "prefixItems", ...REF_UNIONS]) if (Array.isArray(s[k])) for (const v of s[k]) walk(v)
+  }
+  walk(root); return all
+}
+function findRefLoop(root) {
+  const state = new Map(), path = [], at = new Map()
+  const visit = s => {
+    state.set(s, 1); at.set(s, path.length)
+    for (const step of refSteps(root, s)) {
+      const st = state.get(step.to)
+      if (st === 1) return [...path.slice(at.get(step.to)), step]
+      if (st === 2) continue
+      path.push(step)
+      const loop = visit(step.to)
+      if (loop) return loop
+      path.pop()
+    }
+    state.set(s, 2); at.delete(s); return undefined
+  }
+  for (const s of refSchemas(root)) { if (state.has(s)) continue; const loop = visit(s); if (loop) return loop }
+  return undefined
+}
+function breakRefLoops(schema) {
+  if (!isObj(schema) || !JSON.stringify(schema).includes('"$ref"')) return { schema, changed: false }
+  if (!findRefLoop(schema)) return { schema, changed: false }
+  const copy = structuredClone(schema)
+  for (let i = 0; i < 10000; i++) {
+    const loop = findRefLoop(copy)
+    if (!loop) break
+    let pick
+    for (let j = loop.length - 1; j >= 0; j--) {
+      const step = loop[j]
+      if (step.kind == null) continue
+      if (!pick || REF_RANK[step.kind] < REF_RANK[pick.kind]) pick = step
+    }
+    if (!pick) break
+    pick.fix()
+  }
+  return { schema: copy, changed: true }
 }
 
 // noSurrogatePatterns is a tool's parameters with each pattern that names
@@ -215,4 +312,4 @@ function noSurrogatePatterns(schema) {
 }
 
 
-export { THINK_OFF, GO_MODELS, FREE, refuses, googleSchema, noSurrogatePatterns };
+export { THINK_OFF, GO_MODELS, FREE, refuses, googleSchema, noSurrogatePatterns, breakRefLoops };

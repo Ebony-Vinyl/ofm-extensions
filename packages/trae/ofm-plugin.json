@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "trae",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "name": "Trae",
   "description": "Trae CN and Global account authentication, live models, SOLO streaming and account maintenance.",
   "author": "OFM contributors",
@@ -21,6 +21,7 @@
     "protocol.mjs",
     "source.json",
     "stream.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/context-errors.test.mjs",
     "tests/contract.test.mjs",
     "tests/host-adapters.mjs",
@@ -156,8 +157,8 @@
           }
         ],
         "evidence": {
-          "version": "0.2.60",
-          "source": "npm:@magpie-community/opencode-trae-auth@0.2.60",
+          "version": "0.2.93",
+          "source": "npm:@magpie-community/opencode-trae-auth@0.2.93",
           "verifiedAt": null
         }
       },
@@ -242,8 +243,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.2.60",
-          "source": "npm:@magpie-community/opencode-trae-auth@0.2.60",
+          "version": "0.2.93",
+          "source": "npm:@magpie-community/opencode-trae-auth@0.2.93",
           "verifiedAt": null
         }
       }

@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "commandcode",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Command Code",
   "description": "Native Studio sign-in, plan-aware live models, Provider API and Go generation, quota and typed Jev decisions.",
   "author": "OFM contributors",
@@ -22,6 +22,7 @@
     "ofm-build.json",
     "ofm-plugin.json",
     "tests/contract.test.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "LICENSE.magpie-community"
   ],
   "permissions": {
@@ -138,8 +139,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.26",
-          "source": "npm:@magpie-community/opencode-commandcode-auth@0.1.26",
+          "version": "0.1.36",
+          "source": "npm:@magpie-community/opencode-commandcode-auth@0.1.36",
           "verifiedAt": null
         },
         "extensions": {

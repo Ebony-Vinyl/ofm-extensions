@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "providerApi": 3,
   "id": "kiro",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "name": "Kiro",
   "description": "Native Kiro subscription/API-key authentication, regional live models, credit usage and AWS event streaming.",
   "author": "OFM contributors",
@@ -20,6 +20,7 @@
     "ofm-plugin.json",
     "protocol.mjs",
     "stream.mjs",
+    "tests/c13-magpie-parity.test.mjs",
     "tests/contract.test.mjs"
   ],
   "permissions": {
@@ -287,8 +288,8 @@
         ],
         "actions": [],
         "evidence": {
-          "version": "0.1.44",
-          "source": "npm:@magpie-community/opencode-kiro-auth@0.1.44",
+          "version": "0.1.60",
+          "source": "npm:@magpie-community/opencode-kiro-auth@0.1.60",
           "verifiedAt": null
         },
         "extensions": {

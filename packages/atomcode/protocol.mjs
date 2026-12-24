@@ -38,6 +38,11 @@ export function planNeedsClaim(status, now = Date.now()) {
   const plan = isRecord(status.codingplan_free) ? status.codingplan_free : isRecord(status.plan) ? status.plan : null
   if (!plan || typeof plan.plan_name !== 'string' || !plan.plan_name.trim()) return true
   const remaining = plan.remaining_days === null || plan.remaining_days === undefined || plan.remaining_days === '' ? null : Number(plan.remaining_days)
+  // An unclaimed placeholder plan carries no remaining days and no expiry; its status is -1
+  // or it was never claimed, so the daily claim must take it instead of reading it as held
+  // (magpie atomcode 0.3.7). A plan with one of the two dates missing stays as it was.
+  const datesMissing = remaining === null && (plan.expires_at === null || plan.expires_at === undefined || plan.expires_at === '')
+  if (datesMissing && (Number(plan.status) === -1 || plan.claimed_at === null || plan.claimed_at === undefined)) return true
   if (remaining !== null && Number.isFinite(remaining) && remaining <= 0) return true
   const expiresAt = atomInstant(plan.expires_at)
   return expiresAt !== null && now > expiresAt + 24 * 60 * 60 * 1000

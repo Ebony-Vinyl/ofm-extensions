@@ -1,12 +1,22 @@
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const COSY_VERSION = '1.1.96-hotfix.8'
 const cn = { clientId: 'e883ade2-e6e3-4d6d-adf7-f92ceff5fdcb', openapi: 'https://openapi.qoder.com.cn', api: 'https://gateway.qoder.com.cn', deviceChat: true }
 const qw = { clientId: cn.clientId, openapi: 'https://gateway.qwenwork.cn', api: 'https://gateway.qwenwork.cn', deviceOnly: true, cosyVersion: '1.1.59', scene: 'qwork', businessProduct: 'qoder_work', clientType: '6' }
+// QwenWork Intl (qwenwork.ai) is an Ory issuer of its own (magpie qoder 0.2.112).
+// Its device wrapper is gateway.qwenwork.ai/device/selectAccounts and accepts only the
+// brand's own client with the bare qwenwork:// deeplink, while the issuer knows the desktop
+// client and its registered callback. The three tiers are routing pools, and price_factor 0
+// here means "no per-token surcharge", not "free" (a Free plan pays from its credit pool).
+const qwi = { clientId: 'qwenwork-desktop-app', deviceClientId: 'cc65e5fc-05bd-4f5d-a4e8-0df19aa3d75a', deviceRedirect: 'qwenwork://', deviceWeb: 'https://gateway.qwenwork.ai', openapi: 'https://gateway.qwenwork.ai', api: 'https://gateway.qwenwork.ai', deviceOnly: true, cosyVersion: '1.1.59', scene: 'qwork', businessProduct: 'qoder_work', clientType: '6', freePricing: false }
+export const DECLARED_MODELS = {
+  'qwenwork-intl': [{ key: 'qwork-auto', display_name: 'Standard｜Qwen3.8-Flash', is_vl: true, max_input_tokens: 180000 }, { key: 'qwork-advanced', display_name: 'Pro', is_vl: true, max_input_tokens: 180000 }, { key: 'qwork-ultimate', display_name: 'Flagship', is_vl: true, max_input_tokens: 180000 }],
+}
 export const SITES = {
   qoder: { id: 'qoder', name: 'Qoder', web: 'https://qoder.com', openapi: 'https://openapi.qoder.sh', api: 'https://api3.qoder.sh', clientId: '732aef47-9cf2-46a2-95fe-4cebb5d0d1fa' },
   'qoder-cn': { ...cn, id: 'qoder-cn', name: 'Qoder CN', web: 'https://qoder.cn' },
   'qoder-team': { ...cn, id: 'qoder-team', name: 'Qoder Teams', web: 'https://qoder.com.cn' },
   qwenwork: { ...qw, id: 'qwenwork', name: 'QwenWork', web: qw.api },
+  'qwenwork-intl': { ...qwi, id: 'qwenwork-intl', name: 'QwenWork Intl', web: 'https://qwenwork.ai' },
   'qwenwork-enterprise': { ...qw, id: 'qwenwork-enterprise', name: 'QwenWork Enterprise', web: qw.api },
 }
 export const PATHS = { poll: '/api/v1/deviceToken/poll', deviceRefresh: '/api/v1/deviceToken/refresh', job: '/api/v1/me/jobToken', pat: '/api/v1/jobToken/exchange', refresh: '/api/v1/jobToken/refresh', user: '/api/v1/userinfo', models: '/algo/api/v2/model/list', chat: '/algo/api/v2/service/pro/sse/agent_chat_generation', usage: '/sash/api/v2/me/usage', campaigns: '/sash/api/v1/me/campaigns', context: '/api/v1/adapter/user/account-context', wallets: '/api/v1/adapter/user/wallets' }
@@ -17,7 +27,7 @@ export const unwrap = value => value?.data && typeof value.data === 'object' && 
 export function assertUpstream(value) {
   if (value?.error || value?.code !== undefined && ![0, '0', 'OK', 'SUCCESS', 200, '200'].includes(value.code)) {
     const code = String(value.code ?? value.error?.code ?? '')
-    fail(code === '105' ? 'QODER_AUTH_EXPIRED' : code === '10605' ? 'QODER_QUEUED' : ['110', '112', '113', '114', '115', '116', '117', '118', '119', '122'].includes(code) ? 'QODER_QUOTA' : 'QODER_UPSTREAM', { upstreamCode: code })
+    fail(code === '105' ? 'QODER_AUTH_EXPIRED' : code === '10605' ? 'QODER_QUEUED' : code === '406' ? 'QODER_CONTENT_FILTER' : ['110', '112', '113', '114', '115', '116', '117', '118', '119', '122'].includes(code) ? 'QODER_QUOTA' : 'QODER_UPSTREAM', { upstreamCode: code, ...(code === '406' ? { status: 406 } : {}) })
   }
   return unwrap(value)
 }
@@ -27,7 +37,7 @@ export function descriptor(id) {
   const methods = [{ id: `${id}-device`, label: `Sign in to ${site.name}`, kind: 'device-code', resumable: true, expiresInMs: 900000, inputSchema: { type: 'object', properties: { ...(domain ? { origin: { type: 'string' } } : {}), ...(site.deviceChat ? { instance: { type: 'string' } } : {}) }, ...(domain ? { required: ['origin'] } : {}), additionalProperties: false } }]
   if (!site.deviceOnly) methods.push({ id: `${id}-pat`, label: 'Sign in with a Personal Access Token', kind: 'api-key', resumable: false, inputSchema: { type: 'object', properties: { pat: { type: 'string' }, ...(site.deviceChat ? { instance: { type: 'string' } } : {}) }, required: ['pat'], additionalProperties: false } })
   methods.push({ id: `${id}-import`, label: 'Import explicitly supplied session', kind: 'manual', resumable: false, inputSchema: { type: 'object', properties: { token: { type: 'string' }, refreshToken: { type: 'string' }, userId: { type: 'string' }, deviceToken: { type: 'string' }, deviceRefresh: { type: 'string' }, machineId: { type: 'string' }, organizationId: { type: 'string' }, organizationName: { type: 'string' }, machineToken: { type: 'string' }, machineType: { type: 'string' }, ...(domain ? { origin: { type: 'string' } } : {}), ...(site.deviceChat ? { instance: { type: 'string' } } : {}) }, required: ['token', 'refreshToken', 'userId'], additionalProperties: false } })
-  return { id, name: site.name, operationKinds: ['chat'], authMethods: methods, actions: site.deviceOnly ? [] : [action], evidence: { version: '0.2.79', source: 'npm:@magpie-community/opencode-qoder-auth@0.2.79', verifiedAt: null }, extensions: { experimentalEnterpriseOrigin: domain } }
+  return { id, name: site.name, operationKinds: ['chat'], authMethods: methods, actions: site.deviceOnly ? [] : [action], evidence: { version: '0.2.112', source: 'npm:@magpie-community/opencode-qoder-auth@0.2.112', verifiedAt: null }, extensions: { experimentalEnterpriseOrigin: domain } }
 }
 export function httpsOrigin(value) { let url; try { url = new URL(value.includes('://') ? value : `https://${value}`) } catch { fail('QODER_INVALID_ORIGIN') }; if (url.protocol !== 'https:' || url.username || url.password || url.port || url.search || url.hash || url.pathname !== '/' || !url.hostname.includes('.') || /^\d+(?:\.\d+){3}$/.test(url.hostname)) fail('QODER_INVALID_ORIGIN'); return url.origin }
 export function configuredSites(configuration = {}) {
@@ -52,7 +62,10 @@ export function modelMetadata(raw, site) {
   const efforts = (effortEntries.length ? effortEntries.map(([name]) => name) : Array.isArray(raw.reasoning_efforts) ? raw.reasoning_efforts : []).filter(s => typeof s === 'string').sort((a, b) => rank.indexOf(a) - rank.indexOf(b))
   const defaultEffort = effortEntries.find(([, value]) => value?.is_default)?.[0] ?? ''
   const price = finite(raw.price_factor ?? raw.priceFactor), promotion = raw.promotion ?? raw.prommotion, before = finite(promotion?.before_promotion_price_factor ?? promotion?.beforePromotionPriceFactor)
-  const free = price === null ? (raw.is_free ?? raw.isFree) === true : price === 0 && !(promotion?.active === true && before > 0)
+  // A site whose price factor only says "no per-token surcharge" sets freePricing: false,
+  // and then only is_free speaks (QwenWork Intl: every tier is price_factor 0).
+  const byPrice = site?.freePricing !== false
+  const free = price === null || !byPrice ? (raw.is_free ?? raw.isFree) === true : price === 0 && !(promotion?.active === true && before > 0)
   return { apiOrigin: site.api, siteVariant: site.variant, modelConfig: { key: raw.key, display_name: raw.display_name ?? raw.key, format: raw.format ?? 'openai', is_vl: raw.is_vl === true, is_reasoning: raw.is_reasoning === true, source: raw.source ?? 'system', max_input_tokens: finite(raw.max_input_tokens), ...(raw.outer_provider ? { outer_provider: raw.outer_provider } : {}) }, windows, defaultWindow: context.find(v => v.isDefault)?.size ?? finite(raw.default_context_window) ?? null, maxOutput: finite(raw.max_output_tokens ?? raw.maxOutputTokens), efforts, defaultEffort, canDisableThinking: thinking ? thinking.disabled != null : true, thinking: thinking ? thinking.enabled != null : raw.is_reasoning === true, free, priceFactor: price, promotion: promotion?.active === true ? { before, discount: finite(promotion.discount_factor ?? promotion.discountFactor) } : null }
 }
 export function parseModels(answer, accountRef, site, now) {
@@ -64,8 +77,13 @@ export function parseModels(answer, accountRef, site, now) {
     if (typeof raw?.key !== 'string' || ['', 'auto', 'default'].includes(raw.key) || seen.has(raw.key) || !site.deviceOnly && raw.enable !== true) return []
     seen.add(raw.key)
     const meta = modelMetadata(raw, site)
-    return [{ id: raw.key, name: raw.display_name ?? raw.key, providerId: accountRef.providerId, accountRef: structuredClone(accountRef), upstreamId: raw.key, wire: 'qoder-cosy/1', operationKinds: ['chat'], contextWindow: meta.windows.at(-1) ?? meta.modelConfig.max_input_tokens, maxOutput: meta.maxOutput, inputModalities: raw.is_vl === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: { priceFactor: meta.priceFactor }, source: { version: '0.2.79', source: site.api + PATHS.models, verifiedAt: now }, extensions: meta }]
+    return [{ id: raw.key, name: raw.display_name ?? raw.key, providerId: accountRef.providerId, accountRef: structuredClone(accountRef), upstreamId: raw.key, wire: 'qoder-cosy/1', operationKinds: ['chat'], contextWindow: meta.windows.at(-1) ?? meta.modelConfig.max_input_tokens, maxOutput: meta.maxOutput, inputModalities: raw.is_vl === true ? ['text', 'image'] : ['text'], outputModalities: ['text'], tools: true, pricing: { priceFactor: meta.priceFactor }, source: { version: '0.2.112', source: site.api + PATHS.models, verifiedAt: now }, extensions: meta }]
   })
+}
+/** The three tiers a QwenWork Intl gateway serves, for a listing that gave none. */
+export function declaredModels(site, accountRef, now) {
+  const rows = DECLARED_MODELS[site.id]
+  return rows ? parseModels({ [site.scene]: rows }, accountRef, site, now) : []
 }
 function parts(content) { if (typeof content === 'string') return content ? [{ type: 'text', text: content }] : []; return (content ?? []).map(part => part.type === 'text' ? { type: 'text', text: part.text } : part.type === 'image_url' ? { type: 'image_url', image_url: typeof part.image_url === 'string' ? { url: part.image_url } : structuredClone(part.image_url) } : fail('QODER_CONTENT_UNSUPPORTED')) }
 function taskHint(messages) { const at = messages.findLastIndex(m => m.role === 'user'), value = JSON.stringify([at, messages[at]?.content ?? null]); let hash = 14695981039346656037n; for (const byte of new TextEncoder().encode(value)) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 1099511628211n); return hash.toString(16) }
@@ -125,8 +143,23 @@ export function prepare(request, context = {}) {
   const url = new URL(PATHS.chat, httpsOrigin(origin)); url.searchParams.set('FetchKeys', 'llm_model_result'); url.searchParams.set('AgentId', 'agent_common'); url.searchParams.set('Encode', '1')
   return { requestId: request.requestId, transport: 'sse', url: url.href, method: 'POST', headers: { 'content-type': 'application/json' }, body: qoderBody(request.input, { modelId: request.modelId, sessionId: request.sessionId ?? request.requestId, requestId: request.requestId, metadata, site }), credentialRef: structuredClone(request.extensions.ofmCredentialRef), responseProtocol: 'openai-chat' }
 }
+// packageTitle is a dedicated package's title as its displayLabels give it (dimension
+// "title"), English first so the window's name stays stable whatever the language
+// (magpie qoder 0.2.91).
+function packageTitle(b) {
+  const labels = b?.displayLabels ?? b?.display_labels
+  if (!Array.isArray(labels)) return ''
+  const label = labels.find(x => x && typeof x === 'object' && typeof x.dimension === 'string' && x.dimension.trim().toLowerCase() === 'title')
+  const i18n = label?.valueI18n ?? label?.value_i18n
+  if (!i18n || typeof i18n !== 'object' || Array.isArray(i18n)) return ''
+  const names = Object.entries(i18n).filter(([, v]) => typeof v === 'string' && v.trim()).map(([k, v]) => [k.trim().replaceAll('_', '-').toLowerCase(), v.trim()])
+  const pick = test => names.find(([k]) => test(k))?.[1]
+  return pick(k => k === 'en-us') || pick(k => k === 'en' || k.startsWith('en-')) || names[0]?.[1] || ''
+}
+const windowId = (prefix, title, taken) => { const base = `${prefix}-${String(title).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'credits'}`.slice(0, 110); let id = base, n = 2; while (taken.has(id)) id = `${base}-${n++}`; taken.add(id); return id }
 export function usageFromEnvelope(accountRef, site, envelope, wallets, at) {
   const out = { accountRef: structuredClone(accountRef), fetchedAt: at, state: 'unknown', windows: [], plan: null, credits: null, calls: null }
+  const meta = {}, note = (id, value) => { meta[id] = value }
   const value = assertUpstream(envelope)
   if (site.deviceOnly) {
     const quota = value.quota ?? {}, total = finite(quota.total), used = finite(quota.used), remaining = finite(quota.remaining)
@@ -137,16 +170,38 @@ export function usageFromEnvelope(accountRef, site, envelope, wallets, at) {
   } else if (value.displayMode === 'enterprise') out.plan = 'Enterprise'
   else if (value.displayMode === 'qoder' && value.qoderUsage) {
     const usage = value.qoderUsage; out.plan = usage.userType ?? usage.user_type ?? null
-    const pools = [['plan', usage.userQuota ?? usage.user_quota], ['addon', usage.addOnQuota ?? usage.add_on_quota], ['shared', usage.orgResourcePackage ?? usage.org_resource_package], ...(usage.dedicatedResourcePackages ?? usage.dedicated_resource_packages ?? []).map((v, i) => [`dedicated-${i}`, v])]
+    const pools = [['plan', usage.userQuota ?? usage.user_quota], ['addon', usage.addOnQuota ?? usage.add_on_quota], ['shared', usage.orgResourcePackage ?? usage.org_resource_package]]
     for (const [id, pool] of pools) {
       if (!pool || typeof pool !== 'object') continue
       const limit = finite(pool.total ?? pool.cap), observedUsed = finite(pool.used), observedRemaining = finite(pool.remaining)
       const used = observedUsed ?? (limit !== null && observedRemaining !== null ? limit - observedRemaining : null), remaining = observedRemaining ?? (limit !== null && observedUsed !== null ? Math.max(0, limit - observedUsed) : null)
       if (limit === null && used === null && remaining === null) continue
       out.windows.push({ id, state: limit !== null && used !== null ? 'known' : 'unknown', unit: pool.unit ?? 'credits', used, limit, remaining, resetsAt: id === 'plan' ? when(usage.expiresAt ?? usage.expires_at) : null })
+      // What is left in the add-on pool was given for nothing (Qoder CN's daily check-in
+      // credits land there), so a group spending free quota first spends this account
+      // first (magpie qoder 0.2.98). The plan and shared pools are never free.
+      if (id === 'addon' && used !== null && limit !== null && used < limit) note(id, { free: true })
+    }
+    // A dedicated package is named and dated as Qoder's own panel does it: its title,
+    // else its internal name, and its own expiry; it is spent first on its own model or
+    // agent, so it is set aside and one used up stops nothing else (magpie qoder 0.2.91).
+    const taken = new Set(out.windows.map(w => w.id)), titles = new Set()
+    for (const pkg of Array.isArray(usage.dedicatedResourcePackages ?? usage.dedicated_resource_packages) ? usage.dedicatedResourcePackages ?? usage.dedicated_resource_packages : []) {
+      if (!pkg || typeof pkg !== 'object') continue
+      const limit = finite(pkg.total ?? pkg.cap), observedUsed = finite(pkg.used), observedRemaining = finite(pkg.remaining)
+      const used = observedUsed ?? (limit !== null && observedRemaining !== null ? limit - observedRemaining : null), remaining = observedRemaining ?? (limit !== null && observedUsed !== null ? Math.max(0, limit - observedUsed) : null)
+      if (limit === null && used === null && remaining === null) continue
+      const rawTitle = packageTitle(pkg) || (typeof pkg.name === 'string' && pkg.name.trim() ? pkg.name.trim() : 'Dedicated credits')
+      let title = rawTitle, n = 2; while (titles.has(title)) title = `${rawTitle} ${n++}`; titles.add(title)
+      const id = windowId('dedicated', title, taken), lapses = when(pkg.expiresAt ?? pkg.expires_at)
+      out.windows.push({ id, state: limit !== null && used !== null ? 'known' : 'unknown', unit: pkg.unit ?? 'credits', used, limit, remaining, resetsAt: lapses })
+      const left = limit !== null && used !== null ? Math.max(0, limit - used) : null
+      note(id, { name: title, aside: true, ...(lapses && left ? { runsOutAt: lapses, runsOut: left } : {}) })
     }
     const routing = out.windows.filter(w => ['plan', 'addon', 'shared'].includes(w.id))
     if (routing.length && routing.every(w => w.remaining !== null && w.unit === 'credits')) out.credits = routing.reduce((a, w) => a + w.remaining, 0)
   }
-  out.state = out.windows.length && out.windows.every(w => w.state === 'known') ? 'known' : 'unknown'; return out
+  out.state = out.windows.length && out.windows.every(w => w.state === 'known') ? 'known' : 'unknown'
+  if (Object.keys(meta).length) out.extensions = { windows: meta }
+  return out
 }

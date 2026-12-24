@@ -1,4 +1,4 @@
-export const VERSION = '0.1.0'
+export const VERSION = '0.1.1'
 export const API = 'https://api2.cursor.sh'
 export const CLIENT_VERSION = '2026.09.23-86fc751'
 export function fail(code) { throw Object.assign(new Error(code), { code }) }

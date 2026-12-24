@@ -7,8 +7,20 @@ export function classifyFailure(status, input) {
   if (['', '401', '403'].includes(code) && typeof value?.message === 'string') { try { const nested = JSON.parse(value.message); if (String(nested.code) === '10605') { value = nested; code = '10605' } } catch {} }
   if (!queue && typeof value?.message === 'string') { try { const nested = JSON.parse(value.message); if (nested.isQueued != null || nested.serviceAvailable != null) queue = nested } catch {} }
   const queued = code === '10605' || queue?.isQueued === true || queue?.serviceAvailable === false
-  const quota = ['110', '112', '113', '114', '115', '116', '117', '118', '119', '122'].includes(code)
-  return { code: queued ? 'QODER_QUEUED' : quota ? 'QODER_QUOTA' : code === '105' || [401, 403].includes(status) && !code ? 'QODER_AUTH_EXPIRED' : [406, 416, 430, 80411, 80412, 100400, 100401, 100403].includes(Number(code)) ? 'QODER_REQUEST_REJECTED' : 'QODER_UPSTREAM', message: queued ? 'Qoder queued this model request.' : quota ? 'Qoder credits or plan quota is exhausted.' : 'Qoder rejected the request.', stage: 'request', retryable: queued || status >= 500, details: { status, upstreamCode: code, ...(queued ? { retryAfterSeconds: Number(queue?.retryAfterSeconds) > 0 ? Math.ceil(Number(queue.retryAfterSeconds)) : 30 } : {}) } }
+  const message = typeof value?.message === 'string' ? value.message : typeof value?.msg === 'string' ? value.msg : ''
+  // Qoder's HTTP 406 "Session blocked" (or code 406) is its content safety check refusing
+  // the conversation (magpie qoder 0.2.82, QwenLM/qwen-code#16915): a content filter, not a
+  // lapsed sign-in or a transient failure, so it is not retried.
+  const sensitive = code === '406' || status === 406
+  // A 401/403 whose words say a plan's allowance is used up is a quota, not a lapsed
+  // sign-in (magpie qoder 0.2.95). Qoder's own code 105 still wins.
+  const allowance = [401, 403].includes(status) && code !== '105' && /\b(?:daily allowance exhausted|billing daily count exceeded|user quota exhausted)\b/i.test(message)
+  const quota = ['110', '112', '113', '114', '115', '116', '117', '118', '119', '122'].includes(code) || allowance
+  const kind = queued ? 'QODER_QUEUED' : sensitive ? 'QODER_CONTENT_FILTER' : quota ? 'QODER_QUOTA' : code === '105' || [401, 403].includes(status) && !code ? 'QODER_AUTH_EXPIRED' : [416, 430, 80411, 80412, 100400, 100401, 100403].includes(Number(code)) ? 'QODER_REQUEST_REJECTED' : 'QODER_UPSTREAM'
+  // queueCount counts the request itself (1 = nothing ahead), so the number ahead is one less (magpie qoder 0.2.109).
+  const queuedCount = Number(queue?.queueCount), ahead = Number.isFinite(queuedCount) && queuedCount > 1 ? Math.floor(queuedCount) - 1 : 0
+  const failureStatus = sensitive ? 406 : allowance ? 429 : status
+  return { code: kind, message: queued ? 'Qoder queued this model request.' : sensitive ? 'Qoder blocked this conversation as sensitive content.' : quota ? 'Qoder credits or plan quota is exhausted.' : 'Qoder rejected the request.', stage: 'request', retryable: queued || (!sensitive && !quota && !allowance && status >= 500), details: { status: failureStatus, upstreamCode: code, ...(queued ? { retryAfterSeconds: Number(queue?.retryAfterSeconds) > 0 ? Math.ceil(Number(queue.retryAfterSeconds)) : 30, ahead } : {}) } }
 }
 async function* frames(bytes, signal) {
   let text = ''; const decoder = new TextDecoder()

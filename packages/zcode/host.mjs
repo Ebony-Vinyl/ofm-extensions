@@ -10,7 +10,7 @@ const FLOW_ID = /^[A-Za-z0-9_-]{1,256}$/
 const CLIENT_HEADERS = Object.freeze({ 'user-agent': `ZCode/${APP_VERSION}`, 'http-referer': ORIGIN, 'x-zcode-app-version': APP_VERSION })
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/
 const endpoint = Object.freeze({
-  'zcode.start.chat': { origin: ORIGIN, path: '/api/v1/zcode-plan/anthropic/v1/messages', method: 'POST', binding: REST, stream: true },
+  'zcode.start.chat': { origin: ORIGIN, path: '/api/v1/zcode-plan/anthropic/v1/messages', method: 'POST', binding: REST, stream: true, signer: 'zcode-start', responsePolicy: 'trusted-json-error-classifier', recoveryStatuses: [400, 403, 405, 429] },
   'zcode.coding.chat': { origin: CODING_ORIGIN, path: '/api/anthropic/v1/messages', method: 'POST', binding: REST, stream: true },
   'zcode.catalog': { origin: ORIGIN, path: '/api/v1/client/configs', method: 'GET', binding: REST, query: ['app_version', 'platform'] },
   'zcode.balance': { origin: ORIGIN, path: '/api/v1/zcode-plan/billing/balance', method: 'GET', binding: REST, query: ['app_version'] },
@@ -29,7 +29,9 @@ function profile(row, id) {
     ...(row.pathParams ? { pathParams: clone(row.pathParams) } : {}),
     staticHeaders: { ...CLIENT_HEADERS, ...(!row.stream ? { accept: 'application/json' } : { 'anthropic-version': '2023-06-01' }), ...(row.method === 'POST' ? { 'content-type': 'application/json' } : {}) },
     ...(row.stream ? { headers: { accept: { enum: ['text/event-stream', 'application/json'] } } } : {}),
-    credentialBindings: clone(bindings), responseProtocol: row.stream ? 'anthropic-messages' : 'json',
+    credentialBindings: clone(bindings), responseProtocol: row.stream ? 'anthropic-messages' : 'json', ...(row.signer ? { signerId: row.signer } : {}),
+    ...(row.responsePolicy ? { responsePolicy: row.responsePolicy } : {}),
+    ...(row.recoveryStatuses ? { recoveryStatuses: [...row.recoveryStatuses] } : {}),
   }
 }
 const requestProfiles = Object.freeze(Object.fromEntries(Object.entries(endpoint).map(([id, row]) => [id, profile(row, id)])))
@@ -45,7 +47,76 @@ function readStatePort(context, state) { const port = context?.state ?? state; i
 export function createZcodeHostServices({ authPorts = {}, clock = Date.now, random, state } = {}) {
   let closed = false; const cache = new Map()
   const now = () => { const value = typeof clock === 'function' ? clock() : clock?.now?.(); if (!Number.isFinite(value)) fail('ZCODE_CLOCK_PORT_INVALID'); return value }
-  const request = async (context, endpointId, options = {}) => { openCheck(closed, clock, context.signal); const response = await context.transport.requestJson(plan(endpointId, context.requestId, { ...options, credentialRef: context.credentialRef }), { retry: { maxAttempts: 1 }, timeoutMs: options.timeoutMs ?? 20000, maxJsonBytes: 4 * 1024 * 1024, ...(context.signal ? { signal: context.signal } : {}) }); openCheck(closed, clock, context.signal); if (response?.status >= 400) fail(response.status === 401 ? 'ZCODE_AUTH_EXPIRED' : 'ZCODE_UPSTREAM_REJECTED'); return response }
+  // A Start Plan reply with code 3012 and suspension words holds the account for 24 hours,
+  // and this computer's other accounts send no Start Plan or gift request meanwhile
+  // (magpie zcode 0.1.85). The hold lives in the state document so a restart asks nothing.
+  const SUSPEND_WORDS = /suspended|misus|non-zcode client|违规|停用|封禁|代理到非zcode/i
+  const SUSPEND_HOLD_MS = 86400000
+  const START_GATED = ['zcode.start.chat', 'zcode.claim', 'zcode.preview', 'zcode.activation']
+  const memoryHolds = new Map()
+  const holdKeyOf = context => String(context?.accountRef?.accountId)
+  function isSuspension(value) {
+    if (typeof value === 'string') { try { value = JSON.parse(value) } catch { return /\b3012\b/.test(value) && SUSPEND_WORDS.test(value) } }
+    if (!record(value)) return false
+    const code = value.code ?? value.error?.code
+    if (Number(code) !== 3012) return false
+    let said = ''
+    try { said = JSON.stringify(value) } catch { said = '' }
+    return SUSPEND_WORDS.test(said)
+  }
+  async function readHolds(context) {
+    // The Start Plan hold is shared by every ZCode account on this computer and
+    // must survive restarts, so it belongs to the package-level state port. The
+    // per-account provider state in context only stores this account's attempts.
+    const port = state ?? context?.state
+    if (typeof port?.read !== 'function') return Object.fromEntries(memoryHolds)
+    try { const row = await port.read(stateKey); return record(row?.value?.suspended) ? row.value.suspended : {} } catch { return Object.fromEntries(memoryHolds) }
+  }
+  async function writeHolds(context, holds) {
+    const port = state ?? context?.state
+    memoryHolds.clear(); for (const [key, value] of Object.entries(holds)) memoryHolds.set(key, value)
+    if (typeof port?.read !== 'function' || typeof port?.compareAndSwap !== 'function') return
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const row = await port.read(stateKey)
+        const value = record(row?.value) ? { ...row.value } : { version: 1, attempts: {} }
+        if (Object.keys(holds).length) value.suspended = holds; else delete value.suspended
+        await port.compareAndSwap(stateKey, row.revision, value)
+        return
+      } catch { /* a concurrent writer kept the revision; the hold is still in memory */ }
+    }
+  }
+  async function gateStart(context, endpointId) {
+    if (!START_GATED.includes(endpointId)) return
+    const key = holdKeyOf(context)
+    if (!key || key === 'undefined') return
+    const holds = await readHolds(context), at = now(), mine = holds[key]
+    if (mine && Number(mine.until) > at) fail('ZCODE_START_SUSPENDED', { status: 405, until: mine.until })
+    const other = Object.entries(holds).find(([name, value]) => name !== key && Number(value?.until) > at)
+    if (other) fail('ZCODE_START_PLAN_HELD', { status: 429, until: other[1].until, retryAfterSeconds: Math.max(1, Math.ceil((Number(other[1].until) - at) / 1000)) })
+  }
+  async function armSuspension(context, response) {
+    const body = response?.body ?? response?.data ?? response
+    if (!isSuspension(body)) return false
+    const key = holdKeyOf(context)
+    if (!key || key === 'undefined') return false
+    const holds = await readHolds(context), until = now() + SUSPEND_HOLD_MS
+    holds[key] = { until }
+    await writeHolds(context, holds)
+    return true
+  }
+  async function clearSuspensions(context) { await writeHolds(context, {}) }
+  const request = async (context, endpointId, options = {}) => {
+    openCheck(closed, clock, context.signal)
+    await gateStart(context, endpointId)
+    const response = await context.transport.requestJson(plan(endpointId, context.requestId, { ...options, credentialRef: context.credentialRef }), { retry: { maxAttempts: 1 }, timeoutMs: options.timeoutMs ?? 20000, maxJsonBytes: 4 * 1024 * 1024, ...(context.signal ? { signal: context.signal } : {}) })
+    openCheck(closed, clock, context.signal)
+    if (response?.status >= 400) {
+      if (await armSuspension(context, response)) { const holds = await readHolds(context); fail('ZCODE_START_SUSPENDED', { status: 405, until: holds[holdKeyOf(context)]?.until }) }
+      fail(response.status === 401 ? 'ZCODE_AUTH_EXPIRED' : 'ZCODE_UPSTREAM_REJECTED')
+    }
+    return response
+  }
   const scope = (input, context) => { contextCheck(input, context); return context }
   const stateKey = 'zcode-v1'
   async function readState(port) { const row = await port.read(stateKey); if (!row || !Number.isSafeInteger(row.revision) || row.value !== null && typeof row.value !== 'object') fail('ZCODE_STATE_INVALID'); return { revision: row.revision, value: row.value ?? { version: 1, attempts: {} } } }
@@ -55,7 +126,41 @@ export function createZcodeHostServices({ authPorts = {}, clock = Date.now, rand
     async 'models.refresh'(input, context) { const ctx = scope(input, context); cache.delete(JSON.stringify([accountKey(ctx.accountRef), ctx.expectedRevision])); return read['models.list'](input, context) },
     async 'usage.read'(input, context) { const ctx = scope(input, context); const balance = await request(ctx, 'zcode.balance', { query: { app_version: APP_VERSION } }); let preview = null; try { preview = await request(ctx, 'zcode.preview', { query: { app_version: APP_VERSION, platform: 'unknown' } }) } catch {} return usageFromBalance(balance, ctx.accountRef, now(), preview) },
   }
-  const actions = { async invoke(input, context) { const ctx = scope(input, context); if (!input || input.actionId !== 'checkin' || !ID.test(input.requestId ?? '') || !ID.test(input.idempotencyKey ?? '') || JSON.stringify(input.input ?? {}) !== '{}') fail('ZCODE_INVALID_ACTION'); const port = readStatePort(ctx, state); const day = beijingDay(now()); return port.withActionLease(`daily-${day}`, async ({ signal } = {}) => { const local = { ...ctx, signal }; const row = await readState(port); if (row.value.attempts[input.idempotencyKey]?.receipt) return { ...clone(row.value.attempts[input.idempotencyKey].receipt), requestId: input.requestId }; let plans = []; try { for (const event of ['app_launch', 'app_daily_active']) await request(local, 'zcode.activation', { body: { event, device_mid: local.accountRef.accountId, platform: 'unknown', app_version: APP_VERSION } }); const preview = await request(local, 'zcode.preview', { query: { app_version: APP_VERSION, platform: 'unknown' } }); plans = (preview?.data?.plans ?? []).filter(item => typeof item?.plan_id === 'string') } catch {} const results = []; for (const item of plans) { try { results.push(parseClaim(await request(local, 'zcode.claim', { body: { plan_id: item.plan_id } }))) } catch (error) { results.push({ outcome: error?.code === 'ZCODE_CANCELLED' ? 'cancelled' : 'unconfirmed', credit: null, message: error?.code ?? 'claim failed' }) } } const claimed = results.some(item => item.outcome === 'claimed'), captcha = results.some(item => item.outcome === 'captcha'); const receipt = { requestId: input.requestId, actionId: 'checkin', accountRef: clone(ctx.accountRef), input: {}, idempotencyKey: input.idempotencyKey, state: results.some(item => item.outcome === 'cancelled') ? 'cancelled' : 'succeeded', result: { outcome: captcha ? 'captcha' : claimed ? 'claimed' : plans.length ? 'already-done' : 'unconfirmed', credit: results.reduce((sum, item) => sum + (item.credit ?? 0), 0) || null, plans: results } }; row.value.attempts[input.idempotencyKey] = { day, receipt }; await saveState(port, row); return receipt }) } }
+  const heldCodes = new Set(['ZCODE_START_SUSPENDED', 'ZCODE_START_PLAN_HELD'])
+  const actions = {
+    async invoke(input, context) {
+      const ctx = scope(input, context)
+      if (!input || input.actionId !== 'checkin' || !ID.test(input.requestId ?? '') || !ID.test(input.idempotencyKey ?? '') || JSON.stringify(input.input ?? {}) !== '{}') fail('ZCODE_INVALID_ACTION')
+      const holds = await readHolds(ctx), at = now(), key = holdKeyOf(ctx), mine = holds[key]
+      if (mine && Number(mine.until) > at) return { requestId: input.requestId, actionId: 'checkin', accountRef: clone(ctx.accountRef), input: {}, idempotencyKey: input.idempotencyKey, state: 'failed', result: { outcome: 'suspended', until: mine.until }, error: { code: 'ZCODE_START_SUSPENDED', message: 'ZCode suspended this Start Plan account; the hold ends at ' + new Date(mine.until).toISOString(), stage: 'checkin', retryable: false, details: { status: 405, until: mine.until, retryAfterSeconds: Math.max(1, Math.ceil((Number(mine.until) - at) / 1000)) } } }
+      const other = Object.entries(holds).find(([name, value]) => name !== key && Number(value?.until) > at)
+      if (other) {
+        const until = Number(other[1].until), retryAfterSeconds = Math.max(1, Math.ceil((until - at) / 1000))
+        return { requestId: input.requestId, actionId: 'checkin', accountRef: clone(ctx.accountRef), input: {}, idempotencyKey: input.idempotencyKey, state: 'failed', result: { outcome: 'held', until }, error: { code: 'ZCODE_START_PLAN_HELD', message: 'Another ZCode Start Plan account on this computer is suspended; the hold ends at ' + new Date(until).toISOString(), stage: 'checkin', retryable: false, details: { status: 429, until, retryAfterSeconds } } }
+      }
+      const port = readStatePort(ctx, state), day = beijingDay(at)
+      return port.withActionLease(`daily-${day}`, async ({ signal } = {}) => {
+        const local = { ...ctx, signal }, row = await readState(port)
+        if (row.value.attempts[input.idempotencyKey]?.receipt) return { ...clone(row.value.attempts[input.idempotencyKey].receipt), requestId: input.requestId }
+        let plans = []
+        try {
+          for (const event of ['app_launch', 'app_daily_active']) await request(local, 'zcode.activation', { body: { event, device_mid: local.accountRef.accountId, platform: 'unknown', app_version: APP_VERSION } })
+          const preview = await request(local, 'zcode.preview', { query: { app_version: APP_VERSION, platform: 'unknown' } })
+          plans = (preview?.data?.plans ?? []).filter(item => typeof item?.plan_id === 'string')
+        } catch (error) { if (heldCodes.has(error?.code)) throw error }
+        const results = []
+        for (const item of plans) {
+          try { results.push(parseClaim(await request(local, 'zcode.claim', { body: { plan_id: item.plan_id } }))) }
+          catch (error) { if (heldCodes.has(error?.code)) throw error; results.push({ outcome: error?.code === 'ZCODE_CANCELLED' ? 'cancelled' : 'unconfirmed', credit: null, message: error?.code ?? 'claim failed' }) }
+        }
+        const claimed = results.some(item => item.outcome === 'claimed'), captcha = results.some(item => item.outcome === 'captcha')
+        const receipt = { requestId: input.requestId, actionId: 'checkin', accountRef: clone(ctx.accountRef), input: {}, idempotencyKey: input.idempotencyKey, state: results.some(item => item.outcome === 'cancelled') ? 'cancelled' : 'succeeded', result: { outcome: captcha ? 'captcha' : claimed ? 'claimed' : plans.length ? 'already-done' : 'unconfirmed', credit: results.reduce((sum, item) => sum + (item.credit ?? 0), 0) || null, plans: results } }
+        row.value.attempts[input.idempotencyKey] = { day, receipt }
+        await saveState(port, row)
+        return receipt
+      })
+    },
+  }
   function randomHex(size) {
     if (typeof random !== 'function') fail('ZCODE_RANDOM_PORT_NOT_READY')
     const bytes = random(size)
@@ -101,7 +206,8 @@ export function createZcodeHostServices({ authPorts = {}, clock = Date.now, rand
         if (!record(input.input) || Object.keys(input.input).some(key => !['token', 'provider', 'deviceMid'].includes(key)) || typeof input.input.token !== 'string') fail('ZCODE_TOKEN_IMPORT_REQUIRED')
         const value = token(input.input.token)
         if (input.input.deviceMid !== undefined && (typeof input.input.deviceMid !== 'string' || !input.input.deviceMid || input.input.deviceMid.length > 256 || /[\u0000-\u001f\u007f]/.test(input.input.deviceMid))) fail('ZCODE_DEVICE_INVALID')
-        return { state: 'completed', credential: { secrets: { zcodeToken: value, provider, deviceMid: input.input.deviceMid ?? deviceMid() } } }
+        await clearSuspensions({ state, accountRef: { packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: 'sign-in' } })
+      return { state: 'completed', credential: { secrets: { zcodeToken: value, provider, deviceMid: input.input.deviceMid ?? deviceMid() } } }
       }
       if (input.input != null && (!record(input.input) || Object.keys(input.input).some(key => key !== 'provider'))) fail('ZCODE_AUTH_INPUT_INVALID')
       if (typeof authPorts.bootstrapJson === 'function') {
@@ -144,6 +250,7 @@ export function createZcodeHostServices({ authPorts = {}, clock = Date.now, rand
       if (result.status === 'pending') return waiting({ ...clone(previous), nextPollAt: now() + previous.pollIntervalMs })
       if (result.status === 'failed') fail('ZCODE_AUTH_DENIED')
       if (result.status !== 'ready' || typeof result.token !== 'string' || typeof result.user?.user_id !== 'string') fail('ZCODE_OAUTH_RESULT_INVALID')
+      await clearSuspensions({ state, accountRef: { packageId: PACKAGE_ID, providerId: PACKAGE_ID, accountId: 'sign-in' } })
       return { state: 'completed', credential: { secrets: { zcodeToken: token(result.token), provider: previous.provider, deviceMid: previous.credential.secrets.deviceMid, subject: result.user.user_id } } }
     },
     async refresh(input) {
@@ -162,5 +269,15 @@ export function createZcodeHostServices({ authPorts = {}, clock = Date.now, rand
       return { secrets: { ...old, zcodeToken: token(renewed), ...(result.deviceMid ? { deviceMid: result.deviceMid } : {}) } }
     },
   }
-  return { legacyImports: { mappings: legacyMappings, prepare(input, options) { if (closed) fail('ZCODE_HOST_CLOSED'); return prepareLegacyImport(input, options) } }, contract: CONTRACT, adapter, requestProfiles: clone(requestProfiles), credentialBindings: [clone(REST)], services: { read: { methods: read }, actions }, integrationStatus: { providerApi: 'ofm-provider-api/3', liveBehavior: 'NOT_RUN', realUpstream: 'NOT_RUN' }, async close() { closed = true; cache.clear() } }
+  async function onRequestFailure({ diagnostic } = {}, context) {
+    if (isSuspension(diagnostic)) await armSuspension(context, { body: diagnostic })
+    return { retry: false }
+  }
+  function onHttpFailure({ status, diagnostic } = {}) {
+    if (isSuspension(diagnostic)) return { code: 'ZCODE_START_SUSPENDED', message: 'ZCode suspended this Start Plan account.', stage: 'request', retryable: false, details: { status: Number.isInteger(status) ? status : 405 } }
+    if (status === 401) return { code: 'ZCODE_AUTH_EXPIRED', message: 'ZCode rejected the credential.', stage: 'request', retryable: false, details: { status } }
+    if (status === 429) return { code: 'ZCODE_RATE_LIMIT', message: 'ZCode rate limited the request.', stage: 'request', retryable: false, details: { status } }
+    return { code: 'ZCODE_UPSTREAM_REJECTED', message: 'ZCode rejected the request.', stage: 'request', retryable: status >= 500, details: { status } }
+  }
+  return { legacyImports: { mappings: legacyMappings, prepare(input, options) { if (closed) fail('ZCODE_HOST_CLOSED'); return prepareLegacyImport(input, options) } }, contract: CONTRACT, adapter, requestProfiles: clone(requestProfiles), credentialBindings: [clone(REST)], signers: { 'zcode-start': async (draft, context) => { await gateStart(context, 'zcode.start.chat'); return draft } }, services: { read: { methods: read }, actions }, onRequestFailure, onHttpFailure, integrationStatus: { providerApi: 'ofm-provider-api/3', liveBehavior: 'NOT_RUN', realUpstream: 'NOT_RUN' }, async close() { closed = true; cache.clear() } }
 }
