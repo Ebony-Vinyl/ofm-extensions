@@ -23,13 +23,13 @@ try {
   if (options['host-root']) options.hostRoot = path.resolve(options['host-root'])
   if ([options.list, options.all, !!options.package].filter(Boolean).length !== 1) throw new Error('select exactly one of --list, --all or --package')
   if (options.list && options.fixtures) throw new Error('--fixtures requires an execution target')
-  const scopePath = path.join(extensionsRoot, 'catalog', 'ofm-market-01', 'scope.json')
-  const scope = JSON.parse(fs.readFileSync(scopePath, 'utf8'))
-  const packages = scope.inventories['registry-map.json'].filter(row => row.decision === 'IMPLEMENT')
   let args = [path.join(options.hostRoot, 'scripts', 'ofm-check.mjs'), '--extensions-root', extensionsRoot]
   if (options.list) args.push('--list')
   else if (options.all) args.push('--all')
   else {
+    const scopePath = path.join(extensionsRoot, 'catalog', 'ofm-market-01', 'scope.json')
+    const scope = JSON.parse(fs.readFileSync(scopePath, 'utf8'))
+    const packages = scope.inventories['registry-map.json'].filter(row => row.decision === 'IMPLEMENT')
     const target = packages.find(row => row.targetPackageId === options.package)
     if (!target) throw new Error(`unknown or excluded package: ${options.package}`)
     args.push('--scope', target.kind === 'provider' ? 'provider' : 'enhancement', '--package', target.targetPackageId)
