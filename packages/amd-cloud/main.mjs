@@ -64,6 +64,6 @@ export default {
     })
   },
   async prepareChat(ctx) {
-    return { url: BASE + '/chat/completions', headers: await headers(ctx), wire: 'chat' }
+    return { url: BASE + '/chat/completions', headers: { ...(await headers(ctx)), 'content-type': 'application/json' }, wire: 'chat' }
   },
 }

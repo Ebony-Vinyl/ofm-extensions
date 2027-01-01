@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-07T16:13:59.442Z",
+  "generatedAt": "2027-01-01T08:19:57.589Z",
   "plugins": [
     {
       "schemaVersion": 1,
@@ -43,13 +43,13 @@
     {
       "schemaVersion": 1,
       "id": "amd-cloud",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "type": "channel",
       "name": "AMD Radeon Cloud",
       "main": {
         "url": "https://raw.githubusercontent.com/Ebony-Vinyl/ofm-extensions/main/packages/amd-cloud/main.mjs",
-        "size": 3105,
-        "sha256": "a7aae72e6bf9a721bfc1e317e54569a0f2006f9f363ecb400c29e581bdea3fe4"
+        "size": 3150,
+        "sha256": "d9757ab47c4d05741c2f376e0c87a6e918955b83a79fbb14b3475ad08bee1c7e"
       },
       "description": "使用自己的 AMD Radeon Cloud API Key，动态读取可聊天模型，通过标准 Chat Completions 请求生成。额度与账号审核遵循 AMD 服务规则。",
       "author": "OFM Extensions maintainers",
@@ -77,6 +77,7 @@
       ],
       "publishedAt": "2026-11-07T00:00:00.000Z",
       "changelog": [
+        "1.0.1 — 修复 Chat Completions 请求缺少 Content-Type: application/json 导致的 HTTP 415",
         "1.0.0 — AMD 模型发现与 Chat Completions 渠道"
       ]
     },

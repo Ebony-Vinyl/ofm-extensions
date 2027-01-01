@@ -46,6 +46,7 @@ test('AMD discovery excludes audio/OCR, deduplicates, preserves unknown metadata
   assert.equal(calls[0].init.headers.authorization, 'Bearer rc-SECRET')
   const prepared = plain(await api.prepareChat(ctx, { model: 'chat' }))
   assert.equal(new URL(prepared.url).origin, 'https://developer.amd.com.cn')
+  assert.equal(prepared.headers['content-type'], 'application/json')
   await assert.rejects(api.prepareChat({ ...ctx, secrets: { get: async () => null } }, {}), /API Key/)
 })
 
